@@ -2128,7 +2128,7 @@
       <h2 id="chapter-dialog-title" class="studio-h2">Nuovo capitolo</h2>
       <div class="col gap-1-5">
         <label class="studio-label" for="new-chapter-input">Nome o percorso sottocartella (es. 05.Esperimenti o
-          02.SNN/03.Demo)</label>
+          02.Capitolo/03.Demo)</label>
         <input id="new-chapter-input" type="text" required placeholder="05.Nuovo capitolo" class="studio-field">
       </div>
       <div class="row gap-2" style="justify-content:flex-end;padding-top:4px">
@@ -2278,7 +2278,7 @@
         <div class="col gap-1-5">
           <label class="studio-label" for="pr-theme">Tema visivo delle slide</label>
           <select id="pr-theme" class="studio-field">
-            <option value="light">Editorial Light (stile 02.Tia — consigliato)</option>
+            <option value="light">Editorial Light (consigliato)</option>
             <option value="dark">High-Contrast Dark (.theme-dark)</option>
           </select>
         </div>
@@ -2399,7 +2399,7 @@
     /* =====================================================================
        RUNTIME DELLE SLIDE — SlideUI v2 (viene scritto in slideui.js)
        Supporta:
-       1. Modalità coreografata (stile Tia): <section class="slide build" data-steps="K">
+       1. Modalità coreografata (SlideUI v2): <section class="slide build" data-steps="K">
           con data-build="1..K", [data-step="N"].on, [data-only="2"], camera SVG
           data-camera-1..K, liste progressive .step-list/.split-text con .rail,
           auto-fit (--slide-fit) sul build più alto e helper window.SlideUI.animate().
@@ -2944,7 +2944,7 @@
 
     /* =====================================================================
        CSS DEI COMPONENTI — SlideUI v2 Editorial System (slideui.css)
-       Ispirato alla leggibilità e alle scene animate di 02.Tia, con supporto
+       Layout editoriale ad alta leggibilità e scene animate, con supporto
        tema chiaro/scuro e piena retrocompatibilità con le classi legacy.
        ===================================================================== */
     const DEFAULT_CSS = `/* SlideUI v2: Editorial & Animated Slide Framework */
@@ -3056,7 +3056,7 @@ html[data-slideui-paused] *::after { animation-play-state: paused !important; }
 .slide .source { bottom: -42px; left: 52px; right: 140px; }
 .source a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--muted); }
 
-/* Tipografia editoriale ad alta visibilità (stile Tia) */
+/* Tipografia editoriale ad alta visibilità */
 .kicker, .eyebrow {
   font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--muted); margin: 0 0 8px; font-weight: 650;
@@ -3146,7 +3146,7 @@ mjx-container svg { display: inline-block !important; vertical-align: middle; }
   transition-delay: 0.12s;
 }
 
-/* Lista progressiva con rail laterale animata (stile Tia) */
+/* Lista progressiva con rail laterale animata */
 .split-text, .step-list { display: flex; flex-direction: column; gap: 8px; position: relative; min-width: 0; }
 .rail {
   position: absolute; left: 0; top: 14px; width: 3px; border-radius: 3px; height: 0;
@@ -4805,7 +4805,7 @@ ${gs.customCss ? '\n' + gs.customCss : ''}`;
       frame.srcdoc = buildPreviewDoc(s.html, s.path);
     }
 
-    /* Supporta anche slide con runtime vecchio o embedded (es. 02.Tia e Settimana 1) */
+    /* Supporta anche slide con runtime legacy o embedded (v1) */
     function inspectPreviewDOM() {
       const doc = $('preview-frame')?.contentDocument;
       if (!doc) return;
@@ -4856,7 +4856,7 @@ ${gs.customCss ? '\n' + gs.customCss : ''}`;
       setTimeout(() => {
         if (!previewState.hasRuntimeReport) {
           inspectPreviewDOM();
-          // Se il runtime embedded (es. Tia/v1) è ripartito da 1 durante l'editing, riportalo allo step che stavi guardando
+          // Se il runtime embedded (v1) è ripartito da 1 durante l'editing, riportalo allo step che stavi guardando
           if (preserveBuild && !previewState.showAll && wanted > 1 && previewState.build !== wanted) {
             const win = $('preview-frame')?.contentWindow;
             const stepsToAdvance = Math.min(wanted, previewState.totalBuilds) - previewState.build;
