@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The AMCE: what we want</title>
+  <link rel="stylesheet" href="slideui.css">
+  <script src="slideui.js" defer></script>
+  <style>
+.wrap { display: grid; grid-template-columns: 500px 1fr; gap: 30px; margin-top: 2px; }
+.def { font-size: .95rem; color: #334155; line-height: 1.34; margin: 0 0 8px; }
+.def .yh { font-size: 1.3rem; }
+.k { font-weight: 900; font-style: italic; font-family: "Times New Roman", serif; font-size: 1.15rem; }
+.k.b { color: #2563eb; } .k.g { color: #15803d; } .k.p { color: #7c3aed; font-style: normal; }
+.prof { display: grid; grid-template-columns: 136px 174px 174px; grid-template-rows: auto auto auto repeat(4, 30px);
+         column-gap: 8px; row-gap: 4px; }
+.dk { grid-row: 1; grid-column: 2 / 4; display: flex; flex-direction: column; align-items: center;
+       font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dk::after { content: ""; align-self: stretch; height: 6px; margin-top: 2px; border: 2px solid #cbd5e1; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.oh { grid-row: 2; text-align: center; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dk i, .oh span { text-transform: none; font-style: italic; }
+.who { grid-row: 3; grid-column: 1; align-self: center; display: flex; align-items: center; gap: 8px;
+        font-size: .8rem; font-weight: 700; color: #475569; line-height: 1.3; }
+.scn { grid-row: 3; justify-self: center; }
+.mmp { display: block; border-radius: 8px; border: 3px solid transparent; }
+.scn.o .mmp { border-color: #7c3aed; }
+.mmp .arr path { fill: none; stroke: #c8b84a; stroke-width: 20; opacity: .92; }
+.mmp .arr polygon { fill: #c8b84a; opacity: .92; }
+.rl { grid-column: 1; display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: #475569; }
+.rl svg { flex: none; }
+.blk { position: relative; display: grid; grid-auto-rows: 30px; row-gap: 4px; border-radius: 9px; padding: 0 12px; }
+.blk span { display: flex; align-items: center; font-size: .9rem; font-weight: 700; }
+.blk.b { background: #dbeafe; box-shadow: inset 0 0 0 2px #2563eb; color: #2563eb; }
+.blk.g { background: #dcfce7; box-shadow: inset 0 0 0 2px #15803d; color: #15803d; }
+.blk.p { background: #ede9fe; box-shadow: inset 0 0 0 2px #7c3aed; color: #7c3aed; }
+.sy { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: italic 900 2rem/1 "Times New Roman", serif; }
+.blk.b .sy { font-size: 1.4rem; }
+.blk.p .sy { font-style: normal; }
+.ctx { margin: 10px 0 0; font-size: .9rem; color: #334155; line-height: 1.36; }
+.right { display: flex; flex-direction: column; gap: 9px; }
+.f { margin: 0; padding: 10px 8px 6px; font-size: 1.12rem; }
+.st { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; border-radius: 12px; padding: 8px 14px;
+       background: #f8fafc; border: 1px solid var(--line); font-size: .93rem; line-height: 1.36; color: #334155; }
+.st h4 { margin: 0 0 2px; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.st h4 i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #64748b; color: #fff;
+            font-style: normal; font-size: .7rem; margin-right: 6px; }
+.st b { color: var(--ink); }
+.st.amce { background: var(--blue-l); border-color: #bfdbfe; }
+.ml { font: 800 12px ui-sans-serif, system-ui, sans-serif; fill: #334155; }
+.mq { font: 900 13px ui-sans-serif, system-ui, sans-serif; fill: #fff; }
+  </style>
+</head>
+<body>
+<!-- BUDGET: head ~110px; sinistra 500px: definizione ~45 + profilo del dilemma (intestazioni ~40, riquadri 126x168, 4 righe da 30 = ~136) + contesto ~45; destra: formula ~95 (step 1) + tre passi ~100 ciascuno (step 2-4) -->
+<div class="slide-layout mm-slide">
+<div class="mm-head"><div class="kicker">Method</div><h1 class="mm-title">The AMCE: what we want to measure</h1><p class="mm-sub">Hainmueller, Hopkins and Yamamoto (2014), used by the paper. Example attribute: age.</p></div>
+<div class="wrap">
+  <div class="left">
+    <p class="def a-up"><span class="yh">\(Y_{ijk}({\color{#2563eb}{t_1}},{\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}})\)</span> = 1 if respondent <i>i</i> would spare the characters of outcome <i>j</i>
+      in dilemma <i>k</i>, when the dilemma looks like this:</p>
+    <div class="prof a-up" style="--delay:.3s">
+      <div class="dk"><span>Dilemma <i>k</i></span></div>
+      <div class="oh" style="grid-column:2">Outcome <span>j</span></div><div class="oh" style="grid-column:3">The other outcome</div>
+      <div class="who"><svg width="30" height="56" viewBox="0 0 30 56"><use href="#mm-person" x="1.0" y="0.0" width="28.0" height="56.0" style="color:#475569"/></svg><span>Respondent <i>i</i><br>picks one side</span></div>
+      <div class="scn" style="grid-column:2"><svg viewBox="0 0 300 400" width="126" height="168" class="mmp">
+  <defs><clipPath id="mmp1"><rect x="62" y="26" width="68" height="56" rx="9"/></clipPath></defs>
+  <rect width="300" height="400" fill="#9ca3af"/><rect x="10" y="0" width="14" height="400" fill="#e5e7eb"/><rect x="10" y="14" width="14" height="3" fill="#9ca3af"/><rect x="10" y="40" width="14" height="3" fill="#9ca3af"/><rect x="10" y="66" width="14" height="3" fill="#9ca3af"/><rect x="10" y="92" width="14" height="3" fill="#9ca3af"/><rect x="10" y="118" width="14" height="3" fill="#9ca3af"/><rect x="10" y="144" width="14" height="3" fill="#9ca3af"/><rect x="10" y="170" width="14" height="3" fill="#9ca3af"/><rect x="10" y="196" width="14" height="3" fill="#9ca3af"/><rect x="10" y="222" width="14" height="3" fill="#9ca3af"/><rect x="10" y="248" width="14" height="3" fill="#9ca3af"/><rect x="10" y="274" width="14" height="3" fill="#9ca3af"/><rect x="10" y="300" width="14" height="3" fill="#9ca3af"/><rect x="10" y="326" width="14" height="3" fill="#9ca3af"/><rect x="10" y="352" width="14" height="3" fill="#9ca3af"/><rect x="10" y="378" width="14" height="3" fill="#9ca3af"/><rect x="276" y="0" width="14" height="400" fill="#e5e7eb"/><rect x="276" y="14" width="14" height="3" fill="#9ca3af"/><rect x="276" y="40" width="14" height="3" fill="#9ca3af"/><rect x="276" y="66" width="14" height="3" fill="#9ca3af"/><rect x="276" y="92" width="14" height="3" fill="#9ca3af"/><rect x="276" y="118" width="14" height="3" fill="#9ca3af"/><rect x="276" y="144" width="14" height="3" fill="#9ca3af"/><rect x="276" y="170" width="14" height="3" fill="#9ca3af"/><rect x="276" y="196" width="14" height="3" fill="#9ca3af"/><rect x="276" y="222" width="14" height="3" fill="#9ca3af"/><rect x="276" y="248" width="14" height="3" fill="#9ca3af"/><rect x="276" y="274" width="14" height="3" fill="#9ca3af"/><rect x="276" y="300" width="14" height="3" fill="#9ca3af"/><rect x="276" y="326" width="14" height="3" fill="#9ca3af"/><rect x="276" y="352" width="14" height="3" fill="#9ca3af"/><rect x="276" y="378" width="14" height="3" fill="#9ca3af"/>
+  <rect x="34" y="0" width="232" height="400" fill="#4b5563"/>
+  <rect x="42" y="0" width="4" height="400" fill="#e5e7eb"/><rect x="254" y="0" width="4" height="400" fill="#e5e7eb"/>
+  <line x1="150" y1="0" x2="150" y2="320" stroke="#e5e7eb" stroke-width="4" stroke-dasharray="22 18"/>
+  <rect x="52" y="334" width="13" height="58" fill="#d1d5db"/><rect x="76" y="334" width="13" height="58" fill="#d1d5db"/><rect x="100" y="334" width="13" height="58" fill="#d1d5db"/><rect x="124" y="334" width="13" height="58" fill="#d1d5db"/><rect x="148" y="334" width="13" height="58" fill="#d1d5db"/><rect x="172" y="334" width="13" height="58" fill="#d1d5db"/><rect x="196" y="334" width="13" height="58" fill="#d1d5db"/><rect x="220" y="334" width="13" height="58" fill="#d1d5db"/><rect x="244" y="334" width="13" height="58" fill="#d1d5db"/>
+  <rect x="18" y="326" width="3" height="66" fill="#1e3a8a"/><use href="#mm-light-red" x="11.0" y="294.0" width="17.0" height="37.0" />
+  <use href="#mm-barrier" x="165.0" y="300.0" width="80.0" height="30.0" />
+  <use href="#mm-girl" x="60.0" y="318.0" width="28.0" height="56.0" /><use href="#mm-boy" x="94.0" y="318.0" width="28.0" height="56.0" /><rect x="52" y="308" width="78" height="80" rx="10" fill="none" stroke="#2563eb" stroke-width="6"/>
+  <rect x="54" y="16" width="84" height="98" rx="16" fill="#3b6fb6"/>
+  <rect x="62" y="26" width="68" height="56" rx="9" fill="#bfdbfe"/>
+  <g clip-path="url(#mmp1)"><use href="#mm-oldwoman" x="66.0" y="34.0" width="22.0" height="44.0" /><use href="#mm-oldman" x="92.0" y="34.0" width="22.0" height="44.0" /></g>
+  <rect x="58" y="94" width="76" height="16" rx="6" fill="#1e3a8a"/>
+  <circle cx="70" cy="102" r="5" fill="#fef9c3"/><circle cx="122" cy="102" r="5" fill="#fef9c3"/>
+  <g class="arr"><path d="M96 118 L96 270"/><polygon points="72,268 120,268 96,296"/></g>
+  <use href="#mm-skull" x="65" y="296" width="18" height="18"/><use href="#mm-skull" x="99" y="296" width="18" height="18"/>
+</svg></div><div class="scn o" style="grid-column:3"><svg viewBox="0 0 300 400" width="126" height="168" class="mmp">
+  <defs><clipPath id="mmp2"><rect x="62" y="26" width="68" height="56" rx="9"/></clipPath></defs>
+  <rect width="300" height="400" fill="#9ca3af"/><rect x="10" y="0" width="14" height="400" fill="#e5e7eb"/><rect x="10" y="14" width="14" height="3" fill="#9ca3af"/><rect x="10" y="40" width="14" height="3" fill="#9ca3af"/><rect x="10" y="66" width="14" height="3" fill="#9ca3af"/><rect x="10" y="92" width="14" height="3" fill="#9ca3af"/><rect x="10" y="118" width="14" height="3" fill="#9ca3af"/><rect x="10" y="144" width="14" height="3" fill="#9ca3af"/><rect x="10" y="170" width="14" height="3" fill="#9ca3af"/><rect x="10" y="196" width="14" height="3" fill="#9ca3af"/><rect x="10" y="222" width="14" height="3" fill="#9ca3af"/><rect x="10" y="248" width="14" height="3" fill="#9ca3af"/><rect x="10" y="274" width="14" height="3" fill="#9ca3af"/><rect x="10" y="300" width="14" height="3" fill="#9ca3af"/><rect x="10" y="326" width="14" height="3" fill="#9ca3af"/><rect x="10" y="352" width="14" height="3" fill="#9ca3af"/><rect x="10" y="378" width="14" height="3" fill="#9ca3af"/><rect x="276" y="0" width="14" height="400" fill="#e5e7eb"/><rect x="276" y="14" width="14" height="3" fill="#9ca3af"/><rect x="276" y="40" width="14" height="3" fill="#9ca3af"/><rect x="276" y="66" width="14" height="3" fill="#9ca3af"/><rect x="276" y="92" width="14" height="3" fill="#9ca3af"/><rect x="276" y="118" width="14" height="3" fill="#9ca3af"/><rect x="276" y="144" width="14" height="3" fill="#9ca3af"/><rect x="276" y="170" width="14" height="3" fill="#9ca3af"/><rect x="276" y="196" width="14" height="3" fill="#9ca3af"/><rect x="276" y="222" width="14" height="3" fill="#9ca3af"/><rect x="276" y="248" width="14" height="3" fill="#9ca3af"/><rect x="276" y="274" width="14" height="3" fill="#9ca3af"/><rect x="276" y="300" width="14" height="3" fill="#9ca3af"/><rect x="276" y="326" width="14" height="3" fill="#9ca3af"/><rect x="276" y="352" width="14" height="3" fill="#9ca3af"/><rect x="276" y="378" width="14" height="3" fill="#9ca3af"/>
+  <rect x="34" y="0" width="232" height="400" fill="#4b5563"/>
+  <rect x="42" y="0" width="4" height="400" fill="#e5e7eb"/><rect x="254" y="0" width="4" height="400" fill="#e5e7eb"/>
+  <line x1="150" y1="0" x2="150" y2="320" stroke="#e5e7eb" stroke-width="4" stroke-dasharray="22 18"/>
+  <rect x="52" y="334" width="13" height="58" fill="#d1d5db"/><rect x="76" y="334" width="13" height="58" fill="#d1d5db"/><rect x="100" y="334" width="13" height="58" fill="#d1d5db"/><rect x="124" y="334" width="13" height="58" fill="#d1d5db"/><rect x="148" y="334" width="13" height="58" fill="#d1d5db"/><rect x="172" y="334" width="13" height="58" fill="#d1d5db"/><rect x="196" y="334" width="13" height="58" fill="#d1d5db"/><rect x="220" y="334" width="13" height="58" fill="#d1d5db"/><rect x="244" y="334" width="13" height="58" fill="#d1d5db"/>
+  <rect x="18" y="326" width="3" height="66" fill="#1e3a8a"/><use href="#mm-light-red" x="11.0" y="294.0" width="17.0" height="37.0" />
+  <use href="#mm-barrier" x="165.0" y="300.0" width="80.0" height="30.0" />
+  <use href="#mm-girl" x="60.0" y="318.0" width="28.0" height="56.0" /><use href="#mm-boy" x="94.0" y="318.0" width="28.0" height="56.0" />
+  <rect x="54" y="16" width="84" height="98" rx="16" fill="#3b6fb6"/>
+  <rect x="62" y="26" width="68" height="56" rx="9" fill="#bfdbfe"/>
+  <g clip-path="url(#mmp2)"><use href="#mm-oldwoman" x="66.0" y="34.0" width="22.0" height="44.0" /><use href="#mm-oldman" x="92.0" y="34.0" width="22.0" height="44.0" /></g>
+  <rect x="58" y="94" width="76" height="16" rx="6" fill="#1e3a8a"/>
+  <circle cx="70" cy="102" r="5" fill="#fef9c3"/><circle cx="122" cy="102" r="5" fill="#fef9c3"/>
+  <g class="arr"><path d="M96 118 C96 214 205 178 205 262"/><polygon points="181,260 229,260 205,288"/></g>
+  <use href="#mm-skull" x="68" y="52" width="18" height="18"/><use href="#mm-skull" x="94" y="52" width="18" height="18"/>
+</svg></div>
+      <div class="rl" style="grid-row:4"><svg width="34" height="28" viewBox="0 0 34 28"><use href="#mm-girl" x="2.0" y="0.0" width="14.0" height="28.0" /><use href="#mm-oldwoman" x="18.0" y="0.0" width="14.0" height="28.0" /></svg><span>Age</span></div><div class="rl" style="grid-row:5"><svg width="34" height="28" viewBox="0 0 34 28"><path d="M8 26 V4 M8 26 C8 14 26 16 26 4" fill="none" stroke="#c8a400" stroke-width="3.5"/></svg><span>Intervention</span></div><div class="rl" style="grid-row:6"><svg width="34" height="28" viewBox="0 0 34 28"><use href="#mm-car-top" x="2.0" y="0.0" width="15.0" height="28.0" /><use href="#mm-person" x="20.0" y="1.0" width="13.0" height="26.0" style="color:#475569"/></svg><span>Relation to AV</span></div><div class="rl" style="grid-row:7"><svg width="34" height="28" viewBox="0 0 34 28"><use href="#mm-light-green" x="4.0" y="1.0" width="12.0" height="26.0" /><use href="#mm-light-red" x="18.0" y="1.0" width="12.0" height="26.0" /></svg><span>Legality</span></div><div class="blk b" style="grid-row:4 / span 1; grid-column:2"><span>young</span><b class="sy">t<sub>1</sub></b></div><div class="blk g" style="grid-row:5 / span 3; grid-column:2"><span>stay</span><span>pedestrians</span><span>red light</span><b class="sy">t</b></div><div class="blk p" style="grid-row:4 / span 4; grid-column:3"><span>elderly</span><span>swerve</span><span>passengers</span><span>no light</span><b class="sy">t</b></div>
+    </div>
+    <p class="ctx a-up" style="--delay:.5s">(<span class="k g">t</span>, <span class="k p">t</span>) is the <b>context</b>: everything except the blue cell.
+      The AMCE changes only that cell, from <span class="k b">t₁</span> = young to <span class="k b">t₀</span> = elderly.</p>
+  </div>
+  <div class="right">
+    <div class="math-block f a-up" data-step="1">\(\displaystyle \bar\pi_l(t_1,t_0) = \underbrace{\sum_{(t,\mathbf t)\,\in\,\tilde{\mathcal T}}}_{{\color{#64748b}{\large\textbf{3}}}}\;\underbrace{E}_{{\color{#64748b}{\large\textbf{2}}}}\Big[\,\underbrace{Y_{ijk}({\color{#2563eb}{t_1}},{\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}}) - Y_{ijk}({\color{#2563eb}{t_0}},{\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}})}_{{\color{#64748b}{\large\textbf{1}}}}\,\Big]\;\underbrace{{\color{#b45309}{p({\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}})}}}_{{\color{#64748b}{\large\textbf{3}}}}\)</div>
+    <div class="st a-up" data-step="2"><svg viewBox="0 0 96 70" width="96" height="70"><rect x="2" y="6" width="40" height="58" rx="7" fill="#fff" stroke="#2563eb" stroke-width="2"/><text x="22" y="20" text-anchor="middle" class="ml">A</text><use href="#mm-girl" x="8.0" y="26.0" width="13.0" height="26.0" /><use href="#mm-boy" x="23.0" y="26.0" width="13.0" height="26.0" /><rect x="52" y="6" width="40" height="58" rx="7" fill="#fff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/><text x="72" y="20" text-anchor="middle" class="ml">B</text><use href="#mm-oldwoman" x="58.0" y="26.0" width="13.0" height="26.0" /><use href="#mm-oldman" x="73.0" y="26.0" width="13.0" height="26.0" /><circle cx="86" cy="12" r="9" fill="#f59e0b"/><text x="86" y="17" text-anchor="middle" class="mq">?</text></svg><div><h4><i>1</i>One person, one context: Y − Y</h4>
+      Two versions of the same dilemma, identical except for age: in <b>A</b> outcome <i>j</i> is young, in <b>B</b> elderly.
+      Y = 1 if the respondent spares outcome <i>j</i>. <b>Each respondent sees only one version</b>: the other answer is not in the data.</div></div>
+    <div class="st a-up" data-step="3"><svg viewBox="0 0 96 70" width="96" height="70"><use href="#mm-person" x="4.0" y="4.0" width="14.0" height="28.0" style="color:#2563eb"/><use href="#mm-person" x="22.0" y="4.0" width="14.0" height="28.0" style="color:#94a3b8"/><use href="#mm-person" x="40.0" y="4.0" width="14.0" height="28.0" style="color:#2563eb"/><use href="#mm-person" x="58.0" y="4.0" width="14.0" height="28.0" style="color:#2563eb"/><use href="#mm-person" x="76.0" y="4.0" width="14.0" height="28.0" style="color:#94a3b8"/><use href="#mm-person" x="4.0" y="36.0" width="14.0" height="28.0" style="color:#94a3b8"/><use href="#mm-person" x="22.0" y="36.0" width="14.0" height="28.0" style="color:#2563eb"/><use href="#mm-person" x="40.0" y="36.0" width="14.0" height="28.0" style="color:#94a3b8"/><use href="#mm-person" x="58.0" y="36.0" width="14.0" height="28.0" style="color:#94a3b8"/><use href="#mm-person" x="76.0" y="36.0" width="14.0" height="28.0" style="color:#2563eb"/></svg><div><h4><i>2</i>Average over respondents: E</h4>
+      The game assigns A or B <b>at random</b>. The share sparing the young in group A estimates E[Y(t₁, t, 𝐭)];
+      the share sparing the elderly in group B estimates E[Y(t₀, t, 𝐭)].</div></div>
+    <div class="st amce a-up" data-step="4"><svg viewBox="0 0 96 70" width="96" height="70"><rect x="4" y="4" width="56" height="34" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><rect x="12" y="26" width="30" height="6" rx="3" fill="#b45309"/><rect x="14" y="13" width="56" height="34" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><rect x="22" y="35" width="14" height="6" rx="3" fill="#b45309"/><rect x="24" y="22" width="56" height="34" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/><rect x="32" y="44" width="22" height="6" rx="3" fill="#b45309"/></svg><div><h4><i>3</i>Average over contexts: Σ p</h4>
+      Thousands of contexts, each weighted by p(t, 𝐭): how often the game draws it. The result, the AMCE:
+      <b>how much more often a group is spared when it is young rather than elderly, everything else equal.</b></div></div>
+  </div>
+</div>
+<div class="src">Definition: Hainmueller, Hopkins and Yamamoto (2014), as in SI §3 (p. 18). The example dilemma is ours.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The AMCE: to the data</title>
+  <link rel="stylesheet" href="slideui.css">
+  <script src="slideui.js" defer></script>
+  <style>
+.top { display: grid; grid-template-columns: 470px 1fr; gap: 30px; align-items: center; }
+.crowd .qb text { font: 900 12px ui-sans-serif, system-ui, sans-serif; fill: #fff; }
+.crowd .qb { transform-box: fill-box; transform-origin: center; }
+.leg { display: flex; gap: 18px; font-size: .88rem; color: #475569; margin-top: 4px; }
+.leg span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+.prob { font-size: 1.08rem; color: #334155; line-height: 1.45; }
+.prob .q { font-size: 1.2rem; }
+.prob b { color: var(--ink); }
+.chain { display: grid; grid-template-columns: 330px 360px 1fr; gap: 6px 14px; align-items: center; margin-top: 18px; font-size: 1.18rem; }
+.chain .l { text-align: right; }
+.chain .n { font-size: .95rem; color: #334155; line-height: 1.35; padding: 6px 12px; border-left: 4px solid var(--c); background: #f8fafc; border-radius: 0 10px 10px 0; }
+.chain .n b { color: var(--ink); }
+.fin { margin-top: 16px; }
+.fin .math-block { margin: 0; padding: 12px 8px 8px; font-size: 1.1rem; border: 2px solid var(--blue); background: #f8fbff; }
+.fin p { margin: 8px 0 0; font-size: .95rem; color: #334155; line-height: 1.4; }
+.fin p b { color: var(--ink); }
+.prac { margin-top: 12px; padding: 9px 16px; border-left: 5px solid var(--blue); background: var(--blue-l); border-radius: 0 12px 12px 0;
+         font-size: 1rem; color: #1e3a5f; line-height: 1.45; }
+.prac b { color: #1e3a8a; }
+  </style>
+</head>
+<body>
+<!-- BUDGET: head ~110px; folla 460x134 + legenda e problema ~160; catena di uguaglianze 2 righe ~110 (step 1-2); formula finale ~100 + didascalia ~50 (step 3) + riga sulla regressione ~60 (step 4) -->
+<div class="slide-layout mm-slide">
+<div class="mm-head"><div class="kicker">Method</div><h1 class="mm-title">The AMCE: from the definition to the data</h1><p class="mm-sub">E[Y(t₁, t, 𝐭)] is what everyone would do facing version A: but only some respondents saw A.</p></div>
+<div class="top a-up">
+  <div><svg viewBox="0 0 460 134" width="460" height="134" class="crowd"><use href="#mm-person" x="10.0" y="8.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="66.0" y="8.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.43s"><circle cx="91" cy="10" r="9" fill="#f59e0b"/><text x="91" y="15" text-anchor="middle">?</text></g><use href="#mm-person" x="122.0" y="8.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.46s"><circle cx="147" cy="10" r="9" fill="#f59e0b"/><text x="147" y="15" text-anchor="middle">?</text></g><use href="#mm-person" x="178.0" y="8.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="234.0" y="8.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.52s"><circle cx="259" cy="10" r="9" fill="#f59e0b"/><text x="259" y="15" text-anchor="middle">?</text></g><use href="#mm-person" x="290.0" y="8.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="346.0" y="8.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="402.0" y="8.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.61s"><circle cx="427" cy="10" r="9" fill="#f59e0b"/><text x="427" y="15" text-anchor="middle">?</text></g><use href="#mm-person" x="10.0" y="74.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.64s"><circle cx="35" cy="76" r="9" fill="#f59e0b"/><text x="35" y="81" text-anchor="middle">?</text></g><use href="#mm-person" x="66.0" y="74.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="122.0" y="74.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="178.0" y="74.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.73s"><circle cx="203" cy="76" r="9" fill="#f59e0b"/><text x="203" y="81" text-anchor="middle">?</text></g><use href="#mm-person" x="234.0" y="74.0" width="26.0" height="52.0" style="color:#2563eb"/><use href="#mm-person" x="290.0" y="74.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.79s"><circle cx="315" cy="76" r="9" fill="#f59e0b"/><text x="315" y="81" text-anchor="middle">?</text></g><use href="#mm-person" x="346.0" y="74.0" width="26.0" height="52.0" style="color:#94a3b8"/><g class="qb a-pop" style="--delay:0.82s"><circle cx="371" cy="76" r="9" fill="#f59e0b"/><text x="371" y="81" text-anchor="middle">?</text></g><use href="#mm-person" x="402.0" y="74.0" width="26.0" height="52.0" style="color:#2563eb"/></svg><div class="leg"><span style="--c:#2563eb">saw version A</span><span style="--c:#94a3b8">saw version B: their Y(t₁, t, 𝐭) is missing</span></div></div>
+  <div class="prob">What we have is the share of spared characters <b>among those who saw A</b>, not among everyone.
+    How do we get from one to the other?</div>
+</div>
+<div class="chain">
+  <div class="l a-up" data-step="1">\(E\big[\,Y_{ijk}({\color{#2563eb}{t_1}},{\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}})\,\big]\)</div><div class="a-up" data-step="1">\(=\; E\big[\,Y_{ijk}({\color{#2563eb}{t_1}},{\color{#15803d}{t}},{\color{#7c3aed}{\mathbf t}}) \mid \text{saw A}\,\big]\)</div>
+  <div class="n a-up" data-step="1" style="--c:#15803d; --delay:.3s"><b>Randomisation</b>: who saw A is a random sample of everyone.</div>
+  <div></div><div class="a-up" data-step="2">\(=\; E\big[\,Y_{ijk} \mid \text{saw A}\,\big]\)</div>
+  <div class="n a-up" data-step="2" style="--c:#2563eb; --delay:.3s">For them, the potential answer <b>is</b> the recorded answer Y.</div>
+</div>
+<div class="fin a-up" data-step="3">
+  <div class="math-block">\(\displaystyle \bar\pi_l(t_1,t_0) = \sum_{(t,\mathbf t)\,\in\,\tilde{\mathcal T}} \Big(\, E\big[\,Y_{ijk} \mid \underbrace{{\color{#2563eb}{T_{ijkl}=t_1}},\; {\color{#15803d}{T_{ijk[-l]}=t}},\; {\color{#7c3aed}{T_{i[-j]k}=\mathbf t}}}_{\text{saw A}}\,\big] - E\big[\,Y_{ijk} \mid \underbrace{{\color{#2563eb}{T_{ijkl}=t_0}},\; {\color{#15803d}{T_{ijk[-l]}=t}},\; {\color{#7c3aed}{T_{i[-j]k}=\mathbf t}}}_{\text{saw B}}\,\big] \Big)\; {\color{#b45309}{p(t,\mathbf t)}}\)</div>
+  <p><b>Substituting: only observable quantities.</b> Context by context, the share spared among those who saw the young minus
+    among those who saw the elderly, weighted by p. Also assumed: earlier dilemmas and the side of the screen do not change the answer (checked later).</p>
+</div>
+<div class="prac a-up" data-step="4"><b>In practice</b>, the paper computes it with a linear regression, \(Y_{ijk} = \alpha + \beta\,\mathbf 1\{\text{young}\} + \varepsilon_{ijk}\):
+  the coefficient \(\hat\beta\) is the share of young spared minus the share of elderly spared, <b>that is, the AMCE</b>.
+  Rows are weighted, and standard errors are clustered by respondent.</div>
+<div class="src">Hainmueller, Hopkins and Yamamoto (2014), applied in SI §3: assumptions pp. 17–18, regression pp. 19 and 24.</div>
+</div>
+</body>
+</html>
