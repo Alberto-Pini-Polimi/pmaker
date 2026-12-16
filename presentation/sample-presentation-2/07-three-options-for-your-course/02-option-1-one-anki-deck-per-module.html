@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Option 1: Anki Decks</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.o1-body{display:grid;grid-template-columns:600px 1fr;gap:40px;margin-top:22px;align-items:start}
+.o1-visual{position:relative}
+.o1-visual svg{display:block;width:600px;height:430px;overflow:visible}
+.o1-chip{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:8px 20px;border-radius:999px;background:var(--deck-ink);color:#fff;font-size:15px;font-weight:700}
+.o1-chip svg{width:18px;height:18px}
+.o1-points{display:flex;flex-direction:column}
+.o1-pt{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px dashed var(--deck-line)}
+.o1-pt:first-child{border-top:none;padding-top:2px}
+.o1-ic{width:38px;height:38px;border-radius:50%;background:#edf4f1;border:1px solid var(--deck-line);display:grid;place-items:center;flex:none}
+.o1-ic svg{width:20px;height:20px}
+.o1-ptitle{font-size:17px;font-weight:800;color:var(--deck-ink);line-height:1.2}
+.o1-pdesc{font-size:15px;color:var(--deck-muted);margin-top:3px;line-height:1.35}
+.o1-limits{margin-top:12px;border-radius:18px;background:#fff;border:1px solid var(--deck-line);border-left:5px solid var(--deck-coral);padding:14px 18px;box-shadow:0 14px 30px rgba(24,50,58,.07)}
+.o1-lhead{font-size:13px;font-weight:800;letter-spacing:2px;color:var(--deck-coral);margin-bottom:8px}
+.o1-li{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--deck-ink);padding:4px 0}
+.o1-li svg{width:18px;height:18px;flex:none}
+.o1-seg{transform-box:fill-box;transform-origin:left center;animation:segGrow 4s ease-in-out infinite}
+@keyframes segGrow{0%,42%{transform:scaleX(0)}58%,90%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.o1-newtile{animation:tilePulse 4s ease-in-out infinite}
+@keyframes tilePulse{0%,100%{opacity:1}25%{opacity:.55}}
+/* Stroke-order animation for 爱 */
+.o1-ghost path{fill:none;stroke:var(--deck-line);stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.o1-ink path{fill:none;stroke:var(--deck-ink);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
+@media (prefers-reduced-motion: reduce){.o1-seg,.o1-newtile{animation:none}.o1-packet{display:none}.wave-bar{animation:none}.o1-ink{display:none}.o1-ghost path{stroke:var(--deck-ink)}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">04 / OPTION 1</p><h1 class="slide-title">Option 1: one Anki deck per module.</h1>
+
+<div class="o1-body">
+<div class="o1-visual">
+<svg viewBox="0 0 600 430" role="img" aria-label="Module decks adding up into one Anki deck, with a branded Anki card showing the stroke order of the word 爱">
+<defs>
+<linearGradient id="o1Card" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#edf4f1"/></linearGradient>
+<filter id="o1Shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="o1Win"><rect x="206" y="0" width="394" height="430" rx="20"/></clipPath>
+</defs>
+
+<!-- Module decks -->
+<text x="0" y="26" font-size="15" font-weight="800" letter-spacing="1.5" fill="#557b91">MODULE DECKS</text>
+<g filter="url(#o1Shadow)">
+<rect x="0" y="44" width="160" height="58" rx="14" fill="#fff" stroke="#dfe6e4"/>
+<rect x="0" y="116" width="160" height="58" rx="14" fill="#fff" stroke="#dfe6e4"/>
+</g>
+<circle cx="26" cy="73" r="12" fill="#16786e"/><path d="M20.5 73.3l4 4 7-7.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="70" font-size="16" font-weight="800" fill="#18323a">Module 1</text><text x="46" y="90" font-size="15" fill="#557b91">Added</text>
+<circle cx="26" cy="145" r="12" fill="#bd8b36"/><path d="M20.5 145.3l4 4 7-7.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="142" font-size="16" font-weight="800" fill="#18323a">Module 2</text><text x="46" y="162" font-size="15" fill="#557b91">Added</text>
+<g class="o1-newtile">
+<rect x="0" y="188" width="160" height="58" rx="14" fill="#fff" stroke="#d97952" stroke-width="1.6" stroke-dasharray="5 5"/>
+<circle cx="26" cy="217" r="12" fill="#d97952"/><path d="M26 210v12M21 217.5l5 5 5-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="46" y="214" font-size="16" font-weight="800" fill="#18323a">Module 3</text><text x="46" y="234" font-size="15" fill="#d97952">At module end</text>
+</g>
+
+<path id="o1Drop" d="M80 248 V298" fill="none" stroke="#dfe6e4" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6"/>
+<circle class="o1-packet" r="6" fill="#d97952"><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.45;1" calcMode="linear"><mpath href="#o1Drop"/></animateMotion><animate attributeName="opacity" dur="4s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.08;.4;.48;1"/></circle>
+
+<!-- Cumulative deck -->
+<g filter="url(#o1Shadow)"><rect x="0" y="300" width="160" height="88" rx="16" fill="#18323a"/></g>
+<text x="16" y="328" font-size="16" font-weight="800" fill="#fff">Your Anki deck</text>
+<rect x="16" y="342" width="128" height="12" rx="6" fill="#557b91" opacity=".45"/>
+<rect x="16" y="342" width="40" height="12" rx="6" fill="#16786e"/>
+<rect x="60" y="342" width="40" height="12" rx="6" fill="#bd8b36"/>
+<rect class="o1-seg" x="104" y="342" width="40" height="12" rx="6" fill="#d97952"/>
+<text x="16" y="377" font-size="15" fill="#dfe6e4">Grows each module</text>
+<path d="M164 344 H196" fill="none" stroke="#16786e" stroke-width="3" stroke-linecap="round"/><path d="M190 337l8 7-8 7" fill="none" stroke="#16786e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- Anki window -->
+<g filter="url(#o1Shadow)"><rect x="206" y="0" width="394" height="430" rx="20" fill="#fff" stroke="#dfe6e4"/></g>
+<g clip-path="url(#o1Win)"><rect x="206" y="0" width="394" height="42" fill="#edf4f1"/></g>
+<path d="M206 42 H600" stroke="#dfe6e4"/>
+<circle cx="228" cy="21" r="5.5" fill="#d97952"/><circle cx="246" cy="21" r="5.5" fill="#bd8b36"/><circle cx="264" cy="21" r="5.5" fill="#16786e"/>
+<text x="282" y="26" font-size="15" font-weight="700" fill="#557b91">Anki</text>
+<text x="548" y="26" text-anchor="end" font-size="15" font-weight="800" fill="#18323a">Cinese con Luca</text>
+<circle cx="572" cy="21" r="13" fill="#16786e"/><text x="572" y="27" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">L</text>
+
+<!-- Review directions -->
+<rect x="226" y="56" width="112" height="32" rx="16" fill="#16786e"/><text x="282" y="77" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">IT → 中文</text>
+<rect x="346" y="56" width="112" height="32" rx="16" fill="#edf4f1" stroke="#dfe6e4"/><text x="402" y="77" text-anchor="middle" font-size="15" font-weight="700" fill="#18323a">中文 → IT</text>
+<rect x="466" y="56" width="112" height="32" rx="16" fill="#edf4f1" stroke="#dfe6e4"/>
+<g transform="translate(490 64)" fill="none" stroke="#18323a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h4l5-4v12l-5-4H1z" fill="#18323a"/><path d="M13 5c1.4 1.6 1.4 4.4 0 6"/></g>
+<text x="534" y="77" text-anchor="middle" font-size="15" font-weight="700" fill="#18323a">→ 中文</text>
+
+<!-- Card -->
+<rect x="226" y="102" width="352" height="262" rx="16" fill="url(#o1Card)" stroke="#dfe6e4"/>
+<text x="402" y="134" text-anchor="middle" font-size="18" font-style="italic" fill="#557b91">amare</text>
+<path d="M270 148 H534" stroke="#dfe6e4" stroke-width="2" stroke-dasharray="4 6"/>
+
+<!-- 爱: animated stroke order (10 strokes) -->
+<g transform="translate(364 155) scale(.76)">
+<g class="o1-ghost">
+<path d="M76 4 C60 10 40 14 20 16"/><path d="M26 24 L33 33"/><path d="M47 22 L51 32"/><path d="M74 20 L64 34"/>
+<path d="M14 40 L17 51"/><path d="M16 42 H84 L79 51"/>
+<path d="M20 58 H82"/><path d="M50 47 C49 70 38 86 16 97"/><path d="M42 68 H70 C62 82 48 92 30 98"/><path d="M44 76 C56 86 70 93 88 97"/>
+</g>
+<g class="o1-ink">
+<path pathLength="1" stroke-dashoffset="1" d="M76 4 C60 10 40 14 20 16"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.04;.10;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M26 24 L33 33"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.115;.16;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M47 22 L51 32"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.18;.225;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M74 20 L64 34"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.245;.29;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M14 40 L17 51"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.31;.355;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M16 42 H84 L79 51"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.375;.44;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M20 58 H82"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.46;.515;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M50 47 C49 70 38 86 16 97"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.535;.6;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M42 68 H70 C62 82 48 92 30 98"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.62;.69;1"/></path>
+<path pathLength="1" stroke-dashoffset="1" d="M44 76 C56 86 70 93 88 97"><animate attributeName="stroke-dashoffset" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.71;.78;1"/></path>
+<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.9;.97;1"/>
+</g>
+</g>
+
+<text x="402" y="252" text-anchor="middle" font-size="22" font-weight="700" fill="#16786e">ài</text>
+<circle cx="350" cy="282" r="14" fill="#16786e"/><path d="M345 275l12 7-12 7z" fill="#fff"/>
+<g transform="translate(374 268)" fill="#16786e" opacity=".8"><rect class="wave-bar" x="0" y="8" width="7" height="16" rx="3.5"/><rect class="wave-bar" x="14" y="0" width="7" height="30" rx="3.5"/><rect class="wave-bar" x="28" y="10" width="7" height="12" rx="3.5"/><rect class="wave-bar" x="42" y="3" width="7" height="24" rx="3.5"/><rect class="wave-bar" x="56" y="9" width="7" height="14" rx="3.5"/><rect class="wave-bar" x="70" y="4" width="7" height="22" rx="3.5"/></g>
+<text x="402" y="328" text-anchor="middle" font-size="18" font-weight="700" fill="#18323a">我爱我的妈妈。</text>
+<text x="402" y="350" text-anchor="middle" font-size="15" font-style="italic" fill="#557b91">Amo la mia mamma.</text>
+
+<!-- Footer: video link + rating -->
+<rect x="226" y="380" width="186" height="34" rx="17" fill="#fff" stroke="#557b91"/>
+<circle cx="246" cy="397" r="9" fill="#557b91"/><path d="M243 392.5l7.5 4.5-7.5 4.5z" fill="#fff"/>
+<text x="262" y="402" font-size="15" font-weight="700" fill="#557b91">Module video</text>
+<rect x="424" y="380" width="72" height="34" rx="17" fill="#fff" stroke="#d97952"/><text x="460" y="402" text-anchor="middle" font-size="15" font-weight="700" fill="#d97952">Again</text>
+<rect x="504" y="380" width="74" height="34" rx="17" fill="#16786e"/><text x="541" y="402" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Good</text>
+</svg>
+<div class="o1-chip" data-step="2"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5.5 9.3l2.5 2.5 4.5-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>No development · works on your current Kajabi plan</div>
+</div>
+
+<div>
+<div class="o1-points">
+<div class="o1-pt"><span class="o1-ic"><svg viewBox="0 0 20 20"><path d="M10 3v10M5.5 9l4.5 4.5L14.5 9M4 16.5h12" fill="none" stroke="#16786e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><div class="o1-ptitle">Unlocks at the end of each module</div><div class="o1-pdesc">The new deck downloads and adds to earlier ones.</div></div></div>
+<div class="o1-pt"><span class="o1-ic"><svg viewBox="0 0 20 20"><path d="M3 7h12M12 4l3 3-3 3M17 13H5M8 10l-3 3 3 3" fill="none" stroke="#16786e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><div class="o1-ptitle">Three review directions</div><div class="o1-pdesc">Italian → Chinese, Chinese → Italian, audio → Chinese.</div></div></div>
+<div class="o1-pt"><span class="o1-ic"><svg viewBox="0 0 20 20"><path d="M3 8h3.5L11 4.5v11L6.5 12H3z" fill="#16786e"/><path d="M14 7.5c1.3 1.4 1.3 3.6 0 5" fill="none" stroke="#16786e" stroke-width="2" stroke-linecap="round"/></svg></span><div><div class="o1-ptitle">Audio everywhere</div><div class="o1-pdesc">On every word and every example sentence.</div></div></div>
+<div class="o1-pt"><span class="o1-ic"><svg viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="3" fill="none" stroke="#16786e" stroke-width="1.8"/><path d="M8.5 7.5l4 2.5-4 2.5z" fill="#16786e"/></svg></span><div><div class="o1-ptitle">Back to the lesson</div><div class="o1-pdesc">Each card can link to the module video that explains it.</div></div></div>
+</div>
+
+<div class="o1-limits" data-step="1">
+<div class="o1-lhead">LIMITS</div>
+<div class="o1-li"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="#fff" stroke="#d97952" stroke-width="1.6"/><path d="M5.5 9h7" stroke="#d97952" stroke-width="2" stroke-linecap="round"/></svg>Students work outside Kajabi</div>
+<div class="o1-li"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="#fff" stroke="#d97952" stroke-width="1.6"/><path d="M5.5 9h7" stroke="#d97952" stroke-width="2" stroke-linecap="round"/></svg>Luca can't see their activity</div>
+<div class="o1-li"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="#fff" stroke="#d97952" stroke-width="1.6"/><path d="M5.5 9h7" stroke="#d97952" stroke-width="2" stroke-linecap="round"/></svg>Installing Anki puts some students off</div>
+</div>
+</div>
+</div>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+This is the quickest win: no development, and it works on Luca's current Kajabi plan.
+Our decks are already generated automatically; we just split them by his modules.
+Each module's deck adds to the earlier ones, and if we regenerate a deck, Anki updates it without erasing student progress.
+The trade-off: students leave Kajabi, and Luca sees nothing.
+-->

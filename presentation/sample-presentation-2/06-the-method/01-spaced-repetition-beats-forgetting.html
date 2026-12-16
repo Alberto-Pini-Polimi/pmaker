@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Spaced Repetition Beats Forgetting</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.sr-grid{display:grid;grid-template-columns:1fr 330px;gap:34px;align-items:stretch;margin-top:14px}
+.sr-chart{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 40px rgba(24,50,58,.08);padding:14px 18px 8px;position:relative}
+.sr-chart svg{display:block;width:100%;height:440px}
+/* Side column: three separate zones, one per point */
+.sr-side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.sr-step{position:relative;background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:18px;box-shadow:0 10px 24px rgba(24,50,58,.06);padding:16px 18px 16px 56px}
+.sr-step:nth-child(2){border-top-color:var(--gold)}
+.sr-num{position:absolute;left:18px;top:16px;width:26px;height:26px;border-radius:50%;background:#edf4f1;color:var(--teal);font-size:12px;font-weight:850;display:flex;align-items:center;justify-content:center}
+.sr-step .sr-k{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--blue);text-transform:uppercase;line-height:26px;margin-bottom:4px}
+.sr-step .sr-t{font-size:16px;font-weight:700;color:var(--ink);line-height:1.3}
+.sr-next{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--ink)}
+.sr-next b{background:#edf4f1;color:var(--teal);border-radius:999px;padding:4px 12px;font-size:13px}
+.sr-result{margin-top:auto;background:var(--teal);border-radius:18px;box-shadow:0 10px 24px rgba(22,120,110,.18);padding:16px 18px}
+.sr-result .sr-k{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#edf4f1;line-height:1.2;margin-bottom:6px}
+.sr-result .sr-t{color:#fff;font-size:18px;font-weight:700;line-height:1.3}
+.sr-foot{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:14px;color:var(--blue);margin:0}
+.sr-foot strong{color:var(--ink)}
+/* Flashcard: one character + two rating buttons */
+.sr-card{display:flex;align-items:center;gap:12px;margin-top:11px}
+.sr-char{flex:0 0 auto;width:58px;height:62px;border-radius:12px;background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 14px rgba(24,50,58,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}
+.sr-char span{font-size:30px;line-height:1;font-weight:700}
+.sr-char small{font-size:10px;color:var(--muted);font-weight:700;margin-top:4px;letter-spacing:.04em}
+.sr-btns{display:flex;gap:8px;flex:1;min-width:0}
+.sr-btn{flex:1;font:inherit;font-size:13px;font-weight:800;border-radius:999px;padding:8px 0;cursor:pointer;border:1.5px solid;background:#fff;text-align:center}
+.sr-btn.ok{color:var(--teal);border-color:var(--teal);background:#edf4f1}
+.sr-btn.ko{color:var(--coral);border-color:var(--coral);background:#fff6f1}
+@media (prefers-reduced-motion: reduce){.sr-packet{display:none}.sr-chart .pulse-soft,.sr-chart .draw-line{animation:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">03 / THE METHOD</p>
+<h1 class="slide-title">Spaced repetition beats forgetting.</h1>
+<div class="sr-grid">
+<div class="sr-chart">
+<svg viewBox="0 0 760 440" role="img" aria-label="Forgetting curve that jumps back up at each review, with intervals of 1 day, 3 days, 1 week and 1 month">
+<defs><linearGradient id="memFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#16786e" stop-opacity=".16"/><stop offset="1" stop-color="#16786e" stop-opacity="0"/></linearGradient></defs>
+<!-- grid -->
+<g stroke="#dfe6e4" stroke-width="1"><path d="M80 60H740M80 135H740M80 210H740M80 285H740"/></g>
+<path d="M80 40V360H745" fill="none" stroke="#18323a" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+<text x="0" y="0" transform="translate(24 210) rotate(-90)" text-anchor="middle" font-size="15" font-weight="700" fill="#557b91">Memory</text>
+<text x="745" y="384" text-anchor="end" font-size="15" font-weight="700" fill="#557b91">Time →</text>
+<text x="70" y="65" text-anchor="end" font-size="13" fill="#557b91">100%</text>
+<text x="70" y="215" text-anchor="end" font-size="13" fill="#557b91">50%</text>
+<!-- without review -->
+<path d="M80 60 C125 210 200 295 740 335" fill="none" stroke="#d97952" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round"/>
+<text x="735" y="322" text-anchor="end" font-size="15" font-weight="700" fill="#d97952">Without review</text>
+<!-- with reviews -->
+<path d="M80 60 C120 150 160 190 190 200 L190 60 C250 120 300 150 330 160 L330 60 C410 100 470 120 500 128 L500 60 C600 80 670 92 700 96 L700 60 C720 62 735 64 740 65 L740 360 L80 360Z" fill="url(#memFill)"/>
+<path id="memPath" d="M80 60 C120 150 160 190 190 200 L190 60 C250 120 300 150 330 160 L330 60 C410 100 470 120 500 128 L500 60 C600 80 670 92 700 96 L700 60 C720 62 735 64 740 65" fill="none" stroke="#16786e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="735" y="48" text-anchor="end" font-size="15" font-weight="700" fill="#16786e">With reviews</text>
+<!-- review markers -->
+<g fill="#fff" stroke="#bd8b36" stroke-width="3">
+<circle cx="190" cy="60" r="8"/><circle cx="330" cy="60" r="8"/><circle cx="500" cy="60" r="8"/><circle cx="700" cy="60" r="8"/>
+</g>
+<g stroke="#bd8b36" stroke-opacity=".35" stroke-dasharray="3 6"><path d="M190 68V360M330 68V360M500 68V360M700 68V360"/></g>
+<!-- interval pills -->
+<g font-size="15" font-weight="700" text-anchor="middle">
+<rect x="100" y="396" width="70" height="30" rx="15" fill="#edf4f1"/><text x="135" y="416" fill="#16786e">1 day</text>
+<rect x="222" y="396" width="76" height="30" rx="15" fill="#edf4f1"/><text x="260" y="416" fill="#16786e">3 days</text>
+<rect x="375" y="396" width="80" height="30" rx="15" fill="#edf4f1"/><text x="415" y="416" fill="#16786e">1 week</text>
+<rect x="556" y="396" width="88" height="30" rx="15" fill="#edf4f1"/><text x="600" y="416" fill="#16786e">1 month</text>
+</g>
+<g stroke="#557b91" stroke-opacity=".5" stroke-width="1.5"><path d="M84 380H186M194 380H326M334 380H496M504 380H696"/></g>
+<text x="190" y="40" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="1" fill="#bd8b36">REVIEW</text>
+<!-- signature motion: a word travelling through its reviews -->
+<g class="sr-packet"><circle r="9" fill="#16786e" opacity=".25"/><circle r="5" fill="#16786e"/>
+<animateMotion dur="7s" repeatCount="indefinite" calcMode="linear"><mpath href="#memPath"/></animateMotion></g>
+</svg>
+</div>
+<div class="sr-side">
+<div class="sr-step" data-step="1"><span class="sr-num">1</span><div class="sr-k">The student rates</div><div class="sr-t">Each answer gets one honest tap.</div>
+<div class="sr-card" aria-label="Flashcard: 记 (jì, remember) with Correct and Wrong buttons">
+<div class="sr-char"><span lang="zh">记</span><small>jì</small></div>
+<div class="sr-btns"><button type="button" class="sr-btn ok">✓ Correct</button><button type="button" class="sr-btn ko">✗ Wrong</button></div>
+</div></div>
+<div class="sr-step" data-step="2"><span class="sr-num">2</span><div class="sr-k">The algorithm schedules</div><div class="sr-t">Known words come back later, missed words sooner.</div>
+<div class="sr-next">Next review <b>in 1 week</b></div></div>
+<div class="sr-result" data-step="3"><div class="sr-k">Result</div><div class="sr-t">Less time spent, more words remembered.</div></div>
+</div>
+</div>
+<p class="sr-foot" data-step="3">The principle behind <strong>Anki</strong>, the flashcard tool most used by Chinese learners.</p>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+Most courses don't fail on explanation, they fail on memory: students understand the lesson, then forget the words two weeks later.
+Spaced repetition fixes this: you only review what you are about to forget, at growing intervals.
+We use it ourselves every day to prepare the HSK. All three options rest on this principle.
+-->

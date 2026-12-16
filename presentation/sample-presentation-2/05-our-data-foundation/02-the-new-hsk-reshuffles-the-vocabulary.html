@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New HSK Vocabulary Reshuffle</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.rs-grid{display:grid;grid-template-columns:1fr 330px;gap:28px;align-items:stretch;margin-top:14px;height:468px}
+.rs-chart{position:relative;background:#fff;border:1px solid var(--deck-line);border-radius:22px;box-shadow:0 16px 34px rgba(24,50,58,.08);padding:14px 18px 8px}
+.rs-chart svg{width:100%;height:100%;display:block}
+.rs-side{display:flex;flex-direction:column;gap:16px}
+.rs-card{background:#fff;border:1px solid var(--deck-line);border-radius:18px;box-shadow:0 12px 26px rgba(24,50,58,.07);padding:18px 20px}
+.rs-kick{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--deck-muted);text-transform:uppercase}
+.rs-big{font-size:40px;font-weight:800;color:var(--deck-ink);line-height:1.05;margin-top:6px}
+.rs-big small{font-size:16px;font-weight:700;color:var(--deck-muted);margin-left:6px}
+.rs-bar{display:flex;height:30px;border-radius:9px;overflow:hidden;margin-top:14px;gap:3px}
+.rs-bar i{display:block;height:100%}
+.rs-legend{display:flex;margin-top:8px;gap:3px}
+.rs-legend div{font-size:13px;font-weight:700;color:var(--deck-muted);line-height:1.25}
+.rs-legend b{display:block;font-size:17px;color:var(--deck-ink)}
+.rs-note{background:#edf4f1;border:1px solid #d3e3dc;border-left:5px solid var(--deck-teal);border-radius:16px;padding:16px 20px;font-size:17px;line-height:1.4;color:var(--deck-ink)}
+.rs-note strong{color:var(--deck-teal)}
+.rs-foot{position:absolute;left:0;right:0;bottom:-44px;font-size:12px;color:var(--deck-muted);letter-spacing:.3px}
+.rs-flow{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:2 14;opacity:.85;animation:rsFlow 5s linear infinite}
+.rs-flow.slow{animation-duration:7s}
+@keyframes rsFlow{to{stroke-dashoffset:-160}}
+@media (prefers-reduced-motion: reduce){.rs-flow{animation:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">OUR DATA FOUNDATION · OLD VS. NEW HSK</p>
+<h1 class="slide-title">The new HSK reshuffles the vocabulary.</h1>
+<p class="slide-subtitle">Every old HSK 1–6 word, matched against the new 11,000-word list.</p>
+<div class="rs-grid" style="position:relative">
+<div class="rs-chart">
+<svg viewBox="0 0 760 440" role="img" aria-label="Flow from old HSK 1-6 to new HSK: 2,537 words unchanged, 2,321 changed level, 143 removed, 6,142 new words">
+<defs>
+<linearGradient id="newFade" x1="0" x2="1"><stop offset="0" stop-color="#bd8b36" stop-opacity="0"/><stop offset=".55" stop-color="#bd8b36" stop-opacity=".45"/><stop offset="1" stop-color="#bd8b36" stop-opacity=".7"/></linearGradient>
+<linearGradient id="goneFade" x1="0" x2="1"><stop offset="0" stop-color="#d97952" stop-opacity=".9"/><stop offset="1" stop-color="#d97952" stop-opacity=".35"/></linearGradient>
+</defs>
+<text x="60" y="24" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="2" fill="#557b91">OLD HSK 1–6</text>
+<text x="620" y="24" text-anchor="middle" font-size="13" font-weight="800" letter-spacing="2" fill="#557b91">NEW HSK 1–9</text>
+<!-- new words band -->
+<path d="M400 130 C480 130 520 130 600 130 L600 333 C520 333 480 333 400 333 Z" fill="url(#newFade)"/>
+<!-- unchanged band -->
+<path d="M80 40 L600 40 L600 124 L80 124 Z" fill="#16786e" opacity=".75"/>
+<!-- changed level band -->
+<path d="M80 130 C340 130 340 339 600 339 L600 416 C340 416 340 207 80 207 Z" fill="#557b91" opacity=".72"/>
+<!-- removed band -->
+<path d="M80 213 C112 213 118 300 150 330 L150 336 C112 306 104 219 80 219 Z" fill="url(#goneFade)"/>
+<!-- flowing dashes (signature loop) -->
+<path class="rs-flow slow" d="M80 82 L600 82"/>
+<path class="rs-flow" d="M80 168.5 C340 168.5 340 377.5 600 377.5"/>
+<path class="rs-flow slow" d="M430 231 L600 231" opacity=".6"/>
+<!-- bars -->
+<rect x="40" y="40" width="40" height="84" rx="6" fill="#16786e"/>
+<rect x="40" y="130" width="40" height="77" rx="6" fill="#557b91"/>
+<rect x="40" y="213" width="40" height="6" rx="3" fill="#d97952"/>
+<rect x="600" y="40" width="40" height="84" rx="6" fill="#16786e"/>
+<rect x="600" y="130" width="40" height="203" rx="6" fill="#bd8b36"/>
+<rect x="600" y="339" width="40" height="77" rx="6" fill="#557b91"/>
+<!-- removed marker -->
+<circle cx="160" cy="336" r="13" fill="#fff" stroke="#d97952" stroke-width="2.5" class="pulse-soft"/>
+<path d="M154 330l12 12M166 330l-12 12" stroke="#d97952" stroke-width="2.5" stroke-linecap="round"/>
+<text x="182" y="332" font-size="24" font-weight="800" fill="#18323a">143</text>
+<text x="182" y="352" font-size="15" font-weight="700" fill="#d97952">removed</text>
+<!-- labels -->
+<text x="300" y="80" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">2,537</text>
+<text x="300" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="#edf4f1">unchanged</text>
+<text x="352" y="268" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">2,321</text>
+<text x="352" y="291" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">changed level</text>
+<text x="525" y="222" text-anchor="middle" font-size="30" font-weight="800" fill="#18323a">6,142</text>
+<text x="525" y="245" text-anchor="middle" font-size="15" font-weight="700" fill="#18323a">new words</text>
+<!-- right total -->
+<path d="M652 40 v376" stroke="#dfe6e4" stroke-width="2"/>
+<text x="664" y="220" font-size="26" font-weight="800" fill="#18323a">11,000</text>
+<text x="664" y="242" font-size="15" font-weight="700" fill="#557b91">words</text>
+</svg>
+</div>
+<div class="rs-side">
+<div class="rs-card"><div class="rs-kick">Biggest shift</div><div class="rs-big">6,142<small>brand-new words</small></div><div style="font-size:15px;color:var(--deck-muted);margin-top:6px">More new words than the old list kept unchanged.</div></div>
+<div class="rs-card" data-step="1"><div class="rs-kick">Grammar · levels 1–4</div><div class="rs-big">226<small>points</small></div>
+<div class="rs-bar"><i style="flex:39;background:#b9d7c8"></i><i style="flex:45;background:#8fbcaa"></i><i style="flex:63;background:#5b9e8b"></i><i style="flex:79;background:#16786e"></i></div>
+<div class="rs-legend"><div style="flex:39"><b>39</b>L1</div><div style="flex:45"><b>45</b>L2</div><div style="flex:63"><b>63</b>L3</div><div style="flex:79"><b>79</b>L4</div></div></div>
+<div class="rs-note" data-step="2">No clean HSK 3.0 list existed online — <strong>so we built one.</strong></div>
+</div>
+<div class="rs-foot">Source: our word-by-word comparison of the old HSK 1–6 and new HSK 3.0 lists; grammar points from the new HSK syllabus.</div>
+</div>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+This is the scale of the change. Only 2,537 old words stay where they were. 2,321 move level, 143 disappear, and 6,142 are new.
+Grammar is restructured too: 226 points across levels 1 to 4.
+No clean HSK 3.0 list existed online, so we built one. Every module we prepare is checked against it.
+-->

@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kickoff to Launch Plan</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.tl-stage{position:relative;width:1150px;margin:16px auto 0}
+.tl-track{display:block;width:1150px;height:156px;overflow:visible}
+.tl-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:8px}
+.tl-card{position:relative;box-sizing:border-box;height:200px;padding:20px 22px;border-radius:22px;background:#fff;border:1px solid var(--deck-line);box-shadow:0 14px 30px rgba(24,50,58,.08)}
+.tl-card::before{content:"";position:absolute;left:50%;top:-9px;width:16px;height:16px;margin-left:-8px;background:#fff;border-left:1px solid var(--deck-line);border-top:1px solid var(--deck-line);transform:rotate(45deg)}
+.tl-card.tl-key{border-color:#bd8b36;box-shadow:0 16px 34px rgba(189,139,54,.16)}
+.tl-card.tl-key::before{border-color:#bd8b36}
+.tl-head{display:flex;align-items:center;gap:12px}
+.tl-num{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px}
+.tl-name{font-size:22px;font-weight:800;line-height:1.15;color:var(--deck-ink)}
+.tl-list{list-style:none;margin:16px 0 0;padding:0}
+.tl-list li{position:relative;padding-left:18px;margin-top:9px;font-size:16px;line-height:1.35;color:var(--deck-muted)}
+.tl-list li::before{content:"";position:absolute;left:0;top:8px;width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.tl-list b{color:var(--deck-ink)}
+.tl-note{width:1150px;margin:20px auto 0;display:flex;align-items:center;gap:14px;padding:11px 14px;border-radius:18px;background:#fff;border:1px solid var(--deck-line);box-shadow:0 10px 24px rgba(24,50,58,.06);box-sizing:border-box}
+.tl-note-label{padding:9px 18px;border-radius:999px;background:var(--deck-ink);color:#fff;font-size:13px;font-weight:800;letter-spacing:2px;flex:none}
+.tl-chip{flex:1;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:#edf4f1;font-size:17px;font-weight:700;color:var(--deck-ink)}
+.tl-chip svg{width:24px;height:24px;flex:none}
+.tl-flow{stroke-dasharray:6 10;animation:tlFlow 5s linear infinite}
+@keyframes tlFlow{to{stroke-dashoffset:-64}}
+@media (prefers-reduced-motion: reduce){.tl-flow{animation:none}.tl-packet{display:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">06 / NEXT STEPS</p><h1 class="slide-title">From kickoff to launch in four steps.</h1>
+
+<div class="tl-stage">
+<svg class="tl-track" viewBox="0 0 1150 156" role="img" aria-label="Timeline: kickoff, build in two weeks, pilot, review and launch">
+<defs><filter id="tlShadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path id="tlPath" d="M30 62 C90 62 100 62 144 62 C260 62 315 92 431 62 C547 32 603 32 719 62 C835 92 890 62 1006 62 C1060 62 1085 62 1112 62" fill="none" stroke="#dfe6e4" stroke-width="5" stroke-linecap="round"/>
+<path class="tl-flow" d="M30 62 C90 62 100 62 144 62 C260 62 315 92 431 62 C547 32 603 32 719 62 C835 92 890 62 1006 62 C1060 62 1085 62 1112 62" fill="none" stroke="#16786e" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+<path d="M1104 52l14 10-14 10" fill="none" stroke="#16786e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+<circle cx="30" cy="62" r="6" fill="#d97952"/>
+
+<circle cx="431" cy="62" r="54" fill="none" stroke="#bd8b36" stroke-width="2" stroke-dasharray="3 8" class="pulse-soft"/>
+
+<g filter="url(#tlShadow)">
+<circle cx="144" cy="62" r="44" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="144" cy="62" r="34" fill="#fff" stroke="#d97952" stroke-width="2"/>
+<circle cx="431" cy="62" r="44" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="431" cy="62" r="34" fill="#fff" stroke="#bd8b36" stroke-width="2"/>
+<circle cx="719" cy="62" r="44" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="719" cy="62" r="34" fill="#fff" stroke="#16786e" stroke-width="2"/>
+<circle cx="1006" cy="62" r="44" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="1006" cy="62" r="34" fill="#fff" stroke="#557b91" stroke-width="2"/>
+</g>
+
+<!-- Kickoff: module list sent -->
+<g transform="translate(144 62)" fill="none" stroke="#d97952" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-13" y="-16" width="24" height="30" rx="4" fill="#fff"/><path d="M-7 -7h12M-7 0h12M-7 7h7"/><path d="M8 8l8-8M16 0v7M16 0h-7"/>
+</g>
+<!-- Build: card stack -->
+<g transform="translate(431 62)">
+<rect x="-10" y="-18" width="26" height="32" rx="5" fill="#edf4f1" stroke="#bd8b36" stroke-width="1.8" transform="rotate(10)"/>
+<rect x="-15" y="-16" width="26" height="32" rx="5" fill="#fff" stroke="#bd8b36" stroke-width="2" transform="rotate(-6)"/>
+<text x="-2" y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#18323a">汉</text>
+</g>
+<!-- Pilot: students -->
+<g transform="translate(719 62)">
+<circle cx="-7" cy="-7" r="6" fill="#16786e"/><path d="M-19 14c0-8 5-13 12-13s12 5 12 13z" fill="#16786e"/>
+<circle cx="10" cy="-4" r="5" fill="#557b91"/><path d="M3 14c.5-6 3.5-10 7-10s7 4 8 10z" fill="#557b91"/>
+</g>
+<!-- Launch: flag -->
+<g transform="translate(1006 62)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-11 17V-17" stroke="#557b91" stroke-width="2.6"/><path d="M-11 -16h22l-5 7 5 7h-22z" fill="#557b91"/><circle cx="-11" cy="17" r="3" fill="#d97952"/>
+</g>
+
+<g font-size="15" font-weight="800" text-anchor="middle">
+<rect x="89" y="118" width="110" height="28" rx="14" fill="#fff" stroke="#dfe6e4"/><text x="144" y="137" fill="#557b91">[duration]</text>
+<rect x="371" y="118" width="120" height="28" rx="14" fill="#bd8b36"/><text x="431" y="137" fill="#fff" letter-spacing="1.5">2 WEEKS</text>
+<rect x="664" y="118" width="110" height="28" rx="14" fill="#fff" stroke="#dfe6e4"/><text x="719" y="137" fill="#557b91">[duration]</text>
+<rect x="951" y="118" width="110" height="28" rx="14" fill="#fff" stroke="#dfe6e4"/><text x="1006" y="137" fill="#557b91">[duration]</text>
+</g>
+
+<g class="tl-packet">
+<circle r="6" fill="#d97952"><animateMotion dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"><mpath href="#tlPath"/></animateMotion></circle>
+</g>
+</svg>
+
+<div class="tl-cards">
+<div class="tl-card"><div class="tl-head"><span class="tl-num" style="background:var(--deck-coral)">1</span><div class="tl-name">Kickoff</div></div>
+<ul class="tl-list" style="--dot:#d97952"><li>Luca sends the <b>modules and their words</b></li><li>We <b>choose the option</b> together</li></ul></div>
+
+<div class="tl-card tl-key"><div class="tl-head"><span class="tl-num" style="background:var(--deck-gold)">2</span><div class="tl-name">Build</div></div>
+<ul class="tl-list" style="--dot:#bd8b36"><li>Old / new HSK analysis of each module</li><li><b>Cards per module</b></li><li>Chosen option + bonus resources</li></ul></div>
+
+<div class="tl-card"><div class="tl-head"><span class="tl-num" style="background:var(--deck-teal)">3</span><div class="tl-name">Pilot</div></div>
+<ul class="tl-list" style="--dot:#16786e"><li><b>5–10 students</b> test the tool</li><li>On <b>one or two modules</b></li></ul></div>
+
+<div class="tl-card"><div class="tl-head"><span class="tl-num" style="background:#557b91">4</span><div class="tl-name">Review &amp; launch</div></div>
+<ul class="tl-list" style="--dot:#557b91"><li>Adjust based on <b>student feedback</b></li><li>Then <b>open to all students</b></li></ul></div>
+</div>
+</div>
+
+<div class="tl-note">
+<span class="tl-note-label">GOOD TO KNOW</span>
+<div class="tl-chip" data-step="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#16786e"/><path d="M7 12.3l3.2 3.2L17 8.7" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>The pilot shows what students really use</div>
+<div class="tl-chip" data-step="2"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="5" fill="none" stroke="#d97952" stroke-width="2"/><circle cx="17" cy="12" r="5" fill="none" stroke="#bd8b36" stroke-width="2"/></svg>Options combine: start with Option 1, add Option 3 later</div>
+</div>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+Here is the plan. Once we have your modules, the build takes about two weeks.
+The pilot, with 5 to 10 students, checks what they really use before we go further.
+The options combine: we can launch Option 1 right away and move to Option 3 later.
+We'll fill in the open durations together.
+-->
