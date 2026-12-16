@@ -1611,6 +1611,350 @@
       border-radius: 999px;
     }
 
+    dialog#export-dialog.export-dialog-pdf {
+      max-width: 820px;
+    }
+
+    .export-trans-wrap {
+      background: var(--g-main);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-trans-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .export-trans-summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--action);
+      background: var(--action-tint);
+      border: 1px solid var(--action-border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .export-trans-summary.is-empty {
+      color: var(--err-ink);
+      background: var(--err-bg);
+      border-color: transparent;
+    }
+
+    .export-trans-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .export-preset-btn {
+      font-family: var(--ui-font);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--g-surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .export-preset-btn:hover:not(:disabled) {
+      background: var(--g-hover);
+      border-color: var(--action-border);
+    }
+
+    .export-preset-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .export-trans-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .export-trans-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 264px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .export-trans-list {
+      max-height: 268px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .export-slide-row {
+      background: var(--g-surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 120ms ease, opacity 120ms ease;
+    }
+
+    .export-slide-row.is-active {
+      border-color: var(--action-border);
+      box-shadow: 0 0 0 1px var(--action-tint);
+    }
+
+    .export-slide-row.is-skipped {
+      opacity: 0.6;
+    }
+
+    .export-slide-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .export-slide-row-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--ink);
+      font-family: var(--ui-font);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .export-slide-row-title:hover .export-slide-name {
+      color: var(--action);
+    }
+
+    .export-slide-num {
+      font-family: var(--mono-font);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--g-alt);
+      border-radius: 4px;
+      padding: 1px 5px;
+      flex: none;
+    }
+
+    .export-slide-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .export-slide-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .export-slide-count {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .export-mini-btn {
+      font-family: var(--ui-font);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: var(--g-main);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .export-mini-btn:hover:not(:disabled) {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--g-hover);
+    }
+
+    .export-mini-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .export-step-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .export-step-chip {
+      min-width: 28px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--g-main);
+      color: var(--muted);
+      font-family: var(--ui-font);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background 110ms ease, border-color 110ms ease, color 110ms ease, box-shadow 110ms ease;
+    }
+
+    .export-step-chip:hover:not(:disabled) {
+      border-color: var(--action);
+      color: var(--ink);
+    }
+
+    .export-step-chip.is-selected {
+      background: var(--action);
+      border-color: var(--action);
+      color: #ffffff;
+    }
+
+    .export-step-chip.is-selected:hover:not(:disabled) {
+      background: var(--action-hover);
+      border-color: var(--action-hover);
+      color: #ffffff;
+    }
+
+    .export-step-chip.is-previewing {
+      box-shadow: 0 0 0 2px var(--g-surface), 0 0 0 3.5px var(--action);
+    }
+
+    .export-step-chip:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .export-step-single-note {
+      font-size: 11.5px;
+      color: var(--subtle);
+    }
+
+    .export-preview-panel {
+      background: var(--g-surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .export-preview-stage {
+      position: relative;
+      width: 246px;
+      height: 138.375px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--g-stage);
+      margin: 0 auto;
+    }
+
+    .export-preview-frame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 720px;
+      border: 0;
+      transform: scale(0.1921875);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .export-preview-caption {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+      min-height: 32px;
+    }
+
+    .export-preview-caption strong {
+      color: var(--ink);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .export-preview-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .export-preview-toggle {
+      flex: 1;
+      font-family: var(--ui-font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--g-main);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .export-preview-toggle.is-selected {
+      background: var(--action-tint);
+      border-color: var(--action-border);
+      color: var(--action);
+    }
+
+    .export-preview-toggle:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 760px) {
+      .export-trans-body {
+        grid-template-columns: 1fr;
+      }
+
+      .export-preview-panel {
+        order: -1;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
 
       *,
@@ -2416,17 +2760,45 @@
 
       <div id="export-range-wrap" class="col gap-1-5" hidden>
         <label class="studio-label" for="export-range">Slide numbers (e.g. 1-5, 8, 11-13)</label>
-        <input id="export-range" type="text" placeholder="1-5" class="studio-field">
+        <input id="export-range" type="text" placeholder="1-5" oninput="renderExportTransitions()" class="studio-field">
       </div>
 
-      <label class="row gap-2-5" style="align-items:flex-start;font-size:13.5px">
-        <input id="export-steps" type="checkbox" checked disabled style="margin-top:4px;accent-color:var(--action)">
-        <span><span>Include every build in the PDF</span>
-          <span style="display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45">Exports one
-            page for each state of the presentation. When off, exports only the final state of each
-            slide.</span>
-        </span>
-      </label>
+      <div id="export-transitions-wrap" class="export-trans-wrap" hidden>
+        <div class="export-trans-head">
+          <div class="row gap-2" style="align-items:center">
+            <span class="studio-label" style="margin:0">PDF transitions to export</span>
+            <span id="export-trans-summary" class="export-trans-summary">0 pages</span>
+          </div>
+          <div class="export-trans-presets">
+            <button type="button" id="export-preset-final" class="export-preset-btn" onclick="applyExportStepPreset('final')">Final state only</button>
+            <button type="button" id="export-preset-ends" class="export-preset-btn" onclick="applyExportStepPreset('ends')">First &amp; final</button>
+            <button type="button" id="export-preset-all" class="export-preset-btn" onclick="applyExportStepPreset('all')">All transitions</button>
+          </div>
+        </div>
+
+        <div class="row-between gap-2" style="flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--muted)">Click a step to toggle it in the PDF, or preview it on the right.</span>
+          <label class="export-trans-filter">
+            <input id="export-only-multi" type="checkbox" onchange="renderExportTransitions()" style="accent-color:var(--action)">
+            <span>Only slides with transitions</span>
+          </label>
+        </div>
+
+        <div class="export-trans-body">
+          <div id="export-trans-list" class="export-trans-list" role="list"></div>
+          <div class="export-preview-panel">
+            <div class="export-preview-stage">
+              <iframe id="export-preview-frame" class="export-preview-frame" title="PDF state preview" tabindex="-1"></iframe>
+            </div>
+            <div id="export-preview-caption" class="export-preview-caption"></div>
+            <div class="export-preview-controls">
+              <button type="button" id="export-prev-step" class="export-mini-btn" onclick="stepExportPreview(-1)" aria-label="Previous state">◀</button>
+              <button type="button" id="export-preview-toggle" class="export-preview-toggle" onclick="togglePreviewedExportStep()"></button>
+              <button type="button" id="export-next-step" class="export-mini-btn" onclick="stepExportPreview(1)" aria-label="Next state">▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <p id="export-help" style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:0" aria-live="polite"></p>
       <div id="export-meter" hidden>
@@ -2797,8 +3169,12 @@
       "1080p sharp (1.5× · recommended)": "1080p net (1,5× · recommandé)",
       "1440p Ultra HD (2× · print)": "1440p Ultra HD (2× · impression)",
       "Slide numbers (e.g. 1-5, 8, 11-13)": "Numéros de slides (ex. 1-5, 8, 11-13)",
-      "Include every build in the PDF": "Inclure tous les builds dans le PDF",
-      "Exports one page for each state of the presentation. When off, exports only the final state of each slide.": "Exporte une page pour chaque état de la présentation. Désactivé, seul l’état final de chaque slide est exporté.",
+      "PDF transitions to export": "Transitions PDF à exporter",
+      "Final state only": "État final uniquement",
+      "First & final": "Début et fin",
+      "All transitions": "Toutes les transitions",
+      "Only slides with transitions": "Uniquement les slides avec transitions",
+      "Click a step to toggle it in the PDF, or preview it on the right.": "Cliquez sur un état pour l’inclure ou l’exclure du PDF, ou prévisualisez-le à droite.",
       "Generating PDF": "Génération du PDF",
       "Export file": "Exporter le fichier",
       "AI prompt — SlideUI v2": "Prompt IA — SlideUI v2",
@@ -3046,8 +3422,12 @@
       "1080p sharp (1.5× · recommended)": "1080p nitido (1.5× · consigliato)",
       "1440p Ultra HD (2× · print)": "1440p Ultra HD (2× · stampa)",
       "Slide numbers (e.g. 1-5, 8, 11-13)": "Numeri slide (es. 1-5, 8, 11-13)",
-      "Include every build in the PDF": "Includi tutti i build nel PDF",
-      "Exports one page for each state of the presentation. When off, exports only the final state of each slide.": "Esporta una pagina per ogni stato della presentazione. Se disattivato, esporta solo lo stato finale di ogni slide.",
+      "PDF transitions to export": "Transizioni PDF da esportare",
+      "Final state only": "Solo stato finale",
+      "First & final": "Prima e finale",
+      "All transitions": "Tutte le transizioni",
+      "Only slides with transitions": "Solo slide con transizioni",
+      "Click a step to toggle it in the PDF, or preview it on the right.": "Clicca uno stato per includerlo o escluderlo dal PDF, oppure visualizzalo a destra.",
       "Generating PDF": "Generazione PDF",
       "Export file": "Esporta file",
       "AI prompt — SlideUI v2": "Prompt AI — SlideUI v2",
@@ -8372,8 +8752,381 @@ document.addEventListener('DOMContentLoaded', function () {
       return slides;
     }
 
+    const exportStepSelection = new Map();
+    let exportDefaultPreset = 'all';
+    const exportPreviewState = {
+      key: null,
+      step: 1,
+      loadedKey: null,
+      loadedStep: 1,
+      loadedReady: false,
+      loadToken: 0
+    };
+
+    function exportSlideKey(s) {
+      return (s.path ? s.path + '/' : '') + s.name;
+    }
+
+    function getSlideStepCount(html) {
+      const doc = new DOMParser().parseFromString(html || '', 'text/html');
+      const buildEl = doc.querySelector('[data-steps]');
+      if (buildEl) return Math.max(1, parseInt(buildEl.getAttribute('data-steps') || '1', 10));
+      const vals = new Set(
+        Array.from(doc.querySelectorAll('[data-step]'), el => parseFloat(el.getAttribute('data-step')) || 0)
+      );
+      return vals.size + 1;
+    }
+
+    function buildPresetSteps(count, preset) {
+      const set = new Set();
+      if (preset === 'final') {
+        set.add(count);
+      } else if (preset === 'ends') {
+        set.add(1);
+        set.add(count);
+      } else {
+        for (let i = 1; i <= count; i++) set.add(i);
+      }
+      return set;
+    }
+
+    function ensureExportSelection(slide, count) {
+      const key = exportSlideKey(slide);
+      let set = exportStepSelection.get(key);
+      if (!set) {
+        set = buildPresetSteps(count, exportDefaultPreset);
+        exportStepSelection.set(key, set);
+      } else {
+        for (const v of Array.from(set)) {
+          if (v < 1 || v > count) set.delete(v);
+        }
+      }
+      return set;
+    }
+
+    function getExportStepPlan(targetSlides) {
+      return targetSlides.map(s => {
+        const count = getSlideStepCount(s.html);
+        const set = ensureExportSelection(s, count);
+        const selected = Array.from(set).sort((a, b) => a - b);
+        return { slide: s, key: exportSlideKey(s), count, set, selected };
+      });
+    }
+
+    function clearExportPreview() {
+      exportPreviewState.loadedKey = null;
+      exportPreviewState.loadedStep = 1;
+      exportPreviewState.loadedReady = false;
+      exportPreviewState.loadToken++;
+      const frame = $('export-preview-frame');
+      if (frame) {
+        frame.onload = null;
+        frame.srcdoc = '';
+      }
+    }
+
+    function moveExportPreviewFrameToStep(frame, targetStep) {
+      if (!frame?.contentWindow) return;
+      while (exportPreviewState.loadedStep < targetStep) {
+        frame.contentWindow.dispatchEvent(new frame.contentWindow.MessageEvent('message', { data: { slideui: 'key', key: 'ArrowRight' } }));
+        exportPreviewState.loadedStep++;
+      }
+      while (exportPreviewState.loadedStep > targetStep) {
+        frame.contentWindow.dispatchEvent(new frame.contentWindow.MessageEvent('message', { data: { slideui: 'key', key: 'ArrowLeft' } }));
+        exportPreviewState.loadedStep--;
+      }
+    }
+
+    function syncExportPreview(plan) {
+      const captionEl = $('export-preview-caption');
+      const toggleBtn = $('export-preview-toggle');
+      const prevBtn = $('export-prev-step');
+      const nextBtn = $('export-next-step');
+      const frame = $('export-preview-frame');
+      const busy = !!exportController;
+
+      if (!plan.length) {
+        clearExportPreview();
+        if (captionEl) captionEl.textContent = L('No slides in range.', 'Aucune slide dans l’intervalle.', 'Nessuna slide nell’intervallo.');
+        if (toggleBtn) { toggleBtn.textContent = '—'; toggleBtn.disabled = true; toggleBtn.classList.remove('is-selected'); }
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        return;
+      }
+
+      let item = plan.find(p => p.key === exportPreviewState.key);
+      if (!item) {
+        const currentSlide = slides[current];
+        const currentKey = currentSlide ? exportSlideKey(currentSlide) : null;
+        item = plan.find(p => p.key === currentKey) || plan.find(p => p.count > 1) || plan[0];
+        exportPreviewState.key = item.key;
+        exportPreviewState.step = item.selected[0] || 1;
+      }
+      exportPreviewState.step = Math.max(1, Math.min(item.count, exportPreviewState.step || 1));
+
+      const globalIdx = slides.indexOf(item.slide);
+      const slideNum = globalIdx >= 0 ? globalIdx + 1 : 1;
+      const title = extractSlideTitle(item.slide.html) || item.slide.name;
+      const step = exportPreviewState.step;
+      const isSelected = item.set.has(step);
+
+      if (captionEl) {
+        captionEl.innerHTML = '';
+        const strong = document.createElement('strong');
+        strong.textContent = `#${slideNum} · ${title}`;
+        strong.title = title;
+        const meta = document.createElement('span');
+        meta.textContent = item.count > 1
+          ? L(`State ${step} of ${item.count}`, `État ${step} sur ${item.count}`, `Stato ${step} di ${item.count}`)
+          : L('Single state', 'État unique', 'Stato unico');
+        captionEl.append(strong, meta);
+      }
+
+      if (toggleBtn) {
+        toggleBtn.disabled = busy;
+        toggleBtn.classList.toggle('is-selected', isSelected);
+        toggleBtn.textContent = isSelected
+          ? L('✓ Included in PDF', '✓ Inclus dans le PDF', '✓ Incluso nel PDF')
+          : L('Excluded from PDF', 'Exclu du PDF', 'Escluso dal PDF');
+      }
+      if (prevBtn) prevBtn.disabled = busy || step <= 1;
+      if (nextBtn) nextBtn.disabled = busy || step >= item.count;
+
+      if (!frame || !$('export-dialog')?.open || $('export-format').value === 'html') return;
+
+      if (exportPreviewState.loadedKey === item.key && exportPreviewState.loadedReady) {
+        moveExportPreviewFrameToStep(frame, step);
+        return;
+      }
+
+      const token = ++exportPreviewState.loadToken;
+      exportPreviewState.loadedKey = item.key;
+      exportPreviewState.loadedStep = 1;
+      exportPreviewState.loadedReady = false;
+
+      const setup = '<scr' + 'ipt>window.__SLIDEUI=' + JSON.stringify({ atEnd: false, index: Math.max(0, globalIdx), total: Math.max(1, slides.length) }) + ';' +
+        'window.matchMedia=(function(native){return function(q){return q.includes("prefers-reduced-motion")?' +
+        '{matches:!q.includes("no-preference"),media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return true;}}:native(q);};})(window.matchMedia.bind(window));</scr' + 'ipt>' +
+        '<style>*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}</style>';
+      const inlined = inlineAssets(item.slide.html, item.slide.path);
+      const docHtml = /<head[^>]*>/i.test(inlined) ? inlined.replace(/<head[^>]*>/i, m => m + setup) : setup + inlined;
+
+      frame.onload = () => {
+        if (token !== exportPreviewState.loadToken) return;
+        exportPreviewState.loadedReady = true;
+        exportPreviewState.loadedStep = 1;
+        setTimeout(() => {
+          if (token !== exportPreviewState.loadToken) return;
+          moveExportPreviewFrameToStep(frame, exportPreviewState.step);
+        }, 30);
+      };
+      frame.srcdoc = docHtml;
+    }
+
+    function renderExportTransitions() {
+      const wrap = $('export-transitions-wrap');
+      if (!wrap) return;
+      const pdf = $('export-format').value !== 'html';
+      wrap.hidden = !pdf;
+      $('export-dialog')?.classList.toggle('export-dialog-pdf', pdf);
+      if (!pdf) {
+        clearExportPreview();
+        return;
+      }
+
+      const busy = !!exportController;
+      const targetSlides = getExportSlides();
+      const plan = getExportStepPlan(targetSlides);
+      const totalPages = plan.reduce((sum, p) => sum + p.selected.length, 0);
+      const includedSlides = plan.filter(p => p.selected.length > 0).length;
+
+      const summaryEl = $('export-trans-summary');
+      if (summaryEl) {
+        summaryEl.classList.toggle('is-empty', totalPages === 0);
+        summaryEl.textContent = L(
+          `${totalPages} PDF ${totalPages === 1 ? 'page' : 'pages'} · ${includedSlides}/${plan.length} slides`,
+          `${totalPages} ${totalPages === 1 ? 'page' : 'pages'} PDF · ${includedSlides}/${plan.length} slides`,
+          `${totalPages} ${totalPages === 1 ? 'pagina' : 'pagine'} PDF · ${includedSlides}/${plan.length} slide`
+        );
+      }
+
+      ['export-preset-final', 'export-preset-ends', 'export-preset-all', 'export-only-multi'].forEach(id => {
+        if ($(id)) $(id).disabled = busy;
+      });
+      if ($('export-submit') && !busy) {
+        $('export-submit').disabled = totalPages === 0;
+      }
+
+      const listEl = $('export-trans-list');
+      if (!listEl) return;
+      const prevScroll = listEl.scrollTop;
+      const onlyMulti = !!$('export-only-multi')?.checked;
+      const visiblePlan = onlyMulti ? plan.filter(p => p.count > 1) : plan;
+
+      listEl.innerHTML = '';
+      if (!visiblePlan.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:18px 12px;text-align:center;font-size:12.5px;color:var(--muted)';
+        empty.textContent = plan.length
+          ? L('No slides with multiple transitions in this selection.', 'Aucune slide avec plusieurs transitions dans cette sélection.', 'Nessuna slide con transizioni multiple in questa selezione.')
+          : L('No slides match the selected range.', 'Aucune slide ne correspond à l’intervalle choisi.', 'Nessuna slide corrisponde all’intervallo scelto.');
+        listEl.appendChild(empty);
+        syncExportPreview(plan);
+        return;
+      }
+
+      syncExportPreview(plan);
+
+      visiblePlan.forEach(item => {
+        const globalIdx = slides.indexOf(item.slide);
+        const slideNum = globalIdx >= 0 ? globalIdx + 1 : 1;
+        const title = extractSlideTitle(item.slide.html) || item.slide.name;
+        const isActiveSlide = exportPreviewState.key === item.key;
+
+        const row = document.createElement('div');
+        row.className = 'export-slide-row' + (isActiveSlide ? ' is-active' : '') + (item.selected.length === 0 ? ' is-skipped' : '');
+        row.setAttribute('role', 'listitem');
+
+        const head = document.createElement('div');
+        head.className = 'export-slide-row-head';
+
+        const titleBtn = document.createElement('button');
+        titleBtn.type = 'button';
+        titleBtn.className = 'export-slide-row-title';
+        titleBtn.disabled = busy;
+        titleBtn.title = title;
+        titleBtn.onclick = () => {
+          exportPreviewState.key = item.key;
+          exportPreviewState.step = item.selected[0] || 1;
+          renderExportTransitions();
+        };
+        const numSpan = document.createElement('span');
+        numSpan.className = 'export-slide-num';
+        numSpan.textContent = String(slideNum).padStart(2, '0');
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'export-slide-name';
+        nameSpan.textContent = title;
+        titleBtn.append(numSpan, nameSpan);
+
+        const meta = document.createElement('div');
+        meta.className = 'export-slide-meta';
+        const countSpan = document.createElement('span');
+        countSpan.className = 'export-slide-count';
+        countSpan.textContent = `${item.selected.length}/${item.count}`;
+        meta.appendChild(countSpan);
+
+        if (item.count > 1) {
+          const isOnlyFinal = item.selected.length === 1 && item.set.has(item.count);
+          const quickBtn = document.createElement('button');
+          quickBtn.type = 'button';
+          quickBtn.className = 'export-mini-btn';
+          quickBtn.disabled = busy;
+          quickBtn.textContent = isOnlyFinal
+            ? L('All', 'Tout', 'Tutte')
+            : L('Final', 'Final', 'Finale');
+          quickBtn.title = isOnlyFinal
+            ? L('Select all transitions of this slide', 'Sélectionner toutes les transitions de cette slide', 'Seleziona tutte le transizioni di questa slide')
+            : L('Select only the final state of this slide', 'Sélectionner uniquement l’état final de cette slide', 'Seleziona solo lo stato finale di questa slide');
+          quickBtn.onclick = () => {
+            item.set.clear();
+            if (isOnlyFinal) {
+              for (let k = 1; k <= item.count; k++) item.set.add(k);
+              exportPreviewState.step = 1;
+            } else {
+              item.set.add(item.count);
+              exportPreviewState.step = item.count;
+            }
+            exportPreviewState.key = item.key;
+            renderExportTransitions();
+          };
+          meta.appendChild(quickBtn);
+        }
+
+        head.append(titleBtn, meta);
+        row.appendChild(head);
+
+        const chips = document.createElement('div');
+        chips.className = 'export-step-chips';
+        for (let k = 1; k <= item.count; k++) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          const selected = item.set.has(k);
+          const previewing = isActiveSlide && exportPreviewState.step === k;
+          chip.className = 'export-step-chip' + (selected ? ' is-selected' : '') + (previewing ? ' is-previewing' : '');
+          chip.disabled = busy;
+          chip.setAttribute('aria-pressed', String(selected));
+          chip.textContent = String(k);
+          chip.title = item.count === 1
+            ? L('Toggle slide in PDF', 'Inclure/exclure la slide du PDF', 'Includi/escludi la slide nel PDF')
+            : (k === 1
+              ? L(`State 1 (initial) — click to toggle`, `État 1 (initial) — cliquer pour basculer`, `Stato 1 (iniziale) — clicca per attivare/disattivare`)
+              : k === item.count
+                ? L(`State ${k} (final) — click to toggle`, `État ${k} (final) — cliquer pour basculer`, `Stato ${k} (finale) — clicca per attivare/disattivare`)
+                : L(`State ${k} of ${item.count} — click to toggle`, `État ${k} sur ${item.count} — cliquer pour basculer`, `Stato ${k} di ${item.count} — clicca per attivare/disattivare`));
+          chip.onclick = () => {
+            if (item.set.has(k)) item.set.delete(k);
+            else item.set.add(k);
+            exportPreviewState.key = item.key;
+            exportPreviewState.step = k;
+            renderExportTransitions();
+          };
+          chips.appendChild(chip);
+        }
+        if (item.count === 1) {
+          const note = document.createElement('span');
+          note.className = 'export-step-single-note';
+          note.textContent = L('No transitions', 'Aucune transition', 'Nessuna transizione');
+          chips.appendChild(note);
+        }
+        row.appendChild(chips);
+        listEl.appendChild(row);
+      });
+
+      listEl.scrollTop = prevScroll;
+    }
+
+    function applyExportStepPreset(preset) {
+      if (exportController) return;
+      exportDefaultPreset = preset;
+      const targetSlides = getExportSlides();
+      targetSlides.forEach(s => {
+        const count = getSlideStepCount(s.html);
+        exportStepSelection.set(exportSlideKey(s), buildPresetSteps(count, preset));
+      });
+      if (preset === 'final') {
+        const curItem = targetSlides.find(s => exportSlideKey(s) === exportPreviewState.key);
+        if (curItem) exportPreviewState.step = getSlideStepCount(curItem.html);
+      } else {
+        exportPreviewState.step = 1;
+      }
+      renderExportTransitions();
+    }
+
+    function stepExportPreview(delta) {
+      if (exportController) return;
+      const plan = getExportStepPlan(getExportSlides());
+      const item = plan.find(p => p.key === exportPreviewState.key);
+      if (!item) return;
+      const next = Math.max(1, Math.min(item.count, exportPreviewState.step + delta));
+      if (next === exportPreviewState.step) return;
+      exportPreviewState.step = next;
+      renderExportTransitions();
+    }
+
+    function togglePreviewedExportStep() {
+      if (exportController) return;
+      const plan = getExportStepPlan(getExportSlides());
+      const item = plan.find(p => p.key === exportPreviewState.key);
+      if (!item) return;
+      const k = exportPreviewState.step;
+      if (item.set.has(k)) item.set.delete(k);
+      else item.set.add(k);
+      renderExportTransitions();
+    }
+
     function openExportDialog() {
       if (!slides.length || exportController) return;
+      flushAll();
       $('export-progress').hidden = true;
       $('export-meter').hidden = true;
       const nameEl = $('export-filename');
@@ -8382,9 +9135,13 @@ document.addEventListener('DOMContentLoaded', function () {
       if (scopeEl) {
         scopeEl.onchange = updateExportOptions;
       }
+      clearExportPreview();
+      const curSlide = slides[current];
+      exportPreviewState.key = curSlide ? exportSlideKey(curSlide) : null;
+      exportPreviewState.step = 1;
       setExportPDFProgress(0);
-      updateExportOptions();
       $('export-dialog').showModal();
+      updateExportOptions();
     }
 
     function setExportPDFProgress(value) {
@@ -8396,16 +9153,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateExportOptions() {
       const pdf = $('export-format').value !== 'html';
       const busy = !!exportController;
-      $('export-steps').disabled = !pdf || busy;
       if ($('export-quality')) $('export-quality').disabled = !pdf || busy;
       if ($('export-filename')) $('export-filename').disabled = busy;
       if ($('export-scope')) $('export-scope').disabled = busy;
       if ($('export-range')) $('export-range').disabled = busy;
       const isRange = $('export-scope')?.value === 'range';
-      $('export-range-wrap')?.classList.toggle('hidden', !isRange);
+      if ($('export-range-wrap')) $('export-range-wrap').hidden = !isRange;
+      if ($('export-submit') && !busy && !pdf) $('export-submit').disabled = false;
       $('export-help').textContent = pdf
-        ? L('The PDF is downloaded directly in 16:9 landscape format. The HTML keeps interactive navigation.', 'Le PDF est téléchargé directement au format paysage 16:9. Le HTML conserve la navigation interactive.', 'Il PDF viene scaricato direttamente in formato orizzontale 16:9. L’HTML mantiene la navigazione interattiva.')
+        ? L('The PDF is downloaded directly in 16:9 landscape format with only the selected transitions. The HTML keeps full interactive navigation.', 'Le PDF est téléchargé directement au format paysage 16:9 avec uniquement les transitions sélectionnées. Le HTML conserve toute la navigation interactive.', 'Il PDF viene scaricato direttamente in formato orizzontale 16:9 con le sole transizioni selezionate. L’HTML mantiene tutta la navigazione interattiva.')
         : L('The HTML keeps interactive navigation between slides and data-steps.', 'Le HTML conserve la navigation interactive entre les slides et les data-step.', 'L’HTML mantiene la navigazione interattiva tra slide e data-step.');
+      renderExportTransitions();
     }
 
     function downloadExport(blob, name) {
@@ -8530,7 +9288,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
 
-    async function preparePresentationPDF(docs, allSteps, signal) {
+    async function preparePresentationPDF(docs, selectedStepsPerSlide, signal) {
       await Promise.all([
         loadExportLibrary('vendor/pdf-lib-1.17.1.min.js', 'PDFLib'),
         loadExportLibrary('vendor/html-to-image-1.11.13.js', 'htmlToImage')
@@ -8549,29 +9307,42 @@ document.addEventListener('DOMContentLoaded', function () {
       signal.addEventListener('abort', abortPreparation, { once: true });
       if (signal.aborted) abortPreparation();
 
-      async function prepareSlide(index) {
+      const jobs = docs
+        .map((html, index) => {
+          const steps = Array.isArray(selectedStepsPerSlide?.[index])
+            ? selectedStepsPerSlide[index]
+            : [1];
+          return { html, index, steps };
+        })
+        .filter(job => job.steps.length > 0);
+      const totalPagesToCapture = jobs.reduce((sum, job) => sum + job.steps.length, 0);
+      let capturedPages = 0;
+
+      async function prepareSlide(job) {
         let frame;
         try {
           preparation.signal.throwIfAborted();
+          const expectedCount = getSlideStepCount(job.html);
+          const onlyFinal = job.steps.length === 1 && job.steps[0] >= expectedCount;
           // Use the slide's real runtime: classes, data-build, camera and swapped
           // content stay in sync exactly as during Present. Never showAll.
-          const setup = '<scr' + 'ipt>window.__SLIDEUI=' + JSON.stringify({ atEnd: !allSteps, index, total: docs.length }) + ';' +
+          const setup = '<scr' + 'ipt>window.__SLIDEUI=' + JSON.stringify({ atEnd: onlyFinal, index: job.index, total: docs.length }) + ';' +
             'window.matchMedia=(function(native){return function(q){return q.includes("prefers-reduced-motion")?' +
             '{matches:!q.includes("no-preference"),media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return true;}}:native(q);};})(window.matchMedia.bind(window));</scr' + 'ipt>' +
             '<style>*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}</style>';
-          const html = /<head[^>]*>/i.test(docs[index])
-            ? docs[index].replace(/<head[^>]*>/i, m => m + setup) : setup + docs[index];
+          const html = /<head[^>]*>/i.test(job.html)
+            ? job.html.replace(/<head[^>]*>/i, m => m + setup) : setup + job.html;
           frame = await loadExportFrame(html, staging, preparation.signal);
           await waitForExportAssets(frame, preparation.signal);
           await settleExportState(frame, true);
           preparation.signal.throwIfAborted();
           const doc = frame.contentDocument;
-          const build = doc.querySelector('[data-steps][data-build]');
+          const build = doc.querySelector('[data-steps]');
           const values = new Set(Array.from(doc.querySelectorAll('[data-step]'), el => parseFloat(el.dataset.step) || 0));
-          const pageCount = !allSteps ? 1 : build ? Math.max(1, parseInt(build.dataset.steps, 10) || 1) : values.size + 1;
+          const pageCount = build ? Math.max(1, parseInt(build.dataset.steps, 10) || 1) : values.size + 1;
           const fontEmbedCSS = await htmlToImage.getFontEmbedCSS(doc.body);
           preparation.signal.throwIfAborted();
-          return { frame, pageCount, fontEmbedCSS };
+          return { frame, pageCount, fontEmbedCSS, onlyFinal };
         } catch (error) {
           frame?.remove();
           // An error in the preloaded slide is handled when its turn comes.
@@ -8580,31 +9351,49 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       try {
-        let nextSlide = docs.length ? prepareSlide(0) : null;
-        for (let index = 0; index < docs.length; index++) {
+        let nextSlide = jobs.length ? prepareSlide(jobs[0]) : null;
+        for (let jobIdx = 0; jobIdx < jobs.length; jobIdx++) {
+          const job = jobs[jobIdx];
           signal.throwIfAborted();
-          $('export-progress').textContent = L(`Preparing slide ${index + 1} of ${docs.length}…`, `Préparation de la slide ${index + 1} sur ${docs.length}…`, `Preparazione slide ${index + 1} di ${docs.length}…`);
+          $('export-progress').textContent = L(`Preparing slide ${job.index + 1} of ${docs.length}…`, `Préparation de la slide ${job.index + 1} sur ${docs.length}…`, `Preparazione slide ${job.index + 1} di ${docs.length}…`);
           const ready = await nextSlide;
           if (ready.error) throw ready.error;
-          const { frame, pageCount, fontEmbedCSS } = ready;
+          const { frame, pageCount, fontEmbedCSS, onlyFinal } = ready;
           // While capturing the current slide, prepare the next one's formulas and fonts.
           // At most two slides stay in memory, always off-screen.
-          nextSlide = index + 1 < docs.length ? prepareSlide(index + 1) : null;
+          nextSlide = jobIdx + 1 < jobs.length ? prepareSlide(jobs[jobIdx + 1]) : null;
           try {
-            for (let step = 0; step < pageCount; step++) {
+            if (onlyFinal) {
               signal.throwIfAborted();
-              $('export-progress').textContent = L(`Slide ${index + 1}/${docs.length} · state ${step + 1}/${pageCount} · page ${pdf.getPageCount() + 1}…`, `Slide ${index + 1}/${docs.length} · état ${step + 1}/${pageCount} · page ${pdf.getPageCount() + 1}…`, `Slide ${index + 1}/${docs.length} · stato ${step + 1}/${pageCount} · pagina ${pdf.getPageCount() + 1}…`);
-              if (step) {
-                frame.contentWindow.dispatchEvent(new frame.contentWindow.MessageEvent('message', { data: { slideui: 'key', key: 'ArrowRight' } }));
-                await settleExportState(frame);
-              }
+              $('export-progress').textContent = L(`Slide ${job.index + 1}/${docs.length} · state ${pageCount}/${pageCount} · page ${capturedPages + 1}/${totalPagesToCapture}…`, `Slide ${job.index + 1}/${docs.length} · état ${pageCount}/${pageCount} · page ${capturedPages + 1}/${totalPagesToCapture}…`, `Slide ${job.index + 1}/${docs.length} · stato ${pageCount}/${pageCount} · pagina ${capturedPages + 1}/${totalPagesToCapture}…`);
               const bytes = await captureExportState(frame, fontEmbedCSS);
               const image = await pdf.embedJpg(bytes);
               const page = pdf.addPage([1280, 720]);
               page.setRotation(PDFLib.degrees(0));
               page.drawImage(image, { x: 0, y: 0, width: 1280, height: 720 });
-              // Reserve the last 5% for serialising the PDF file.
-              setExportPDFProgress(5 + 90 * (index + (step + 1) / pageCount) / docs.length);
+              capturedPages++;
+              setExportPDFProgress(5 + 90 * capturedPages / Math.max(1, totalPagesToCapture));
+            } else {
+              const wanted = new Set(job.steps.filter(s => s >= 1 && s <= pageCount));
+              if (!wanted.size) wanted.add(Math.min(pageCount, Math.max(1, job.steps[0] || 1)));
+              const maxStep = Math.max(...wanted);
+              for (let step = 1; step <= maxStep; step++) {
+                signal.throwIfAborted();
+                if (step > 1) {
+                  frame.contentWindow.dispatchEvent(new frame.contentWindow.MessageEvent('message', { data: { slideui: 'key', key: 'ArrowRight' } }));
+                  await settleExportState(frame);
+                }
+                if (!wanted.has(step)) continue;
+                $('export-progress').textContent = L(`Slide ${job.index + 1}/${docs.length} · state ${step}/${pageCount} · page ${capturedPages + 1}/${totalPagesToCapture}…`, `Slide ${job.index + 1}/${docs.length} · état ${step}/${pageCount} · page ${capturedPages + 1}/${totalPagesToCapture}…`, `Slide ${job.index + 1}/${docs.length} · stato ${step}/${pageCount} · pagina ${capturedPages + 1}/${totalPagesToCapture}…`);
+                const bytes = await captureExportState(frame, fontEmbedCSS);
+                const image = await pdf.embedJpg(bytes);
+                const page = pdf.addPage([1280, 720]);
+                page.setRotation(PDFLib.degrees(0));
+                page.drawImage(image, { x: 0, y: 0, width: 1280, height: 720 });
+                capturedPages++;
+                // Reserve the last 5% for serialising the PDF file.
+                setExportPDFProgress(5 + 90 * capturedPages / Math.max(1, totalPagesToCapture));
+              }
             }
           } finally { frame.remove(); }
         }
@@ -8625,6 +9414,9 @@ document.addEventListener('DOMContentLoaded', function () {
     $('export-dialog').addEventListener('cancel', e => {
       if (exportController) { e.preventDefault(); cancelPresentationExport(); }
     });
+    $('export-dialog').addEventListener('close', () => {
+      clearExportPreview();
+    });
 
     async function exportPresentation() {
       if (!slides.length || exportController) return;
@@ -8634,7 +9426,15 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
       const format = $('export-format').value;
-      const allSteps = $('export-steps').checked;
+      const stepPlan = format !== 'html' ? getExportStepPlan(targetSlides) : [];
+      const selectedStepsPerSlide = stepPlan.map(p => p.selected);
+      if (format !== 'html') {
+        const totalPdfPages = selectedStepsPerSlide.reduce((sum, arr) => sum + arr.length, 0);
+        if (!totalPdfPages) {
+          alert(L('Select at least one slide state to export to PDF.', 'Sélectionnez au moins un état de slide à exporter en PDF.', 'Seleziona almeno uno stato di slide da esportare in PDF.'));
+          return;
+        }
+      }
       const baseName = sanitize($('export-filename')?.value || '') || sanitize(dirHandle?.name || '') || 'presentation';
       const quality = $('export-quality')?.value || '1080p';
       const presets = {
@@ -8658,7 +9458,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const docs = targetSlides.map(s => inlineAssets(s.html, s.path, mediaDataMap));
         if (format !== 'pdf') downloadPresentationHTML(docs, baseName);
         if (format !== 'html') {
-          const blob = await preparePresentationPDF(docs, allSteps, exportController.signal);
+          const blob = await preparePresentationPDF(docs, selectedStepsPerSlide, exportController.signal);
           exportController.signal.throwIfAborted();
           setExportPDFProgress(100);
           downloadExport(blob, baseName + '.pdf');
