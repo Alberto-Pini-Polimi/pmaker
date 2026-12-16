@@ -2475,18 +2475,24 @@
           <label class="studio-label" for="pr-archetype">Scene archetype</label>
           <select id="pr-archetype" class="studio-field">
             <option value="auto">Auto (rotates archetypes without repeats)</option>
+            <option value="cover">Cover / section opener (asymmetric or dark full-bleed)</option>
+            <option value="closing">Closing / Q&amp;A (echoes cover motif)</option>
             <option value="camera">Persistent scene + SVG camera zoom/pan + swap</option>
             <option value="rail">Split diagram (62%) + list with active rail</option>
             <option value="simulation">Chart / apparatus + live simulation</option>
-            <option value="evolution">Temporal evolution / step-by-step graph</option>
-            <option value="editorial">Comparison / editorial synthesis with divider</option>
+            <option value="evolution">Timeline / multi-stage pipeline / radial hub</option>
+            <option value="editorial">Comparison / CSS Grid matrix / Before-After</option>
+            <option value="ui-mockup">Product / app / analytics dashboard mockup</option>
+            <option value="stat-viz">Statistical visualization + Scale Reality Check</option>
+            <option value="formula-bridge">Color-coded formula-to-diagram bridge</option>
+            <option value="interactive-explorer">Interactive explorer / master-detail (dual-sync)</option>
           </select>
         </div>
 
         <div class="col gap-1-5">
           <label class="studio-label" for="pr-motion">Animation level</label>
           <select id="pr-motion" class="studio-field">
-            <option value="rich">Rich (click choreography + SlideUI.animate loops)</option>
+            <option value="rich">Rich (click choreography + CSS motion &amp; SlideUI.animate)</option>
             <option value="clicks">Click choreography only (camera, swap, path)</option>
           </select>
         </div>
@@ -2498,7 +2504,6 @@
             <option value="fr">Français</option>
             <option value="en">English</option>
             <option value="it">Italiano</option>
-            <option value="en">English</option>
           </select>
         </div>
       </div>
@@ -2803,13 +2808,22 @@
       "Editorial Light (02.Tia style — recommended)": "Editorial Light (style 02.Tia — recommandé)",
       "Scene archetype": "Archétype de scène",
       "Auto (rotates archetypes without repeats)": "Auto (alterne les archétypes sans répétition)",
+      "Cover / section opener (asymmetric or dark full-bleed)": "Couverture / ouverture de section (asymétrique ou plein cadre sombre)",
+      "Closing / Q&A (echoes cover motif)": "Clôture / Q&R (en écho au motif de couverture)",
       "Persistent scene + SVG camera zoom/pan + swap": "Scène persistante + zoom/pan caméra SVG + swap",
       "Split diagram (62%) + list with active rail": "Diagramme split (62 %) + liste avec rail actif",
       "Chart / apparatus + live simulation": "Graphique / dispositif + simulation animée",
       "Temporal evolution / step-by-step graph": "Évolution temporelle / graphe pas à pas",
+      "Timeline / multi-stage pipeline / radial hub": "Timeline / pipeline multi-étapes / hub radial",
       "Comparison / editorial synthesis with divider": "Comparaison / synthèse éditoriale avec séparateur",
+      "Comparison / CSS Grid matrix / Before-After": "Comparaison / matrice CSS Grid / Avant-Après",
+      "Product / app / analytics dashboard mockup": "Maquette produit / app / tableau de bord analytique",
+      "Statistical visualization + Scale Reality Check": "Visualisation statistique + contrôle d’échelle",
+      "Color-coded formula-to-diagram bridge": "Pont chromatique formule ↔ diagramme",
+      "Interactive explorer / master-detail (dual-sync)": "Explorateur interactif / master-detail (double synchro)",
       "Animation level": "Niveau d’animation",
       "Rich (click choreography + SlideUI.animate loops)": "Riche (chorégraphie au clic + boucles SlideUI.animate)",
+      "Rich (click choreography + CSS motion & SlideUI.animate)": "Riche (chorégraphie au clic + CSS & SlideUI.animate)",
       "Click choreography only (camera, swap, path)": "Chorégraphie au clic uniquement (caméra, swap, tracé)",
       "Slide text language": "Langue du texte des slides",
       "Same as the request (default)": "Comme la demande (par défaut)",
@@ -3043,13 +3057,22 @@
       "Editorial Light (02.Tia style — recommended)": "Editorial Light (stile 02.Tia — consigliato)",
       "Scene archetype": "Archetipo di scena",
       "Auto (rotates archetypes without repeats)": "Auto (ruota gli archetipi senza ripetizioni)",
+      "Cover / section opener (asymmetric or dark full-bleed)": "Copertina / apertura sezione (asimmetrica o dark full-bleed)",
+      "Closing / Q&A (echoes cover motif)": "Chiusura / Q&A (richiama il motivo di copertina)",
       "Persistent scene + SVG camera zoom/pan + swap": "Scena persistente + Camera SVG zoom/pan + Swap",
       "Split diagram (62%) + list with active rail": "Split Diagramma (62%) + Lista con rail attiva",
       "Chart / apparatus + live simulation": "Grafico / Apparato + Simulazione viva",
       "Temporal evolution / step-by-step graph": "Evoluzione temporale / Grafo step-by-step",
+      "Timeline / multi-stage pipeline / radial hub": "Timeline curva / pipeline multi-stadio / hub radiale",
       "Comparison / editorial synthesis with divider": "Confronto / Sintesi editoriale con divisore",
+      "Comparison / CSS Grid matrix / Before-After": "Confronto / matrice CSS Grid / Before-After",
+      "Product / app / analytics dashboard mockup": "Mockup prodotto / app / dashboard analitica",
+      "Statistical visualization + Scale Reality Check": "Visualizzazione statistica + Scale Reality Check",
+      "Color-coded formula-to-diagram bridge": "Ponte cromatico formula ↔ diagramma",
+      "Interactive explorer / master-detail (dual-sync)": "Esploratore interattivo / master-detail (dual-sync)",
       "Animation level": "Livello animazioni",
       "Rich (click choreography + SlideUI.animate loops)": "Ricco (coreografia click + loop SlideUI.animate)",
+      "Rich (click choreography + CSS motion & SlideUI.animate)": "Ricco (coreografia click + moto CSS & SlideUI.animate)",
       "Click choreography only (camera, swap, path)": "Solo coreografia sui click (camera, swap, path)",
       "Slide text language": "Lingua testo slide",
       "Same as the request (default)": "Come la richiesta (default)",
@@ -4158,8 +4181,8 @@ ${body || `<div class="slide-layout">
     <h1>${title}</h1>
     <div class="body">
       <div class="split">
+        <div class="split-figure stage-card">
           <svg viewBox="0 0 640 340" data-camera-1="0 0 640 340" data-camera-2="140 40 460 260" role="img" aria-label="${L('Main diagram', 'Diagramme principal', 'Diagramma principale')}">
-          <svg viewBox="0 0 640 340" data-camera-1="0 0 640 340" data-camera-2="140 40 460 260" role="img" aria-label="Diagramma principale">
             <defs>
               <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                 <path d="M0 0L10 5L0 10Z" fill="var(--accent)"/>
@@ -7025,7 +7048,9 @@ ${extraNote ? `\nADDITIONAL USER INSTRUCTION:\n${extraNote.trim()}\n` : ''}
 REQUIREMENTS:
 - Integrate the text boxes and drawn strokes cleanly into the slide's HTML/SVG structure using SlideUI v2 semantics (\`var(--fg)\`, \`var(--accent)\`, \`var(--accent2)\`, \`var(--accent3)\`, \`var(--muted)\`).
 - Interpret hand-drawn arrows, circles, underlines, or boxes cleanly as crisp SVG graphics or SlideUI layout elements at the indicated coordinates (do NOT leave messy raw hand-drawn scribbles unless clearly meant as a curve).
-- Keep the existing \`<link rel="stylesheet" href="slideui.css">\`, \`<script src="slideui.js" defer><\/script>\`, speaker notes comments, and clean 1280x720 fit.
+- Preserve the existing \`<!-- BUDGET: ... -->\` discipline within 1280×656 usable space (leaving the bottom 64px safe-zone clear except \`.source\`); recalculate the budget comment if layout geometry changes.
+- Preserve existing \`<link rel="stylesheet" href="slideui.css">\`, \`<script src="slideui.js" defer><\/script>\`, and SlideUI runtime attributes (\`data-steps\`, \`data-only\`, \`data-camera-1..K\`, \`data-interactive\`, \`.interactive-svg\`, \`.editable\`) unless explicitly altered by the annotation.
+- Keep resting visual states legible (\`opacity: 1\` at rest for PDF/show-all export) and update \`<!-- SPEAKER NOTES: ... -->\` if the annotated edits change numbers, claims, or step sequence.
 - Return EXCLUSIVELY the complete updated HTML document (no markdown prose before or after).
 
 CURRENT SLIDE HTML:
@@ -7093,7 +7118,8 @@ ${slideHtml}
       try {
         const deckCss = assetTextFor('css', s.path || '');
         const system = 'You edit one existing HTML presentation slide (1280x720) from visual annotations the author drew on it. '
-          + 'Keep the slide\'s existing structure, stylesheet links, scripts, speaker notes and visual style. '
+          + 'Keep the slide\'s existing structure, stylesheet links, scripts, visual style, <!-- BUDGET: ... --> 1280x656 vertical fit, and SlideUI runtime attributes (data-steps, data-only, data-camera-1..K, data-interactive, .interactive-svg, .editable) unless explicitly changed by the annotation. '
+          + 'Update <!-- SPEAKER NOTES: ... --> if the edits alter numbers, claims, or build sequence. '
           + 'Use only CSS classes and variables that already appear in the slide or are defined in the deck stylesheet below; if you need something new, define it in the slide\'s own <style> block from those variables. '
           + 'Answer with the complete updated HTML document only, in a single ```html block.\n\nDECK STYLESHEET (slideui.css):\n```css\n' + String(deckCss || '').slice(0, 24000) + '\n```';
         const user = buildAnnotationPrompt($('annot-extra-note')?.value || '');
@@ -8673,25 +8699,38 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function archetypeDirective(kind) {
       switch (kind) {
+        case 'cover':
+          return 'PREFERRED ARCHETYPE — COVER / SECTION OPENER: Choose EITHER (a) *Asymmetric Cover* (left editorial column with kicker + impactful display headline + concise lead + author/context pill; right 50–55% dedicated animated SVG visual motif or orbital scene) OR (b) *Full-Bleed Atmospheric Dark Cover* (`1280×720` background SVG scene with clear negative-space typography zone and optional compact bottom KPI/meta strip). Max ~25 words. Leave bottom-right `180×56 px` clear of critical text, and establish a signature motif that the closing slide can echo.';
+        case 'closing':
+          return 'PREFERRED ARCHETYPE — CLOSING / Q&A / SYNTHESIS: Visually echo the opening cover motif in a resolved or transformed state (e.g., completed arc, receding road, final artifact card) paired with 2–3 concrete next steps, contact/discussion cue, or ONE open guiding question anchored in a high-contrast zone. Avoid a bare "Thank you" slide.';
         case 'camera':
-          return 'PREFERRED ARCHETYPE — PERSISTENT SVG + MOVING CAMERA + SWAPPING EXPLANATIONS: Build ONE complete, rich SVG schematic on the left (~62% width via `.split`) that is ALREADY complete and visually balanced on Build 1 (`data-camera-1` shows the full overview), then `data-camera-2`, `data-camera-3`, ... smoothly zoom/pan onto specific regions. On the right, use `.swap-stack` with `<div data-only="1">`, `<div data-only="2">`, ... so only ONE concise explanation + LaTeX equation is visible at a time.';
+          return 'PREFERRED ARCHETYPE — PERSISTENT SVG + MOVING CAMERA + SWAPPING EXPLANATIONS: Build ONE complete, rich SVG schematic on the left (~62% width via `.split`) that is ALREADY complete and visually balanced on Build 1 (`data-camera-1="0 0 W H"` shows the full overview), then `data-camera-2`, `data-camera-3`, ... smoothly zoom/pan onto dense graphic details (not plain enlarged text). On the right, use `.swap-stack` with `<div data-only="1">`, `<div data-only="2">`, ... so only ONE concise explanation + LaTeX equation is visible at a time.';
         case 'rail':
-          return 'PREFERRED ARCHETYPE — VISUAL STAGE + PROGRESSIVE ACTIVE-RAIL LIST: Use `.split` with the main diagram on the left (`.split-figure.stage-card`, progressive SVG groups or `.build-path` arrows with `pathLength="1"` revealed via `data-step="2"`, `data-step="3"`) and a `.step-list` (`.rail` + `.rail-active` + `.step[data-n="1..K"]`) on the right.';
+          return 'PREFERRED ARCHETYPE — VISUAL STAGE + PROGRESSIVE ACTIVE-RAIL LIST: Use `.split` with the main diagram on the left (`.split-figure.stage-card`, progressive SVG groups or `.build-path` arrows with `pathLength="1"` revealed via `data-step="2"`, `data-step="3"`) and a `.step-list` (`.rail` + `.rail-active` + `.step[data-n="1..K"]`) on the right. Ensure each active step highlights its corresponding visual node/layer on the left.';
         case 'simulation':
-          return 'PREFERRED ARCHETYPE — EQUATION / FUNCTION PLOT + LIVE CONCEPTUAL SIMULATION: Center the slide around an analytical plot or physical/algorithmic apparatus SVG (axes `.axis`, guides `.guide`, curve `.signal`) paired with LaTeX math (`\\(...\\)` / `\\[...\\]`) and a mandatory live `SlideUI.animate(...)` loop that moves physical parts/cursors and updates live SVG text readouts.';
+          return 'PREFERRED ARCHETYPE — EQUATION / CURVE + LIVE CONCEPTUAL SIMULATION: Center the slide around a quantitative curve, analytical plot, or physical/algorithmic apparatus SVG (axes `.axis`, guides `.guide`, curve `.signal`) paired with LaTeX math (`\\(...\\)` / `\\[...\\]`) and a smooth `SlideUI.animate(...)` loop (moving parts, `SlideUI.along`/`placeDot` trace, or live numerical readouts) plus a concrete real-world inset/mini-card grounding the model.';
         case 'evolution':
-          return 'PREFERRED ARCHETYPE — TEMPORAL / GRAPH CHOREOGRAPHY: Show how a system, state, or computation graph evolves step-by-step across `data-steps="3..6"`. Place a single 1-line `.swap-stack` phase caption (`data-only="1"`, `data-only="2"`, ...) above or below a wide SVG (`viewBox="0 0 1120 360"`, `style="max-height: 360px"`) with moving signals (`SlideUI.animate` + `SlideUI.along`).';
+          return 'PREFERRED ARCHETYPE — TIMELINE / MULTI-STAGE PIPELINE / RADIAL HUB: Choose the clearest structural flow: (a) *Curved 3–4 Node Milestone Timeline* (SVG path + milestone nodes aligned horizontally with cards and `::before` pointers), (b) *Horizontal Multi-Stage Pipeline* (inputs → transforms → outputs across `data-steps="3..6"` with `.swap-stack` phase caption), or (c) *Radial Open-Table Hub* (4 corner cards with inward pointers feeding an animated central SVG hub).';
         case 'editorial':
-          return 'PREFERRED ARCHETYPE — EDITORIAL SYNTHESIS / COMPARISON: Use whitespace and crisp 1px dividers (`.divider`, and `.content-split` WITH its mandatory middle `<div class="vertical-divider"></div>` child!), numbered `.point-list`, and ONE bottom `.takeaway` (or quantitative `.metrics`), avoiding multi-card grids.';
+          return 'PREFERRED ARCHETYPE — STRUCTURED COMPARISON / MATRIX / BEFORE-AFTER: Choose the strongest comparative pattern: (a) *2-Column Editorial Split* (`.content-split` WITH its mandatory middle `<div class="vertical-divider"></div>` child + `.point-list` + `.takeaway`), (b) *CSS Grid Comparison Matrix* with a continuous highlighted column backdrop spanning all rows + shared bottom pill, or (c) *Wide Before vs After Visual Contrast* (`1160×340` split SVG contrasting parallel metrics side-by-side).';
+        case 'ui-mockup':
+          return 'PREFERRED ARCHETYPE — PRODUCT / APP / ANALYTICS DASHBOARD MOCKUP: Build a crisp, realistic HTML/CSS + micro-SVG simulation of an application window, workflow UI, or analytics dashboard (window chrome/toolbar, status pills, progress bars, sparklines, micro-tables, feature callouts, and an honest `LIMITS` or contrast rail if relevant). If any displayed metrics are illustrative/synthetic, visibly display a `SAMPLE DATA` badge.';
+        case 'stat-viz':
+          return 'PREFERRED ARCHETYPE — HIGH-INTEGRITY STATISTICAL VISUALIZATION: Pick the most honest chart for the data: Sankey/Alluvial flow, diverging bar/lollipop with icons or normative highlight bands, 100-unit Isotype/Waffle proportion grid, small-multiples robustness dot-plots, spread beams with multipliers, or bubble heatmap. Whenever bubble area, radius, or cropped axes could distort magnitude, include a compact proportional `"Scale Reality Check"` bar. Show sample size (`n`), statistical metrics (`ρ`, `p`), and a concise `<p class="source">` citation.';
+        case 'formula-bridge':
+          return 'PREFERRED ARCHETYPE — COLOR-CODED FORMULA-TO-DIAGRAM BRIDGE: Assign exact semantic colors (theme tokens or fixed hexes) to each conceptual component of an equation/estimator and propagate the EXACT same colors across: (1) source diagram/profile table blocks, (2) LaTeX `\\color{#hex}{...}` terms with numbered `\\underbrace{...}_{1,2,...}` indices inside `\\[...\\]`, and (3) matching numbered explanation cards with mini SVGs.';
+        case 'interactive-explorer':
+          return 'PREFERRED ARCHETYPE — INTERACTIVE EXPLORER / MASTER-DETAIL (DUAL-SYNC): Build a clickable selector rail, filter pill bar, or interactive `<canvas>`/`<svg>` where every interactive control carries `data-interactive="true"` (or `.interactive-svg` on interactive `<svg>`) so clicking updates the detail stage without advancing the slide. Implement **dual-sync**: drive state changes BOTH from direct clicks AND from presentation build progression via `SlideUI.animate({ onBuild(build, prevBuild), onFrame(...) })` / `SlideUI.getBuild()` (or CSS `:has([data-only="N"].active)`).';
         default:
           return `MANDATORY ARCHETYPE ROTATION (ANTI-REPETITION RULE):
-- When generating a deck of multiple slides, NEVER repeat the same layout structure (such as \`.split\` + \`.swap-stack\`) on consecutive slides!
-- Rotate deliberately across distinct archetypes across the deck:
-  (A) \`.split\` with a complete overview SVG + \`data-camera-1..K\` zoom/pan + \`.swap-stack\` explanations;
-  (B) Wide full-width \`.stage-card\` with a live \`SlideUI.animate(...)\` physical/mathematical simulation + compact bottom \`.formula-strip\`;
-  (C) \`.split\` diagram with \`.build-path\` (\`pathLength="1"\`) progressive drawing + right-hand \`.step-list\` (\`.rail\` + \`.rail-active\`);
-  (D) Editorial synthesis using \`.content-split\` (left column + \`<div class="vertical-divider"></div>\` + right column) + \`.point-list\` + \`.takeaway\`.
-- Give EVERY slide in a multi-slide response full visual depth and custom SVG craft — never compress or rush later slides into static label fade-ins.`;
+- When generating a deck of multiple slides, NEVER repeat the same layout structure on consecutive slides!
+- Rotate deliberately across distinct archetypes matching each slide's narrative role:
+  (A) Cover / Closing pair (asymmetric motif or dark full-bleed scene with cover-to-closing echo);
+  (B) Persistent overview SVG + \`data-camera-1..K\` zoom/pan + \`.swap-stack\` explanations;
+  (C) Split diagram with \`.build-path\` (\`pathLength="1"\`) progressive drawing + \`.step-list\` active rail;
+  (D) Quantitative curve / simulation (\`SlideUI.animate\` + \`SlideUI.along\`/\`placeDot\`) or Color-Coded Formula-to-Diagram Bridge;
+  (E) Timeline / Pipeline / Radial Hub, CSS Grid Comparison Matrix / Before-After, Product UI Mockup (\`SAMPLE DATA\` if synthetic), High-Integrity Statistical Viz (+ Scale Reality Check), or Dual-Sync Interactive Explorer (\`data-interactive="true"\`).
+- Give EVERY slide in a multi-slide response full visual craft — never compress later slides into flat bullet lists.`;
       }
     }
 
@@ -8701,7 +8740,7 @@ document.addEventListener('DOMContentLoaded', function () {
        (its own slideui.css / slideui.js), never in another one.
        ===================================================================== */
     const RUNTIME_CLASSES = new Set(['step-visible', 'step-hidden', 'on', 'current', 'active', 'editable', 'slideui-counter',
-      'current-slide', 'total-slides', 'math-pending', 'math-ready', 'pmaker-presenter', 'show-safe-area', 'theme-dark']);
+      'current-slide', 'total-slides', 'math-pending', 'math-ready', 'pmaker-presenter', 'show-safe-area', 'theme-dark', 'interactive-svg']);
 
     function stripCssComments(css) {
       return String(css || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, 'url()');
@@ -8784,6 +8823,32 @@ document.addEventListener('DOMContentLoaded', function () {
       return parts.join(' · ');
     }
 
+    /* Strip bulky inline base64 images and trim cleanly on tag/line boundaries before embedding reference slides in prompts. */
+    function sanitizeReferenceHtml(html, maxChars = 9000) {
+      let clean = String(html || '').replace(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/g, 'data:image/png;base64,[INLINE_IMAGE_OMITTED]');
+      if (clean.length <= maxChars) return clean;
+      const bodyIdx = clean.search(/<body\b/i);
+      if (bodyIdx > 0 && bodyIdx < maxChars - 1200) {
+        const headPart = clean.slice(0, bodyIdx);
+        const bodyBudget = maxChars - headPart.length;
+        let bodyPart = clean.slice(bodyIdx, bodyIdx + bodyBudget);
+        const lastClose = Math.max(bodyPart.lastIndexOf('\n'), bodyPart.lastIndexOf('>'));
+        if (lastClose > bodyBudget * 0.6) bodyPart = bodyPart.slice(0, lastClose + 1);
+        return headPart + bodyPart + '\n<!-- … body truncated for prompt context … -->\n</body>\n</html>';
+      }
+      let slice = clean.slice(0, maxChars);
+      const cut = Math.max(slice.lastIndexOf('\n'), slice.lastIndexOf('>'));
+      if (cut > maxChars * 0.7) slice = slice.slice(0, cut + 1);
+      return slice + '\n<!-- … truncated for prompt context … -->';
+    }
+    function extractSharedSpriteSymbols(js) {
+      const ids = [];
+      for (const m of String(js || '').matchAll(/<symbol\b[^>]*\bid\s*=\s*["']([^"']+)["']/gi)) {
+        if (!ids.includes(m[1])) ids.push(m[1]);
+      }
+      return ids;
+    }
+
     /* Everything the AI needs to know about the chapter it writes into. */
     function deckFrameworkInfo(folderOverride) {
       const folder = typeof folderOverride === 'string' ? folderOverride : (slides[current] ? slides[current].path : '');
@@ -8795,7 +8860,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const clean = sameFw.filter(s => { const r = lintSlideAgainstCss(s.html, css); return !r.vars.length && !r.v2Only.length && r.classes.length <= 2; });
       const examples = [];
       if (clean.length) examples.push(clean[0]);
-      const rich = clean.filter(s => s !== clean[0] && s.html.length <= 9000)
+      const rich = clean.filter(s => s !== clean[0] && sanitizeReferenceHtml(s.html, 12000).length <= 9500)
         .sort((a, b) => (b.path === folder) - (a.path === folder) || slideClassNames(b.html).size - slideClassNames(a.html).size);
       if (rich[0]) examples.push(rich[0]);
       return {
@@ -8806,7 +8871,10 @@ document.addEventListener('DOMContentLoaded', function () {
         motion: [...cssMotionClasses(css)].sort(),
         colors: cssTopColors(css),
         hasStepRuntime: /data-step|dataset\.step/.test(js),
-        examples: examples.map(s => ({ name: (s.path ? s.path + '/' : '') + s.name, html: s.html.length > 9000 ? s.html.slice(0, 9000) + '\n<!-- … truncated … -->' : s.html }))
+        hasStepEvent: /slideui:step/.test(js),
+        hasCountRuntime: /data-count/.test(js),
+        spriteSymbols: extractSharedSpriteSymbols(js),
+        examples: examples.map(s => ({ name: (s.path ? s.path + '/' : '') + s.name, html: sanitizeReferenceHtml(s.html, 9000) }))
       };
     }
 
@@ -8815,49 +8883,86 @@ document.addEventListener('DOMContentLoaded', function () {
         ? `\nREFERENCE SLIDES FROM THIS DECK (copy their structure, palette, type scale, card style and motion vocabulary — NOT their content):\n` +
           fw.examples.map(e => `--- ${e.name} ---\n\`\`\`html\n${e.html}\n\`\`\``).join('\n')
         : '';
+      const spriteLine = fw.spriteSymbols?.length
+        ? `\n- Shared SVG sprite <symbol> IDs injected by slideui.js (reuse via \`<use href="#id">\` instead of redrawing): ${fw.spriteSymbols.slice(0, 40).join(', ')}.`
+        : '';
+      const extraRuntime = [];
+      if (fw.hasStepEvent) extraRuntime.push('custom `slideui:step` event');
+      if (fw.hasCountRuntime) extraRuntime.push('`data-count` animated counters');
+      const extraLine = extraRuntime.length ? `\n- Extra chapter runtime helpers detected in slideui.js: ${extraRuntime.join(', ')}.` : '';
       return `
 
 DECK FRAMEWORK CONTRACT (HIGHEST PRIORITY — OVERRIDES ANY OTHER RULE IN THIS PROMPT)
 - The slide is saved in chapter "${fw.label}". It loads that chapter's own slideui.css and slideui.js: ${fw.isV2 ? 'SlideUI v2' : 'a custom deck stylesheet, NOT SlideUI v2'}.
-- Use ONLY these CSS classes from slideui.css (any other class renders unstyled): ${fw.classes.join(', ')}.
-- Use ONLY these CSS variables (an unknown var() renders black or invisible): ${fw.vars.join(', ') || '(none: use the hex palette below)'}.
-- Deck palette (hex, most used first): ${fw.colors.join(', ')}. Do not introduce other hues.
-- Ready-made motion classes (CSS keyframes, no JS): ${fw.motion.join(', ') || '(none: write your own @keyframes in the slide <style>)'}.
-- If you really need a new class, define it in the slide's own <style> block using only the variables/palette above.${ex}
+- Built-in CSS classes from slideui.css: ${fw.classes.join(', ')}.
+- Built-in CSS variables (an unknown var() renders black or invisible): ${fw.vars.join(', ') || '(none: use the hex palette below)'}.
+- Deck palette (hex, most used first): ${fw.colors.join(', ')}.
+- Ready-made motion classes (CSS keyframes, no JS): ${fw.motion.join(', ') || '(none: write your own @keyframes in the slide <style>)'}.${spriteLine}${extraLine}
+- You MAY define clean, slide-scoped layout classes inside the slide's own \`<style>\` block built from the CSS variables/palette above (so CSS linting stays clean and theme switching remains intact).${ex}
 `;
+    }
+
+    function formatVisualPlanSection(vp) {
+      if (!vp || typeof vp !== 'object') return '';
+      const lines = [];
+      if (vp.tone) lines.push(`- Visual tone: ${vp.tone}`);
+      if (vp.semanticPalette && typeof vp.semanticPalette === 'object') {
+        const sp = vp.semanticPalette;
+        const roles = [
+          sp.accent ? `\`--accent\` = ${sp.accent}` : '',
+          sp.accent2 ? `\`--accent2\` = ${sp.accent2}` : '',
+          sp.accent3 ? `\`--accent3\` = ${sp.accent3}` : ''
+        ].filter(Boolean);
+        if (roles.length) lines.push(`- Semantic color roles: ${roles.join(' | ')}`);
+      }
+      if (Array.isArray(vp.sharedMotifs) && vp.sharedMotifs.length) {
+        lines.push(`- Shared deck motifs: ${vp.sharedMotifs.join('; ')}`);
+      }
+      if (vp.coverClosingEcho) lines.push(`- Cover ↔ Closing visual echo: ${vp.coverClosingEcho}`);
+      return lines.length ? `\nDECK VISUAL PLAN (SHARED ACROSS ALL SLIDES)\n${lines.join('\n')}\n` : '';
     }
 
     /* Prompt for a chapter that does not use SlideUI v2 (e.g. a hand-made deck stylesheet). */
     function buildCustomDeckPrompt(cfg, fw, langRule) {
       const motion = cfg.motion === 'clicks'
-        ? '- Motion: click reveals only, no continuous loops.'
-        : `- Motion: give the main visual ONE calm signature loop, like the reference cover (floating cards, orbit, dashed line flowing, pulsing dots, audio bars, packets moving along a path). Use the motion classes listed above, your own @keyframes in the slide <style>, or SVG <animate>/<animateMotion> with <mpath> for flows along paths. Loops of 3–8 s, never bouncy.
-- Wrap every custom animation in a \`@media (prefers-reduced-motion: reduce) { … animation: none }\` rule.`;
-      let prompt = `Act as a world-class presentation designer and front-end engineer. Create polished, animated HTML slide(s) that fit seamlessly into an EXISTING deck (fixed 1280×720 canvas).
-${langRule} If details are open, make smart, accurate choices and build the slide directly without asking questions.
-${deckContractSection(fw)}
-OUTPUT FORMAT
+        ? '- Motion: click reveals and CSS state-machine transitions only (`:has(.step-visible)` if supported); no continuous loops.'
+        : `- Motion: give the main visual ONE calm, purposeful motion cue aligned with the reference slides (CSS \`@keyframes\` floating/orbit/dashFlow/waveBars, \`pathLength="1"\` stroke draw, CSS \`offset-path\`, or \`data-count\` counters if supported). Loops of 3–8 s, never bouncy.
+- EXPORT & REDUCED-MOTION SAFETY: never leave key content invisible (\`opacity: 0\`) at rest; animate FROM hidden/offset TO visible resting state (\`animation-fill-mode: both\`), and wrap custom animations in \`@media (prefers-reduced-motion: reduce) { … animation: none !important; }\`.`;
+      const customThemeSection = globalStyle?.enabled
+        ? `\nDECK THEME TOKENS (deck-theme.json — APPLY CONSISTENTLY)\n- Background: \`${globalStyle.bg}\` | Ink: \`${globalStyle.fg}\` | Card: \`${globalStyle.card}\` | Accents: \`${globalStyle.accent}\`, \`${globalStyle.accent2}\`, \`${globalStyle.accent3}\` | Font: \`${globalStyle.font}\`\n`
+        : '';
+      const visualPlanSection = formatVisualPlanSection(cfg.visualPlan);
+      const customArchHint = cfg.archetype && cfg.archetype !== 'auto'
+        ? `\n- Requested visual archetype for this slide: **${cfg.archetype}** (adapt cleanly to this deck's custom HTML/CSS classes without using any SlideUI v2-only attributes).`
+        : '';
+      let prompt = `Act as a world-class presentation designer and front-end engineer. Create publication-grade, animated HTML slide(s) that fit seamlessly into an EXISTING deck (fixed 1280×720 canvas).
+${langRule} If details are open, make smart, domain-accurate choices and build the slide directly without asking questions.${customThemeSection}${visualPlanSection}${deckContractSection(fw)}
+OUTPUT FORMAT & PRE-FLIGHT PIXEL BUDGET
 - Return EXCLUSIVELY complete HTML document(s), one \`\`\`html block per slide, with no prose before or after.
-- Keep \`<link rel="stylesheet" href="slideui.css">\` and \`<script src="slideui.js" defer><\/script>\` in <head>. No external images, fonts or CDN libraries.
+- Keep \`<link rel="stylesheet" href="slideui.css">\` and \`<script src="slideui.js" defer><\/script>\` in <head>. No external images, fonts or CDN libraries, and NEVER embed giant base64 PNG blobs.
 - Write a concise, specific <title> (3–6 words).
 - Reuse EXACTLY the skeleton of the reference slides: same root wrapper, same inner section, same heading/subtitle/body/source classes, same place for the speaker notes comment.
+- Before the slide markup inside \`<body>\`, include a one-line pixel layout budget comment:
+  \`<!-- BUDGET: stage 1280x720 | usable 1184x656 (64px bottom safe-zone) | head ~XXpx + body ~XXXpx + footer/src ~XXpx = XXXpx <= 656px -->\`
 
 WHAT THIS DECK'S RUNTIME SUPPORTS
 - The .slide-layout canvas is 1280×720 and is scaled to the window by slideui.js.
-${fw.hasStepRuntime ? '- Click reveals: add data-step="1", data-step="2", … to elements. They stay hidden until that click, then fade in. Elements without data-step are visible from the start. Keep the main visual visible from the start; reveal 2–4 supporting parts.\n' : ''}- This deck is NOT SlideUI v2: never use window.SlideUI.animate, data-steps, data-build, data-only, data-camera-*, .swap-stack, .split, .kicker or var(--accent*) unless they appear in the allowed lists above.
+${fw.hasStepRuntime ? '- Click reveals: add data-step="1", data-step="2", … to elements. They stay hidden until that click, then fade in (and receive `.step-visible` where supported, enabling pure CSS `:has(.mkN.step-visible)` state machines). Keep the main visual visible from the start; reveal 2–4 supporting parts.\n' : ''}${fw.hasStepEvent ? '- Interactive dual-sync: any clickable control should carry `data-interactive="true"` (preventing unwanted slide advance) and sync both manual clicks and the chapter `slideui:step` event.\n' : ''}- This deck is NOT SlideUI v2: never use window.SlideUI.animate, data-steps, data-build, data-only, data-camera-*, .swap-stack, .split, .kicker or var(--accent*) unless they appear in the allowed lists above.
 ${motion}
 
-DESIGN
-- h1 states the core claim in 1–2 short lines; sparse text (max ~20 words per block); SVG labels 15px or more.
-- ONE dominant visual per slide: a custom inline SVG illustration or diagram taking 50–70% of the slide, drawn in the deck palette with the same soft cards, rounded corners, light strokes and shadows as the reference slides. Never a flat black shape.
-- Use the deck's existing components (cards, chips, panels, flows) before inventing new ones. No walls of boxes.
-- Keep everything inside 1280×720, aligned edges, no large empty areas, nothing in the bottom 60px except the source line.
-- Every slide ships a <!-- SPEAKER NOTES: ... --> comment (same language as the slide, 3–5 short lines, max ~60 words), placed like in the reference slides.
+DESIGN, VISUAL DIVERSITY & DATA HONESTY
+- h1 states the core claim in 1–2 short lines; crisp scannable copy; SVG labels 15px or more.${customArchHint}
+- Vary layouts intentionally across slides: asymmetric or dark full-bleed cover/closing, custom SVG diagrams/pipelines/timelines, structured CSS Grid comparison matrices, realistic UI/dashboard mockups, high-integrity statistical visualizations (Sankey, diverging lollipop, Isotype waffle, small multiples), or color-coded formula-to-diagram bridges.
+- Use the deck's existing components and shared \`<symbol>\` sprites first; define clean slide-scoped classes in \`<style>\` built strictly from the deck's palette/variables when needed.
+- DATA HONESTY: never invent statistics, sample sizes, dates, or citations. Mark any illustrative UI/pedagogical figures clearly with a \`SAMPLE DATA\` badge or \`Illustrative\` label. Add a compact \`Scale Reality Check\` bar whenever bubble/area/cropped scales could distort magnitudes. Include sample size (\`n\`) and source footer line on empirical slides.
+- Keep everything inside 1280×656 (bottom 64px reserved for counter/source; full-bleed covers keep bottom-right 180×56px clear of critical text).
+- Every slide ships a \`<!-- SPEAKER NOTES: ... -->\` comment (same language as the slide, 3–5 short lines, max ~60 words), matching all numbers shown on screen.
 
 FINAL CHECKLIST
-- Every class is in the allowed list or defined in the slide's own <style>? Every var(--x) is in the allowed list?
-- No SlideUI v2-only construct? Palette limited to the deck colours?
-- One calm, purposeful animation on the main visual, and reduced-motion respected?`;
+- \`<!-- BUDGET: ... -->\` included and total vertical height <= 656px?
+- Every class is in the allowed list or defined in the slide's own \`<style>\`? Every \`var(--x)\` is in the allowed list?
+- No SlideUI v2-only construct? Palette faithful to the deck?
+- Synthetic data labeled \`SAMPLE DATA\`/\`Illustrative\`, resting states visible (\`opacity: 1\`), and reduced-motion respected?`;
       if (cfg.brief && cfg.brief.trim()) {
         prompt += `\n\n=====================================================================\nSLIDE BRIEF / CONTENT TO TURN INTO SLIDE(S):\n=====================================================================\n${cfg.brief.trim()}\n`;
       }
@@ -8873,15 +8978,42 @@ FINAL CHECKLIST
        ===================================================================== */
     const deckAi = { tab: 'text', outline: null, abort: null, running: false };
 
-    const DECK_OUTLINE_SYSTEM = `You are a presentation architect. From the user's source text, design the outline of a clear, persuasive slide deck.
+    const DECK_OUTLINE_SYSTEM = `You are a presentation architect and visual director. From the user's source text, design the outline AND cohesive visual system of a clear, persuasive slide deck.
 Return ONLY one JSON object in a \`\`\`json block, no prose:
-{ "deckTitle": "...", "chapters": [ { "title": "chapter title", "slides": [ { "title": "slide headline (the claim, max ~8 words)", "brief": "1-3 sentences: the exact content to show (facts, numbers, names from the text) and the visual idea (diagram, comparison, timeline, key figures...)" } ] } ] }
+{
+  "deckTitle": "...",
+  "visualPlan": {
+    "tone": "editorial | scientific | product | executive",
+    "semanticPalette": {
+      "accent": "semantic meaning of primary accent color",
+      "accent2": "semantic meaning of secondary/contrast accent color",
+      "accent3": "semantic meaning of tertiary accent color"
+    },
+    "sharedMotifs": ["recurring visual metaphor or graphic motif across slides"],
+    "coverClosingEcho": "specific visual element connecting slide 1 cover and final closing slide"
+  },
+  "chapters": [
+    {
+      "title": "chapter title",
+      "slides": [
+        {
+          "title": "slide headline (the claim, max ~8 words)",
+          "archetype": "cover | camera | rail | simulation | evolution | editorial | ui-mockup | stat-viz | formula-bridge | interactive-explorer | closing",
+          "theme": "light | dark",
+          "interactive": false,
+          "budgetProfile": "hero | diagram-split | multi-card | high-density-viz",
+          "brief": "1-3 sentences: exact facts/numbers/n/citations from source, visual composition idea, and click/step choreography."
+        }
+      ]
+    }
+  ]
+}
 Rules:
-- The very first slide is a cover slide (title, subtitle, authors if given).
-- One idea per slide. Group slides into 2-6 short chapters that follow the logic of the text.
-- Use ONLY facts present in the text; never invent numbers.
-- Vary the visual ideas (no two consecutive slides with the same layout idea).
-- Write titles and briefs in the language requested by the user (default: the language of the text).`;
+- First slide must use archetype "cover"; final slide must use archetype "closing" echoing visualPlan.coverClosingEcho.
+- One clear claim per slide. Group slides into 2-6 logical chapters that follow the argument of the text.
+- Never place the same archetype on two consecutive slides; rotate visual structures intentionally across the deck.
+- Use ONLY facts, names, sample sizes, and numbers present in the source text; never invent statistics. If an illustrative UI mockup or pedagogical example needs placeholder figures, state explicitly in the brief that it must be marked "SAMPLE DATA" or "Illustrative".
+- Write titles, semantic labels, and briefs in the language requested by the user (default: the language of the text).`;
 
     function deckAiFn() {
       const model = aiSettings.model?.anthropic || 'claude-opus-5-5';
@@ -8896,10 +9028,28 @@ Rules:
       return { out, stop };
     }
 
+    const VALID_ARCHETYPES = new Set(['cover', 'closing', 'camera', 'rail', 'simulation', 'evolution', 'editorial', 'ui-mockup', 'stat-viz', 'formula-bridge', 'interactive-explorer', 'auto']);
+
     function outlineToText(o) {
-      return (o.chapters || []).map(c => `# ${c.title}\n` + (c.slides || []).map(s => `- ${s.title} :: ${s.brief || ''}`).join('\n')).join('\n\n');
+      return (o.chapters || []).map(c => `# ${c.title}\n` + (c.slides || []).map(s => {
+        const tagParts = [];
+        if (s.archetype && VALID_ARCHETYPES.has(s.archetype) && s.archetype !== 'auto') tagParts.push(s.archetype);
+        if (s.theme === 'dark') tagParts.push('dark');
+        const tag = tagParts.length ? `[${tagParts.join('|')}] ` : '';
+        return `- ${tag}${s.title} :: ${s.brief || ''}`;
+      }).join('\n')).join('\n\n');
     }
-    function textToOutline(text, deckTitle) {
+    function textToOutline(text, prev) {
+      const prevObj = prev && typeof prev === 'object' ? prev : null;
+      const deckTitle = prevObj ? (prevObj.deckTitle || '') : String(prev || '');
+      const prevByTitle = new Map();
+      if (prevObj?.chapters) {
+        for (const ch of prevObj.chapters) {
+          for (const sl of (ch.slides || [])) {
+            if (sl.title) prevByTitle.set(sl.title.trim().toLowerCase(), sl);
+          }
+        }
+      }
       const chapters = [];
       for (const raw of String(text || '').split('\n')) {
         const line = raw.trim();
@@ -8907,12 +9057,31 @@ Rules:
         if (line.startsWith('#')) chapters.push({ title: line.replace(/^#+\s*/, '') || L('Chapter', 'Chapitre', 'Capitolo'), slides: [] });
         else {
           if (!chapters.length) chapters.push({ title: L('Introduction', 'Introduction', 'Introduzione'), slides: [] });
-          const body = line.replace(/^[-*•]\s*/, '');
+          let body = line.replace(/^[-*•]\s*/, '');
+          let archetype = '', theme = '';
+          const tagMatch = body.match(/^\[([^\]]+)\]\s*/);
+          if (tagMatch) {
+            body = body.slice(tagMatch[0].length);
+            for (const tok of tagMatch[1].split('|').map(x => x.trim().toLowerCase()).filter(Boolean)) {
+              if (tok === 'dark' || tok === 'light') theme = tok;
+              else if (VALID_ARCHETYPES.has(tok)) archetype = tok;
+            }
+          }
           const cut = body.indexOf('::');
-          chapters[chapters.length - 1].slides.push(cut >= 0 ? { title: body.slice(0, cut).trim(), brief: body.slice(cut + 2).trim() } : { title: body, brief: '' });
+          const title = (cut >= 0 ? body.slice(0, cut) : body).trim();
+          const brief = cut >= 0 ? body.slice(cut + 2).trim() : '';
+          const old = prevByTitle.get(title.toLowerCase());
+          chapters[chapters.length - 1].slides.push({
+            title,
+            brief,
+            archetype: archetype || old?.archetype || '',
+            theme: theme || old?.theme || '',
+            interactive: !!old?.interactive || archetype === 'interactive-explorer',
+            budgetProfile: old?.budgetProfile || ''
+          });
         }
       }
-      return { deckTitle: deckTitle || '', chapters: chapters.filter(c => c.slides.length) };
+      return { deckTitle, visualPlan: prevObj?.visualPlan || null, chapters: chapters.filter(c => c.slides.length) };
     }
 
     function deckAiSay(text, isError) {
@@ -8987,7 +9156,7 @@ ${isPristineDeck() ? `<label class="row gap-2" style="font-size:13px"><input typ
       if ($('deck-ai-text')) deckAi.text = $('deck-ai-text').value;
       if ($('deck-ai-count')) deckAi.count = $('deck-ai-count').value;
       if ($('deck-ai-lang')) deckAi.lang = $('deck-ai-lang').value;
-      if ($('deck-ai-outline') && deckAi.outline) deckAi.outline = textToOutline($('deck-ai-outline').value, deckAi.outline.deckTitle);
+      if ($('deck-ai-outline') && deckAi.outline) deckAi.outline = textToOutline($('deck-ai-outline').value, deckAi.outline);
       if ($('deck-ai-instr')) deckAi.instr = $('deck-ai-instr').value;
     }
     function deckAiGo() {
@@ -9028,7 +9197,32 @@ ${isPristineDeck() ? `<label class="row gap-2" style="font-size:13px"><input typ
         const count = deckAi.count === 'auto' ? 'choose the right number (usually 6-15)' : `about ${deckAi.count} slides in total`;
         const { out } = await deckAiCall(DECK_OUTLINE_SYSTEM, `Slide count: ${count}.\nLanguage: ${lang}.\n\nSOURCE TEXT:\n${text.slice(0, 60000)}`, deckAi.abort.signal);
         const json = gsParseAiJson(out);
-        const outline = { deckTitle: String(json.deckTitle || ''), chapters: (json.chapters || []).map(c => ({ title: String(c.title || ''), slides: (c.slides || []).map(s => ({ title: String(s.title || ''), brief: String(s.brief || '') })).filter(s => s.title) })).filter(c => c.slides.length) };
+        const rawVp = json.visualPlan && typeof json.visualPlan === 'object' ? json.visualPlan : null;
+        const visualPlan = rawVp ? {
+          tone: String(rawVp.tone || ''),
+          semanticPalette: rawVp.semanticPalette && typeof rawVp.semanticPalette === 'object' ? {
+            accent: String(rawVp.semanticPalette.accent || ''),
+            accent2: String(rawVp.semanticPalette.accent2 || ''),
+            accent3: String(rawVp.semanticPalette.accent3 || '')
+          } : null,
+          sharedMotifs: Array.isArray(rawVp.sharedMotifs) ? rawVp.sharedMotifs.map(x => String(x || '')).filter(Boolean) : [],
+          coverClosingEcho: String(rawVp.coverClosingEcho || '')
+        } : null;
+        const outline = {
+          deckTitle: String(json.deckTitle || ''),
+          visualPlan,
+          chapters: (json.chapters || []).map(c => ({
+            title: String(c.title || ''),
+            slides: (c.slides || []).map(s => ({
+              title: String(s.title || ''),
+              brief: String(s.brief || ''),
+              archetype: VALID_ARCHETYPES.has(String(s.archetype || '').trim()) ? String(s.archetype).trim() : '',
+              theme: (s.theme === 'dark' || s.theme === 'light') ? s.theme : '',
+              interactive: !!s.interactive,
+              budgetProfile: String(s.budgetProfile || '')
+            })).filter(s => s.title)
+          })).filter(c => c.slides.length)
+        };
         if (!outline.chapters.length) throw new Error(L('empty outline.', 'plan vide.', 'piano vuoto.'));
         deckAi.outline = outline;
         clearInterval(timer);
@@ -9088,6 +9282,7 @@ ${isPristineDeck() ? `<label class="row gap-2" style="font-size:13px"><input typ
       const settings = { ...promptSettings, lang: deckAi.lang === 'auto' ? promptSettings.lang : deckAi.lang, brief: '' };
       const { label } = deckAiFn();
       let ok = 0, n = 0;
+      let prevSlideMeta = null;
       const t0 = Date.now();
       try {
         for (const it of items) {
@@ -9098,7 +9293,24 @@ ${isPristineDeck() ? `<label class="row gap-2" style="font-size:13px"><input typ
           const ch = outline.chapters[it.ci], sl = ch.slides[it.si], folder = folders[it.ci];
           await ensureAssets(folder);
           if (!knownChapters.includes(folder)) { knownChapters.push(folder); knownChapters.sort((a, b) => collator.compare(a, b)); }
-          const marked = outlineTxt.split('\n').map(line => line.trim() === `- ${sl.title} :: ${sl.brief}`.trim() ? '▶ ' + line : line).join('\n');
+          const slideArchetype = (sl.archetype && VALID_ARCHETYPES.has(sl.archetype))
+            ? sl.archetype
+            : (n === 1 ? 'cover' : (n === total && total > 2 ? 'closing' : 'auto'));
+          const slideTheme = (sl.theme === 'dark' || sl.theme === 'light') ? sl.theme : settings.theme;
+          let slideLineIdx = 0;
+          const marked = outlineTxt.split('\n').map(line => {
+            if (/^\s*-\s/.test(line)) {
+              slideLineIdx++;
+              if (slideLineIdx === n) return '▶ ' + line;
+            }
+            return line;
+          }).join('\n');
+          const roleNotes = [];
+          if (n === 1 || slideArchetype === 'cover') roleNotes.push('This is the COVER slide of the deck: set the signature visual motif.');
+          if (n === total && total > 2) roleNotes.push('This is the CLOSING slide of the deck: visually echo the cover motif in a resolved state.');
+          if (sl.budgetProfile) roleNotes.push(`Density profile: ${sl.budgetProfile}.`);
+          if (sl.interactive) roleNotes.push('Include interactive controls with data-interactive="true" and dual-sync with presentation steps.');
+          if (prevSlideMeta) roleNotes.push(`Previous slide was "${prevSlideMeta.title}" (archetype: ${prevSlideMeta.archetype}) — choose a visually distinct composition.`);
           const user = `You are building a whole presentation, one slide at a time. Write ONLY the slide marked ▶.
 PRESENTATION: ${outline.deckTitle}
 FULL OUTLINE (keep the deck consistent; do not repeat other slides):
@@ -9107,9 +9319,9 @@ ${marked}
 SOURCE TEXT (use these facts; never invent numbers):
 ${(deckAi.text || '').slice(0, 30000)}
 
-NOW CREATE: chapter "${ch.title}", slide ${n}/${total}: "${sl.title}" — ${sl.brief}${n === 1 ? '\nThis is the COVER slide of the deck: title, subtitle and a striking animated illustration, like the reference cover.' : ''}
+NOW CREATE: chapter "${ch.title}", slide ${n}/${total}: "${sl.title}" [archetype: ${slideArchetype}, theme: ${slideTheme}] — ${sl.brief}${roleNotes.length ? '\n' + roleNotes.join('\n') : ''}
 Return exactly one complete HTML document in one \`\`\`html block.`;
-          const system = buildSlidePrompt({ ...settings, folder });
+          const system = buildSlidePrompt({ ...settings, archetype: slideArchetype, theme: slideTheme, folder, visualPlan: outline.visualPlan });
           const tick = len => deckAiSay(L(`${label} · slide ${n}/${total} · ${len.toLocaleString()} characters · ${Math.round((Date.now() - t0) / 1000)}s`, `${label} · slide ${n}/${total} · ${len.toLocaleString('fr-FR')} caractères · ${Math.round((Date.now() - t0) / 1000)} s`, `${label} · slide ${n}/${total}`));
           tick(0);
           try {
@@ -9121,6 +9333,7 @@ Return exactly one complete HTML document in one \`\`\`html block.`;
             slides.sort(compareSlides);
             await enqueue(() => writeFile(folder, name, html));
             loadSlide(slides.indexOf(s));
+            prevSlideMeta = { title: sl.title, archetype: slideArchetype };
             it.state = 'done';
             ok++;
           } catch (err) {
@@ -9241,9 +9454,12 @@ ${s.html}
           ? 'Write all visible slide text in English (`<html lang="en">`).'
           : 'Write all visible slide text in the language requested by the user (`<html lang="fr">`, `<html lang="en">` or `<html lang="it">`).';
       const motionRule = cfg.motion === 'rich'
-        ? `- **MANDATORY LIVE MOTION ON DYNAMIC CONCEPTS**: Whenever a slide depicts a physical force, a moving boundary/frame/piston, fluid/meniscus rise, molecular motion, waves, signal/spike propagation, threshold evaluation, or time-step evolution, you MUST animate the SVG elements dynamically using \`SlideUI.animate(...)\` (moving SVG transforms, line/rect geometry, particles, or live numerical readouts) AND/OR \`data-camera-1..K\` zoom + \`.build-path\` (\`pathLength="1"\`).
-- **NEVER fake motion with static labels**: never draw a static arrow labeled "moving boundary" or "rising column" that sits completely still! Static \`<g data-step="2">\` label fade-ins alone are NOT acceptable for mechanism slides. Only pure conclusion/summary slides should omit \`SlideUI.animate(...)\`.`
-        : `- Focus on crisp click-driven choreography (\`data-steps="K"\`, \`data-camera-1..K\` zoom/pan, \`data-only\` swap, \`.build-path\` with \`pathLength="1"\`, \`.count-bar\`, and \`.step-list\` active rail). Do not add continuous JavaScript loops unless explicitly asked.`;
+        ? `- **PURPOSEFUL TIERED MOTION (CHOOSE THE RIGHT TOOL)**:
+  1. *Lightweight CSS motion (default for ambient/structural cues)*: use CSS \`@keyframes\` (motion kit \`.float-slow\`, \`.orbit-slow\`, \`.draw-line\`, \`.wave-bar\`, \`stroke-dashoffset\` with \`pathLength="1"\`, CSS \`offset-path\`, or \`@property\` transitions) for calm flows (3–8s loops, never bouncy).
+  2. *Click choreography & CSS state-machines*: use \`data-steps="K"\`, \`data-camera-1..K\`, \`data-only="N"\` (\`.active\`), \`data-step="N"\` (\`.on\`), and pure CSS \`:has([data-only="N"].active)\` / \`:has([data-step="N"].on)\` for visual transformations inside a shared stage.
+  3. *\`SlideUI.animate(...)\` (targeted JS motion)*: use \`SlideUI.animate\` specifically where continuous math/physics simulations, path-tracking particles (\`SlideUI.along\`/\`placeDot\`), live numeric readouts/counters, interactive \`<canvas>\`, or \`onBuild(build, prevBuild)\` dual-sync add real conceptual clarity — never force a JS loop on static editorial/summary slides where CSS motion suffices.
+- **PAUSE & EXPORT PARITY**: avoid SVG SMIL \`<animateMotion>\` when pause parity is needed (because \`html[data-slideui-paused]\` pauses CSS animations and \`SlideUI.animate\`, not SMIL). Never draw a static arrow labeled "moving" that sits completely still when the concept itself is dynamic.`
+        : `- Focus on crisp click-driven choreography (\`data-steps="K"\`, \`data-camera-1..K\` zoom/pan, \`data-only\` swap, \`.build-path\` with \`pathLength="1"\`, \`.count-bar\`, \`.step-list\` active rail, and CSS \`:has([data-only="N"].active)\` state transitions). Do not add continuous JavaScript loops unless explicitly asked.`;
 
       const fw = deckFrameworkInfo(cfg.folder);
       if (!fw.isV2) return buildCustomDeckPrompt(cfg, fw, langRule);
@@ -9251,35 +9467,45 @@ ${s.html}
       const globalThemeSection = globalStyle?.enabled
         ? `\nGLOBAL DECK THEME (MANDATORY — APPLY CONSISTENTLY)\n- The user configured a global theme for this entire deck. Use CSS variables (\`var(--bg)\`, \`var(--fg)\`, \`var(--card)\`, \`var(--accent)\`, \`var(--accent2)\`, \`var(--accent3)\`) instead of hardcoded colors so all slides share this exact look:\n  - Background \`--bg\`: \`${globalStyle.bg}\` | Text \`--fg\`: \`${globalStyle.fg}\` | Card/Stage \`--card\`: \`${globalStyle.card}\`\n  - Primary accent \`--accent\`: \`${globalStyle.accent}\` | Secondary \`--accent2\`: \`${globalStyle.accent2}\` | Tertiary \`--accent3\`: \`${globalStyle.accent3}\`\n  - Font family: \`${globalStyle.font}\` | Card radius: \`${globalStyle.radius}px\` | H1: \`${globalStyle.h1Size}px\` | Body: \`${globalStyle.bodySize}px\`${globalStyle.customCss ? `\n  - Extra global CSS rules active:\n\`\`\`css\n${globalStyle.customCss}\n\`\`\`` : ''}\n`
         : '';
+      const visualPlanSection = formatVisualPlanSection(cfg.visualPlan);
 
       let prompt = `Act as a world-class technical presentation designer and front-end engineer. Create publication-grade, animated HTML slide(s) for the **SlideUI v2** framework (1280×720 fixed 16:9 canvas).
-${langRule} If details are open, make smart domain-accurate choices and build the slide directly without asking clarifying questions.${globalThemeSection}${deckContractSection(fw)}
+${langRule} If details are open, make smart domain-accurate choices and build the slide directly without asking clarifying questions.${globalThemeSection}${visualPlanSection}${deckContractSection(fw)}
 
-OUTPUT FORMAT
+OUTPUT FORMAT & PRE-FLIGHT PIXEL BUDGET
 - Return EXCLUSIVELY complete HTML code block(s) built on the SKELETON below (one separate \`\`\`html block per slide if multiple slides are requested, with no prose before or after).
-- Keep \`<link rel="stylesheet" href="slideui.css">\` and \`<script src="slideui.js" defer><\/script>\` unchanged. No external images or CDN libraries.
+- Keep \`<link rel="stylesheet" href="slideui.css">\` and \`<script src="slideui.js" defer><\/script>\` unchanged. No external images or CDN libraries, and NEVER embed giant base64 PNG blobs.
 - Write a concise, specific \`<title>\` (3–6 words naming the slide's exact topic, e.g. \`<title>Young–Laplace law and capillarity</title>\`, no generic prefixes).
-- You may include ONE concise \`<style>\` block in \`<head>\` for slide-specific \`[data-build="..."]\` states, and ONE \`<script>\` block before \`</body>\` using \`window.SlideUI.animate(...)\`.
+- **PRE-FLIGHT PIXEL BUDGET (MANDATORY)**: immediately inside \`<body>\` (before \`<div class="${rootClass}">\`), output a one-line arithmetic layout budget:
+  \`<!-- BUDGET: stage 1280x720 | usable 1184x656 (64px bottom safe-zone) | head ~XXpx + body ~XXXpx + strip ~XXpx = XXXpx <= 656px -->\`
+  Size headings, SVG viewBoxes, gaps, and cards to respect that exact budget so \`--slide-fit\` stays \`1.00\` and never clips into the 64px safe-zone.
+- **LOCAL \`<style>\` & DESIGN TOKENS CONTRACT**:
+  - You MAY include ONE clean \`<style>\` block in \`<head>\` for slide-scoped layout components (comparison matrices, product UI mockups, timeline cards, badge pills, formula bridges, micro-vignettes, and \`[data-build]\`/\`:has()\` state transitions), plus ONE \`<script>\` block before \`</body>\` when needed.
+  - Scope custom class names to slide components (e.g. \`.mx-grid\`, \`.kpi-strip\`, \`.hub-card\`); never override \`html\`, \`body\`, or \`.slide-layout\` box model.
+  - Use theme CSS variables (\`var(--bg)\`, \`var(--fg)\`, \`var(--card)\`, \`var(--accent)\`, \`var(--accent2)\`, \`var(--accent3)\`, \`var(--muted)\`, \`var(--line)\`, \`var(--radius)\`) for structural surfaces and primary accents so global theme switching stays intact.
+  - Use literal hex colors ONLY when fixed semantic color-coding is required (multi-term formula-to-diagram mapping, >=4 distinct categorical data series, or full-bleed \`.theme-dark\` scenes).
+  - Every CSS class used in HTML must exist in \`slideui.css\`, SlideUI runtime classes (\`.interactive-svg\`, \`.editable\`, etc.), or this slide's \`<style>\`.
 
 1. VISUAL DESIGN PHILOSOPHY (DESIGN-TASTE ANTI-SLOP CRAFT)
-- **Plain, direct copy (zero AI slop)**: write plain, concrete claims in a crisp technical voice — no generic buzzwords, hype, or filler subtitles. \`h1\` states the **core claim/insight** in **1 concise line** (ideally <= 55 characters; never a 3-line heading!).
-- **ONE dominant visual scene per slide**: a large, custom SVG diagram, apparatus, or analytical plot occupying **55–72% of the slide** — every visual must render cleanly on first paint, never an empty ground.
-- **Equal edges & no dashboard walls of boxes**: keep left and right content edges aligned, never cram 4–6 rounded cards/panels onto a slide, and never repeat the exact same layout twice in a row. Use open editorial whitespace, 1px hairline dividers (\`.divider\`, \`.vertical-divider\`), and at most 1–2 clean \`.stage-card\` frames.
-- **No redundant captions under visuals**: when an SVG diagram or plot already explains itself with crisp in-canvas labels, do NOT add a repetitive caption paragraph underneath it.
-- **NEVER leave half an SVG blank on Build 1**: do NOT draw a two-side SVG where the right half is an empty white hole during Build 1 waiting for Build 2/3! Either show the full system on Build 1 and use \`data-camera-1..K\` to zoom into each part on later builds, or morph/evolve a complete centered diagram across builds.
-- **Restrained, purposeful motion**: pair one signature visual moment (\`data-camera\`, \`.build-path\`, or a smooth \`SlideUI.animate\` loop at ~2.5–4.5s) where motion clarifies the mechanism — never noisy bounce, tilt, or decorative clutter.
-- **High-visibility typography**: keep visible text sparse (max **15–22 words per build explanation**; SVG labels **17–23px**, never <15px).
-- **Direct visual editing (\`.editable\`)**: wrap key editable text/metric containers (e.g. narrative column \`<div>\`, \`.takeaway\`, or \`.metrics > div\`) with \`class="editable"\` (e.g. \`<div class="editable">\`) so the user can also click and edit them directly from the slide preview.
+- **Plain, direct copy (zero AI slop)**: write plain, concrete claims in a crisp voice — no generic buzzwords, hype, or filler subtitles. \`h1\` states the **core claim/insight** in **1 concise line** (ideally <= 55 characters; never a 3-line heading!).
+- **Visual dominance & archetype-appropriate density**:
+  - \`cover\` / \`closing\`: <= 25 words + full-bleed or asymmetric visual scene (leave bottom-right \`180×56 px\` clear of essential text).
+  - \`camera\` / \`rail\` / \`simulation\` / \`formula-bridge\`: 35–70 words + dominant custom SVG visual occupying **55–72%** of the slide.
+  - \`ui-mockup\` / \`editorial\` / \`stat-viz\` / \`evolution\` / \`interactive-explorer\`: up to 90–120 words ONLY when structured into crisp micro-labels, matrix cells, UI mockups, or scannable 3–4 card rows (each card title <= 7 words, zero walls of prose, zero overlapping SVG labels).
+- **Equal edges & clean hierarchy**: keep left and right content edges aligned, avoid redundant captions beneath self-explanatory diagrams, and never repeat the same layout structure on consecutive slides.
+- **NEVER leave half an SVG blank on Build 1**: every visual must render balanced on first paint (show the full overview on Build 1 and use \`data-camera-1..K\`, \`:has()\`, or progressive highlights on later builds).
+- **High-visibility typography**: SVG labels **16–23px** (never <15px; compact statistical ticks/source notes >=13px only when clearly legible).
+- **Direct visual editing (\`.editable\`)**: wrap key editable text/metric containers (e.g. narrative column \`<div>\`, \`.takeaway\`, or \`.metrics > div\`) with \`class="editable"\` so the user can edit them directly from the slide preview.
 - **Strict semantic palette (CSS variables from slideui.css)**:
   - Structure: \`var(--bg)\`, \`var(--fg)\`, \`var(--muted)\`, \`var(--line)\`, \`var(--card)\`, \`var(--cardline)\`.
-  - \`var(--accent)\` (primary): main mechanism, forward signal, the thing to look at.
-  - \`var(--accent2)\` (contrast): opposition, threshold jump, error / problem.
-  - \`var(--accent3)\` (third channel): optional result, gain, highlight.
-  - Motion kit (CSS only, no JS): \`.float-slow\`, \`.float-side\`, \`.orbit-slow\`, \`.draw-line\`, \`.pulse-soft\`, \`.wave-bar\`, \`.rise-in\` (+ \`style="--d:.2s"\` stagger), \`.grow-x\`, and the \`.soft-card\` surface.
+  - \`var(--accent)\` (primary): main mechanism, solution, forward signal, primary focus.
+  - \`var(--accent2)\` (contrast): opposition, limits, threshold jump, error / removed item.
+  - \`var(--accent3)\` (third channel): gain, transition, result, methodological highlight.
+  - Motion kit (CSS only, no JS): \`.float-slow\`, \`.float-side\`, \`.orbit-slow\`, \`.draw-line\`, \`.pulse-soft\`, \`.wave-bar\`, \`.rise-in\` (+ \`style="--d:.2s"\` stagger), \`.grow-x\`, and \`.soft-card\`.
 
 2. STRICT LAYOUT & HEIGHT BUDGET RULES (CRITICAL — AVOID THESE EXACT CSS BUGS!)
 - **NEVER put \`class="body"\` on a \`<p>\` or text element!**
-  In \`slideui.css\`, \`.body\` is \`display: flex; flex-direction: column; flex: 1; min-height: 0\` — it is EXCLUSIVELY the single \`<div class="body">\` wrapper directly under \`<h1>\`. Putting \`class="body"\` on \`<p>\` breaks inline \`<span>\`/\`<b>\` words onto separate vertical lines! Write normal paragraphs as plain \`<p>...</p>\` (already styled at 23px), and lead lines as \`<p class="lead">...</p>\`.
+  In \`slideui.css\`, \`.body\` is \`display: flex; flex-direction: column; flex: 1; min-height: 0\` — it is EXCLUSIVELY the single \`<div class="body">\` wrapper directly under \`<h1>\`. Write normal paragraphs as plain \`<p>...</p>\`, and lead lines as \`<p class="lead">...</p>\`.
 - **\`.content-split\` REQUIRES exactly 3 children (with \`.vertical-divider\` in the middle)!**
   \`.content-split\` is \`grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 0.85fr)\`. Whenever you use \`.content-split\`, its 3 direct children MUST be:
   \`\`\`html
@@ -9291,23 +9517,27 @@ OUTPUT FORMAT
   \`\`\`
   Omitting \`<div class="vertical-divider"></div>\` traps the right column inside the \`1px\` middle track! If you do not want a vertical line, use \`.cols\` or \`.split\` instead.
 - **Vertical height budget (~500px inside \`div.body\`) — NO vertical over-stacking**:
-  - NEVER put \`style="height: 100%"\` on \`.stage-card\`, \`.split\`, or \`<svg>\` when another row sits below it! Instead put \`style="flex: 1; min-height: 0;"\` on the main stage wrapper and constrain standalone SVGs (e.g. \`style="max-height: 350px; width: 100%;"\` when a strip sits below, or \`max-height: 440px\` when alone).
-  - Place **AT MOST ONE** compact bottom element beneath the main scene (EITHER \`.takeaway\` OR \`.formula-strip\` OR \`.metrics\` — **NEVER** stack \`.takeaway\` and \`.metrics\` on the same slide, and omit bottom strips altogether if \`.split\` already carries the full takeaway!).
+  - NEVER put \`style="height: 100%"\` on \`.stage-card\`, \`.split\`, or \`<svg>\` when another row sits below it! Put \`style="flex: 1; min-height: 0;"\` on the main stage wrapper and constrain standalone SVGs (e.g. \`style="max-height: 350px; width: 100%;"\` when a strip sits below, or \`max-height: 440px\` when alone).
+  - Place **AT MOST ONE** compact bottom element beneath the main scene (EITHER \`.takeaway\` OR \`.formula-strip\` OR \`.metrics\` — **NEVER** stack \`.takeaway\` and \`.metrics\` on the same slide).
   - **\`.metrics\` is STRICTLY for real quantitative numbers** (e.g. \`72,8 mJ/m²\`, \`1000×\`, \`< 256 KB\`, \`99,2%\`). **NEVER** put bare variable symbols or lone units (\`γ\`, \`Δp\`, \`h\`, \`N/m\`) inside \`.metric\`!
-- **HARD 64px SAFE ZONE**: never place anything inside \`section.slide\` below **y = 656** on the 720px canvas. The bottom band is reserved for \`.source\`, the slide counter and the presenter badge; pmaker masks it at render time, so any other content there is invisible in preview, Present and Export.
+- **HARD 64px SAFE ZONE**: never place anything inside \`section.slide\` below **y = 656** on the 720px canvas (except full-bleed cover/closing background art, keeping bottom-right \`180×56 px\` clear of text).
 - **Place \`<p class="source">...</p>\` OUTSIDE \`</section>\`, directly inside \`<div class="${rootClass}">\`!**
   Putting \`.source\` as a direct child of \`.slide-layout\` (after \`</section>\`) keeps it anchored in the reserved bottom-left 64px band next to the slide counter, immune to \`--slide-fit\` scaling.
 
-3. BUILT-IN SLIDEUI v2 CLASSES & CHOREOGRAPHY PRIMITIVES
+3. BUILT-IN SLIDEUI v2 CLASSES, INTERACTIVITY & CHOREOGRAPHY PRIMITIVES
 - **Typography & Editorial**: \`.kicker\`, \`h1\`, \`h2\`, \`h3\`, \`p\` (plain, no class!), \`p.lead\`, \`.hot\`, \`.hot-red\`, \`.divider\`, \`.takeaway\`, \`.formula-strip\`, \`.metrics\` > \`<div><div class="metric">72,8</div><div class="metric-label">mJ/m² at 20 °C</div></div>\`, \`.point-list\` > \`.point\` (\`.point-num\` + \`<p>\`), \`.source\`.
 - **Layouts**: \`.split\` (62% \`.split-figure\` + 38% narrative), \`.app-split\` (45% / 55%), \`.cols\` (2 equal cols), \`.cols3\` (3 equal cols), \`.content-split\` (left + \`.vertical-divider\` + right), \`.stage-card\`.
 - **Build State Machine (\`data-steps="K"\` on \`section.slide.build\`, starts at Build 1 on entry)**:
   - \`data-step="2"\`: fades/slides in at Build 2 and remains visible for Builds \`>= 2\` (gets class \`.on\`).
-  - **Swapping explanations in place (\`.swap-stack\` + \`data-only\`)**:
-    \`<div class="swap-stack"><div data-only="1">...</div><div data-only="2">...</div><div data-only="3">...</div></div>\`
+  - **Swapping views in place (\`.swap-stack\` + \`data-only\`)**:
+    \`<div class="swap-stack"><div data-only="1">...</div><div data-only="2">...</div><div data-only="3">...</div></div>\` (active item receives \`.active\`; prefer \`data-only\` whenever states replace each other inside the same box so \`showAll\` / PDF cleanly shows the final state without overlapping elements).
+  - **CSS \`:has()\` State-Machines**: for rich visual swaps without heavy JS, style the parent via \`:has([data-only="2"].active)\` or \`:has([data-step="2"].on)\` (e.g. collapsing stacked bars, sliding highlight bands, morphing SVG paths).
   - **Declarative SVG Camera Zoom/Pan**: put \`data-camera-1="0 0 680 420" data-camera-2="320 40 340 260"\` directly on \`<svg viewBox="0 0 680 420">\` — \`slideui.js\` smoothly animates the \`viewBox\` between builds!
   - **Progressive Active-Rail List**:
     \`<div class="step-list"><div class="rail"></div><div class="rail-active"></div><div class="step" data-n="1"><span class="step-num">1</span><div><div class="step-title">...</div><p class="step-note">Detail shown only while step 1 is active.</p></div></div>...</div>\`
+  - **Interactive Controls & Dual-Sync (\`data-interactive="true"\`)**:
+    - EVERY clickable control inside a slide (filter pill, tab, selector button, accordion header, interactive \`<canvas>\`, clickable SVG control) MUST carry \`data-interactive="true"\` (or \`class="interactive-svg"\` on an interactive \`<svg>\`) so clicking it does NOT trigger slide navigation!
+    - Sync interactive explorers BOTH to direct user clicks AND to presentation build changes via \`SlideUI.animate({ onBuild(build, prevBuild), onFrame(...) })\` and \`SlideUI.getBuild()\`.
   - **SVG Semantic & Motion Classes**: \`svg .axis\`, \`svg .guide\`, \`svg .signal\`, \`svg .signal-red\`, \`svg .node\`, \`svg .math-label\`, \`svg .blue\`, \`svg .red\`, \`svg .green\`, \`svg .muted\`; \`.build-path\` (with \`pathLength="1"\`), \`.count-bar\`, \`.signal-dot\`, \`.pulse-flow\`.
   - **Universal SVG Arrowhead Marker (MANDATORY \`context-stroke\`)**:
     Define ONE filled marker in \`<defs>\` using \`fill="context-stroke"\` so it automatically matches the stroke color (\`var(--accent)\`, \`var(--accent2)\`, \`var(--accent3)\`) of ANY path:
@@ -9317,54 +9547,61 @@ OUTPUT FORMAT
     </marker>
     \`\`\`
 
-4. ANIMATIONS & LIVE CONCEPTUAL SIMULATIONS (\`window.SlideUI\`)
+4. ANIMATIONS, EXPORT SAFETY & LIVE SIMULATIONS (\`window.SlideUI\`)
 ${motionRule}
-- Always drive JS animations via \`window.SlideUI.animate\` inside \`DOMContentLoaded\` (handles reduced-motion, editor pause, static PDF snapshots at \`rest\`, and seamless PowerPoint video loops):
+- **EXPORT & PAUSE SAFETY (MANDATORY)**:
+  - Never leave core visible content at \`opacity: 0\` in its resting state. Entrance animations must animate FROM hidden/offset TO the visible resting state (\`animation-fill-mode: both\`) and settle cleanly under \`@media (prefers-reduced-motion: reduce)\`, when paused (\`html[data-slideui-paused]\`), or when jumped to the final build during PDF export / \`showAll\`.
+- When using JS animations or build-synced interactive state, drive them via \`window.SlideUI.animate\` inside \`DOMContentLoaded\` (handles reduced-motion, editor pause, static PDF snapshots at \`rest\`, and seamless video loops):
   \`\`\`html
   <script>
   document.addEventListener('DOMContentLoaded', function () {
     if (!window.SlideUI) return;
     var bar = document.getElementById('moving-bar');
-    var film = document.getElementById('liquid-film');
     var label = document.getElementById('work-readout');
     SlideUI.animate({
       duration: 4400,        // seamless loop in ms (3200..5500 recommended)
       rest: 0.35,            // clean static pose [0..1] for PDF / reduced-motion
       activeBuilds: '1-3',   // optional: '2', '2-3', [1,3], or omit for all builds
+      onBuild: function (build, prevBuild) {
+        // Optional: sync interactive explorer / active tab / counter to current build
+      },
       onFrame: function (p, info) {
-        // Use smooth periodic wave (0 -> 1 -> 0) for seamless loops!
         var wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
-        var x = 420 + 90 * wave;
         if (bar) bar.setAttribute('transform', 'translate(' + (90 * wave).toFixed(1) + ' 0)');
-        if (film) film.setAttribute('width', (320 + 90 * wave).toFixed(1));
         if (label) label.textContent = 'Δx = ' + (9 * wave).toFixed(1) + ' mm';
-        // Path helpers also available: SlideUI.along('#path-or-points', t) & SlideUI.placeDot(el, pt, opacity)
+        // Path helpers: SlideUI.along('#path-or-points', t), SlideUI.placeDot(el, pt, opacity), SlideUI.getBuild()
       }
     });
   });
   <\/script>
   \`\`\`
 
-5. MATH (STRICT LaTeX — NO HAND-TYPED MathML!)
-- Write ALL equations in **LaTeX** using \`\\( ... \\)\` for inline math and \`\\[ ... \\]\` for display math (e.g. \`\\[ \\Delta p = \\gamma \\left(\\frac{1}{R_1} + \\frac{1}{R_2}\\right) \\]\`, \`\\[ h = \\frac{2\\gamma \\cos\\theta}{\\rho g r} \\]\`).
-- **NEVER hand-write \`<math><mi>cos</mi>...</math>\` MathML** (which breaks operator italics/spacing) and **NEVER use single \`$...$\` delimiters**.
+5. DATA HONESTY, PROVENANCE & VISUAL ACCURACY
+- **Zero invented statistics**: never fabricate sample sizes, percentages, dates, p-values, correlations, or citations — use only facts provided in the prompt/source text.
+- **Mandatory synthetic-data labeling**: whenever a UI mockup, analytics dashboard, or pedagogical illustration needs example figures not present in the source, visibly mark it with a \`SAMPLE DATA\` badge or \`Illustrative\` label.
+- **Scale Reality Check**: on statistical charts where bubble size, area encoding, or axis cropping could distort magnitude comparisons, add a compact proportional \`"Scale Reality Check"\` bar or explicit baseline cue.
+- **Citations & consistency**: on data-driven/scientific slides, include sample size (\`n\`) and test stats (\`ρ\`, \`p\`) where given, place a concise \`<p class="source">\` citation outside \`</section>\`, and verify that every number matches across headline, KPI boxes, chart labels, and \`<!-- SPEAKER NOTES -->\`.
 
-6. SPEAKER SCRIPT (MANDATORY — EVERY SLIDE)
+6. MATH (STRICT LaTeX — NO HAND-TYPED MathML!)
+- Write ALL equations in **LaTeX** using \`\\( ... \\)\` for inline math and \`\\[ ... \\]\` for display math (e.g. \`\\[ \\Delta p = \\gamma \\left(\\frac{1}{R_1} + \\frac{1}{R_2}\\right) \\]\`).
+- For \`formula-bridge\` slides, bind terms directly to diagram colors using \`\\color{#hex}{...}\` and numbered \`\\underbrace{...}_{1,2,...}\`.
+- **NEVER hand-write \`<math><mi>cos</mi>...</math>\` MathML** and **NEVER use single \`$...$\` delimiters**.
+
+7. SPEAKER SCRIPT (MANDATORY — EVERY SLIDE)
 - Every slide MUST ship with a \`<!-- SPEAKER NOTES: ... -->\` comment immediately after \`<body>\` (pmaker reads it for the Presenter View).
 - Write it in the same language as the slide. Keep it MINIMAL: 3–5 short lines, max ~60 words total, one line per build/beat (\`Build 1: ...\`, \`Build 2: ...\`, \`Close: ...\`).
-- It is a memory aid for the presenter, NOT a script to read aloud: each line names the concept to say, the key number/claim on screen, and the hand-off to the next beat. No paragraphs, no repeating the visible text verbatim, no long stage directions.
-- With \`data-steps="K"\` write one line per build; the last line states the take-away and the transition to the next slide.
+- It is a memory aid for the presenter, NOT a script to read aloud: each line names the concept to say, the key number/claim on screen, and the hand-off to the next beat. Verify all numbers match the slide.
 
-7. ${archetypeDirective(cfg.archetype)}
+8. ${archetypeDirective(cfg.archetype)}
 
-8. FINAL PRE-OUTPUT CHECKLIST
-- No \`<p class="body">\` anywhere? (Only plain \`<p>\` or \`<p class="lead">\`!)
-- Every \`.content-split\` has \`<div class="vertical-divider"></div>\` as its 2nd child?
+9. FINAL PRE-OUTPUT CHECKLIST
+- \`<!-- BUDGET: ... -->\` comment included and vertical sum <= 656px (nothing inside \`section.slide\` below y=656)?
+- No \`<p class="body">\` anywhere? Every \`.content-split\` has \`<div class="vertical-divider"></div>\` as its 2nd child?
 - \`<p class="source">\` placed AFTER \`</section>\` directly inside \`<div class="${rootClass}">\`?
-- At most ONE bottom strip, no variable symbols in \`.metrics\`, no \`height: 100%\` pushing siblings out of \`.body\`, and \`h1\` fits in 1 concise line?
-- SVG arrowheads use \`fill="context-stroke"\`, Build 1 has no half-empty white canvas, all math uses \`\\(...\\)\` / \`\\[...\\]\`, and dynamic slides move cleanly?
-- \`<!-- SPEAKER NOTES: -->\` present, same language, ≤60 words, one line per build, written as a memory aid (not a verbatim script)?
-- No content inside \`section.slide\` below y=656 (the 64px safe band is masked)?
+- Custom \`<style>\` classes use theme \`var(--...)\` tokens (hex only for documented semantic exceptions) and every class exists in \`slideui.css\`, runtime classes, or \`<style>\`?
+- Every clickable interactive control carries \`data-interactive="true"\` (or \`.interactive-svg\`) with dual-sync to builds?
+- Zero invented data; synthetic mockups carry \`SAMPLE DATA\`/\`Illustrative\`; area/bubble charts include a Scale Reality Check where needed?
+- Resting visual states legible (\`opacity: 1\` for PDF/\`showAll\`), SVG arrowheads use \`fill="context-stroke"\`, math uses \`\\(...\\)\`/\`\\[...\\]\`, and \`<!-- SPEAKER NOTES: -->\` matches all on-screen numbers?
 
 SKELETON:
 <!DOCTYPE html>
@@ -9378,6 +9615,7 @@ SKELETON:
   <script src="slideui.js" defer><\/script>
 </head>
 <body>
+<!-- BUDGET: stage 1280x720 | usable 1184x656 (64px bottom safe-zone) | head ~92px + body ~520px = 612px <= 656px -->
 <!-- SPEAKER NOTES:
 Build 1: Open with the core question/claim.
 Build 2: Name the mechanism and the key number on screen.
@@ -9388,7 +9626,7 @@ Close: One-sentence take-away and hand-off.
     <p class="kicker">01 · Section</p>
     <h1>Concise one-line insight headline</h1>
     <div class="body">
-      <!-- Dominant SVG visual scene (55-72%) + progressive choreography -->
+      <!-- Dominant archetype visual scene + progressive choreography -->
     </div>
   </section>
   <p class="source">Author et al. (Year) · Work or Venue</p>
