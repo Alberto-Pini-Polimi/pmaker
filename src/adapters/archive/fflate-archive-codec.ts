@@ -10,7 +10,7 @@ import type { PmakerDocument, PmakerFile } from "../../core/model/pmaker-documen
 import type { PmakerCodec } from "../../core/ports/pmaker-codec";
 
 export class FflateArchiveCodec implements PmakerCodec {
-  async decode(bytes: Uint8Array): Promise<PmakerDocument> {
+  decode(bytes: Uint8Array): PmakerDocument {
     let unpacked: Record<string, Uint8Array>;
 
     try {
@@ -43,7 +43,7 @@ export class FflateArchiveCodec implements PmakerCodec {
     return { manifest, files };
   }
 
-  async encode(document: PmakerDocument): Promise<Uint8Array> {
+  encode(document: PmakerDocument): Uint8Array {
     validateDeckManifest(document.manifest);
 
     const entries: Record<string, Uint8Array> = Object.create(null) as Record<

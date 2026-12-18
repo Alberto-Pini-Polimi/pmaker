@@ -16,7 +16,7 @@ export async function exportPmakerCopy(
   suggestedName: string
 ): Promise<PmakerFileHandle> {
   const fileHandle = await fileAccess.saveAs(suggestedName);
-  const bytes = await codec.encode(document);
+  const bytes = codec.encode(document);
   await fileHandle.write(bytes);
 
   return fileHandle;

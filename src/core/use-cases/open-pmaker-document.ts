@@ -16,7 +16,7 @@ export async function openPmakerDocument(
 ): Promise<OpenedPmakerDocument> {
   const fileHandle = await fileAccess.open();
   const bytes = await fileHandle.read();
-  const document = await codec.decode(bytes);
+  const document = codec.decode(bytes);
 
   return { document, fileHandle };
 }
