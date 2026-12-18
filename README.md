@@ -1,3 +1,46 @@
+# PMaker
+
+This branch contains two implementations during the rebuild:
+
+- **New rebuild (experimental):** a client-side TypeScript + Vite application using
+  plain HTML/CSS/TypeScript, without React or a backend. Start at
+  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and see
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Legacy studio:** the existing single-file application at
+  [presentation/pmaker.html](presentation/pmaker.html). It remains unchanged and
+  available as a behavioral reference while the new editor is developed.
+
+## Run the rebuild
+
+Requirements: Node.js 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run dev
+```
+
+Vite prints the local development URL. To create and preview a static production
+build, run `npm run build` and `npm run preview`. The output is written to
+`dist/` and can be hosted on GitHub Pages or a static web server such as Caddy
+or Nginx. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+To try the first directory-loading flow, open the folder
+`examples/minimal-deck/` from the application.
+
+The initial foundation can open a version-1 deck directory, import a version-1
+`.pmaker` ZIP archive, display its chapters/slides, and read a selected slide's
+HTML source. Editing, live preview, and presentation playback are not yet
+implemented.
+
+---
+
+## Legacy studio reference
+
+The following documentation describes the existing application in
+`presentation/pmaker.html`, not the unfinished rebuild.
+
+---
+
 # pmaker — SlideUI v2 Studio
 
 **pmaker** è uno studio HTML single-file per creare, modificare, presentare ed esportare presentazioni 16:9 (`1280×720`) progettate per lavorare in sinergia con l'AI (LLM) e restare sempre facilmente modificabili a mano.
