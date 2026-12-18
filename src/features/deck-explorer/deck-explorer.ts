@@ -131,25 +131,40 @@ export function renderDeckExplorer(
       chapterHeader.classList.add("dragging");
     });
 
-    chapterHeader.addEventListener("dragend", () => chapterHeader.classList.remove("dragging"));
-
-    chapterHeader.addEventListener("dragover", (event) => {
-      if (!event.dataTransfer?.types.includes("application/x-pmaker-chapter")) return;
-      event.preventDefault();
-      chapterHeader.classList.add("drop-target");
+    chapterHeader.addEventListener("dragend", () => {
+      chapterHeader.classList.remove("dragging");
+      clearDropIndicators(list, ".chapter-block[data-drop-position]");
     });
 
-    chapterHeader.addEventListener("dragleave", () => chapterHeader.classList.remove("drop-target"));
+    // Listen on the whole chapter block, not only its heading. This allows a
+    // chapter to be dropped even when the pointer is over its slide list.
+    section.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer?.types.includes("application/x-pmaker-chapter")) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
 
-    chapterHeader.addEventListener("drop", (event) => {
+      const bounds = chapterHeader.getBoundingClientRect();
+      const position = event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+      setDropIndicator(list, ".chapter-block[data-drop-position]", section, position);
+    });
+
+    section.addEventListener("dragleave", (event) => {
+      if (!section.contains(event.relatedTarget as Node | null)) {
+        section.removeAttribute("data-drop-position");
+      }
+    });
+
+    section.addEventListener("drop", (event) => {
       const draggedId = event.dataTransfer?.getData("application/x-pmaker-chapter");
       if (!draggedId) return;
       event.preventDefault();
-      chapterHeader.classList.remove("drop-target");
-      if (draggedId === chapter.id) return;
+
       const bounds = chapterHeader.getBoundingClientRect();
-      const after = event.clientY > bounds.top + bounds.height / 2;
-      actions.onReorderChapter(draggedId, chapter.id, after);
+      const after = event.clientY >= bounds.top + bounds.height / 2;
+      clearDropIndicators(list, ".chapter-block[data-drop-position]");
+      if (draggedId !== chapter.id) {
+        actions.onReorderChapter(draggedId, chapter.id, after);
+      }
     });
 
     const slides = document.createElement("div");
@@ -165,31 +180,32 @@ export function renderDeckExplorer(
         manifest.chapters,
         manifest.presenters ?? [],
         effectivePresenterId(chapter, slide),
-        actions
+        actions,
+        list
       );
       slides.append(row);
     });
 
     slides.addEventListener("dragover", (event) => {
       if (!event.dataTransfer?.types.includes("application/x-pmaker-slide")) return;
+      if ((event.target as HTMLElement).closest(".slide-row")) return;
       event.preventDefault();
-      slides.classList.add("drop-target");
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      setDropIndicator(list, ".slide-row[data-drop-position], .chapter-slides[data-drop-position]", slides, "end");
     });
 
     slides.addEventListener("dragleave", (event) => {
       if (!slides.contains(event.relatedTarget as Node | null)) {
-        slides.classList.remove("drop-target");
+        slides.removeAttribute("data-drop-position");
       }
     });
 
     slides.addEventListener("drop", (event) => {
       const slideId = event.dataTransfer?.getData("application/x-pmaker-slide");
-      if (!slideId) return;
+      if (!slideId || (event.target as HTMLElement).closest(".slide-row")) return;
       event.preventDefault();
-      slides.classList.remove("drop-target");
-      if (!(event.target as HTMLElement).closest(".slide-row")) {
-        actions.onMoveSlide(slideId, chapter.id);
-      }
+      clearDropIndicators(list, ".slide-row[data-drop-position], .chapter-slides[data-drop-position]");
+      actions.onMoveSlide(slideId, chapter.id);
     });
 
     section.append(slides);
@@ -293,7 +309,8 @@ function createSlideRow(
   chapters: DeckChapter[],
   presenters: Presenter[],
   presenterId: string | undefined,
-  actions: DeckExplorerActions
+  actions: DeckExplorerActions,
+  explorerList: HTMLElement
 ): HTMLElement {
   const row = document.createElement("div");
   row.className = "slide-row" + (selected ? " is-active" : "");
@@ -380,30 +397,64 @@ function createSlideRow(
     row.classList.add("dragging");
   });
 
-  row.addEventListener("dragend", () => row.classList.remove("dragging"));
+  row.addEventListener("dragend", () => {
+    row.classList.remove("dragging");
+    clearDropIndicators(explorerList, ".slide-row[data-drop-position], .chapter-slides[data-drop-position]");
+  });
 
   row.addEventListener("dragover", (event) => {
     if (!event.dataTransfer?.types.includes("application/x-pmaker-slide")) return;
     event.preventDefault();
-    row.classList.add("drop-target");
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+
+    const bounds = row.getBoundingClientRect();
+    const position = event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    setDropIndicator(
+      explorerList,
+      ".slide-row[data-drop-position], .chapter-slides[data-drop-position]",
+      row,
+      position
+    );
   });
 
-  row.addEventListener("dragleave", () => row.classList.remove("drop-target"));
+  row.addEventListener("dragleave", (event) => {
+    if (!row.contains(event.relatedTarget as Node | null)) {
+      row.removeAttribute("data-drop-position");
+    }
+  });
 
   row.addEventListener("drop", (event) => {
     const draggedId = event.dataTransfer?.getData("application/x-pmaker-slide");
-    if (!draggedId || draggedId === slide.id) return;
+    if (!draggedId) return;
     event.preventDefault();
-    row.classList.remove("drop-target");
 
     const bounds = row.getBoundingClientRect();
-    const after = event.clientY > bounds.top + bounds.height / 2;
-    actions.onMoveSlide(draggedId, chapterId, slide.id, after);
+    const after = event.clientY >= bounds.top + bounds.height / 2;
+    clearDropIndicators(explorerList, ".slide-row[data-drop-position], .chapter-slides[data-drop-position]");
+    if (draggedId !== slide.id) {
+      actions.onMoveSlide(draggedId, chapterId, slide.id, after);
+    }
   });
 
   return row;
 }
 
+
+function setDropIndicator(
+  container: HTMLElement,
+  selector: string,
+  target: HTMLElement,
+  position: "before" | "after" | "end"
+): void {
+  clearDropIndicators(container, selector);
+  target.dataset.dropPosition = position;
+}
+
+function clearDropIndicators(container: HTMLElement, selector: string): void {
+  container.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+    element.removeAttribute("data-drop-position");
+  });
+}
 
 interface ContextMenuItem {
   label: string;

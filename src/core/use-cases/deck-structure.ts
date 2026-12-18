@@ -136,16 +136,16 @@ export function reorderChapter(
   if (chapterId === targetChapterId) return;
 
   const fromIndex = manifest.chapters.findIndex((chapter) => chapter.id === chapterId);
-  if (fromIndex < 0) return;
+  const targetIndex = manifest.chapters.findIndex((chapter) => chapter.id === targetChapterId);
+  if (fromIndex < 0 || targetIndex < 0 || fromIndex === targetIndex) return;
 
+  // Compute the insertion point in the original array, then compensate for
+  // removing the dragged chapter. This keeps before/after semantics explicit
+  // in both directions (moving upward and moving downward).
+  const desiredIndex = targetIndex + (placeAfter ? 1 : 0);
   const [chapter] = manifest.chapters.splice(fromIndex, 1);
-  const targetIndex = manifest.chapters.findIndex((item) => item.id === targetChapterId);
-  if (targetIndex < 0) {
-    manifest.chapters.push(chapter);
-    return;
-  }
-
-  manifest.chapters.splice(targetIndex + (placeAfter ? 1 : 0), 0, chapter);
+  const insertionIndex = desiredIndex > fromIndex ? desiredIndex - 1 : desiredIndex;
+  manifest.chapters.splice(insertionIndex, 0, chapter);
 }
 
 export function assignSlidePresenter(

@@ -16,6 +16,7 @@
   --accent: #0f7a55;
   --accent-strong: #0b6044;
   --accent-soft: #e8f5ed;
+  --drop-indicator: #0f7a55;
   --success: #16865d;
   --danger: #bb4852;
   --editor-background: #ffffff;
@@ -388,6 +389,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   overflow: auto;
   padding: 9px 8px 13px;
 }
+.chapter-block {
+  position: relative;
+}
 .chapter-block + .chapter-block { margin-top: 12px; }
 .chapter-row {
   display: flex;
@@ -398,9 +402,27 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 5px;
   color: #4e5562;
 }
-.chapter-row.drop-target {
-  background: #e3f3e9;
-  outline: 1px dashed #31875e;
+.chapter-block::before,
+.chapter-block::after {
+  position: absolute;
+  z-index: 6;
+  right: 2px;
+  left: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--drop-indicator);
+  box-shadow: 0 0 0 2px var(--surface), 0 2px 8px rgba(15, 122, 85, .3);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+.chapter-block[data-drop-position="before"]::before {
+  top: -7px;
+  opacity: 1;
+}
+.chapter-block[data-drop-position="after"]::after {
+  bottom: -7px;
+  opacity: 1;
 }
 .chapter-row.dragging { opacity: .4; }
 .drag-handle {
@@ -456,7 +478,22 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   padding: 1px 0 1px 7px;
   border-left: 1px solid #e1e3e9;
 }
-.chapter-slides.drop-target { background: #edf7f0; }
+.chapter-slides {
+  position: relative;
+}
+.chapter-slides[data-drop-position="end"]::after {
+  position: absolute;
+  z-index: 6;
+  right: 2px;
+  bottom: -3px;
+  left: 7px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--drop-indicator);
+  box-shadow: 0 0 0 2px var(--surface), 0 2px 8px rgba(15, 122, 85, .3);
+  content: "";
+  pointer-events: none;
+}
 .slide-row {
   position: relative;
   display: flex;
@@ -477,9 +514,27 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #07583b;
 }
 .slide-row.dragging { opacity: .4; }
-.slide-row.drop-target {
-  outline: 1px dashed #31875e;
-  background: #edf7f0;
+.slide-row::before,
+.slide-row::after {
+  position: absolute;
+  z-index: 6;
+  right: 2px;
+  left: 2px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--drop-indicator);
+  box-shadow: 0 0 0 2px var(--surface), 0 2px 8px rgba(15, 122, 85, .3);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+.slide-row[data-drop-position="before"]::before {
+  top: -3px;
+  opacity: 1;
+}
+.slide-row[data-drop-position="after"]::after {
+  bottom: -3px;
+  opacity: 1;
 }
 .slide-row-main {
   display: flex;
@@ -1300,6 +1355,7 @@ body.is-resizing-sidebar * {
   --accent: #78c89b;
   --accent-strong: #9ee0b6;
   --accent-soft: #20382d;
+  --drop-indicator: #55c58a;
   --success: #64c99f;
   --danger: #f18b94;
   --editor-background: #111621;
@@ -1374,12 +1430,6 @@ body[data-pmaker-theme="dark"] {
 .app-shell[data-theme="dark"] .chapter-slides {
   border-left-color: #373e4e;
 }
-.app-shell[data-theme="dark"] .chapter-row.drop-target,
-.app-shell[data-theme="dark"] .chapter-slides.drop-target,
-.app-shell[data-theme="dark"] .slide-row.drop-target {
-  background: #20382d;
-}
-
 .app-shell[data-theme="dark"] .header-divider,
 .app-shell[data-theme="dark"] .presenter-panel,
 .app-shell[data-theme="dark"] .explorer-toolbar,
