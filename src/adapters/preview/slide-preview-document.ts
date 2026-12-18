@@ -5,6 +5,22 @@ interface ResolvedReference {
   suffix: string;
 }
 
+const EDITABLE_TEXT_TAGS = new Set([
+  "a", "address", "b", "blockquote", "button", "caption", "cite", "dd", "div",
+  "dt", "em", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6", "i", "label",
+  "li", "mark", "p", "q", "s", "small", "span", "strong", "sub", "sup", "td",
+  "th", "time", "u"
+]);
+
+const ALLOWED_EDIT_MARKUP_TAGS = new Set([
+  "a", "b", "blockquote", "br", "cite", "code", "del", "div", "em", "i", "li",
+  "mark", "ol", "p", "q", "s", "small", "span", "strong", "sub", "sup", "u", "ul"
+]);
+
+const DROPPED_EDIT_TAGS = new Set([
+  "embed", "iframe", "math", "object", "script", "style", "svg", "template"
+]);
+
 const MIME_TYPES: Record<string, string> = {
   ".avif": "image/avif", ".css": "text/css", ".gif": "image/gif",
   ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".js": "text/javascript",
@@ -23,9 +39,12 @@ const MIME_TYPES: Record<string, string> = {
 export function createSlidePreviewSrcDoc(
   document: PmakerDocument,
   slidePath: string,
-  sourceHtml: string
+  sourceHtml: string,
+  slideId: string,
+  previewRevision: number
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  markEditableTextElements(parsed);
   const files = new Map<string, Uint8Array>();
   for (const file of document.files) files.set(file.path, file.data);
 
@@ -113,7 +132,200 @@ export function createSlidePreviewSrcDoc(
     }
   }
 
+
+  injectPreviewTextEditing(parsed, slideId, previewRevision);
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}
+
+export function applyPreviewTextEdit(
+  sourceHtml: string,
+  elementIndex: number,
+  editedHtml: string
+): string | undefined {
+  if (
+    !Number.isInteger(elementIndex) ||
+    elementIndex < 0 ||
+    editedHtml.length > 100_000
+  ) {
+    return undefined;
+  }
+
+  const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  const target = Array.from(parsed.querySelectorAll("*"))[elementIndex];
+  if (!target || !isEditableTextElement(target)) return undefined;
+
+  target.innerHTML = sanitizeEditedMarkup(editedHtml);
+  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}
+
+function markEditableTextElements(parsed: Document): void {
+  const elements = Array.from(parsed.querySelectorAll("*"));
+  elements.forEach((element, index) => {
+    if (isEditableTextElement(element)) {
+      element.setAttribute("data-pmaker-text-index", String(index));
+    }
+  });
+}
+
+function isEditableTextElement(element: Element): boolean {
+  const tagName = element.tagName.toLowerCase();
+  if (!EDITABLE_TEXT_TAGS.has(tagName)) return false;
+  if (!(element.textContent ?? "").trim()) return false;
+  if (element.hasAttribute("contenteditable")) return false;
+  if (element.closest("script, style, noscript, template, svg, math, pre, code, textarea, input, select, option")) {
+    return false;
+  }
+
+  // Do not turn a whole slide/container into one editable text field.
+  if (
+    tagName === "div" &&
+    element.querySelector("div, section, article, main, header, footer, nav, ul, ol, li, p, h1, h2, h3, h4, h5, h6, blockquote")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function injectPreviewTextEditing(
+  parsed: Document,
+  slideId: string,
+  previewRevision: number
+): void {
+  const style = parsed.createElement("style");
+  style.setAttribute("data-pmaker-preview-editor", "");
+  style.textContent = [
+    "[data-pmaker-text-index] { cursor: text; }",
+    "[data-pmaker-text-index]:hover:not([data-pmaker-editing]) { outline: 1px dashed rgba(101, 91, 220, .72); outline-offset: 3px; }",
+    "[data-pmaker-editing] { cursor: text !important; outline: 2px solid rgba(101, 91, 220, .96) !important; outline-offset: 3px; }"
+  ].join("\n");
+  parsed.head.append(style);
+
+  const script = parsed.createElement("script");
+  script.setAttribute("data-pmaker-preview-editor", "");
+  script.textContent = createInlineTextEditorScript(slideId, previewRevision);
+  parsed.body.append(script);
+}
+
+function createInlineTextEditorScript(slideId: string, previewRevision: number): string {
+  return [
+    "(function () {",
+    "  var slideId = " + JSON.stringify(slideId) + ";",
+    "  var revision = " + String(previewRevision) + ";",
+    "  var activeElement = null;",
+    "  var originalHtml = '';",
+    "  function finishEditing(commit) {",
+    "    var target = activeElement;",
+    "    if (!target) return;",
+    "    var editedHtml = target.innerHTML;",
+    "    target.removeAttribute('contenteditable');",
+    "    target.removeAttribute('data-pmaker-editing');",
+    "    activeElement = null;",
+    "    if (!commit) {",
+    "      target.innerHTML = originalHtml;",
+    "    } else if (editedHtml !== originalHtml) {",
+    "      window.parent.postMessage({",
+    "        type: 'pmaker:inline-text-edit',",
+    "        slideId: slideId,",
+    "        revision: revision,",
+    "        elementIndex: Number(target.getAttribute('data-pmaker-text-index')),",
+    "        html: editedHtml",
+    "      }, '*');",
+    "    }",
+    "    originalHtml = '';",
+    "  }",
+    "  document.addEventListener('dblclick', function (event) {",
+    "    var target = event.target instanceof Element",
+    "      ? event.target.closest('[data-pmaker-text-index]')",
+    "      : null;",
+    "    if (!target) return;",
+    "    event.preventDefault();",
+    "    event.stopPropagation();",
+    "    if (activeElement === target) return;",
+    "    if (activeElement) finishEditing(true);",
+    "    activeElement = target;",
+    "    originalHtml = target.innerHTML;",
+    "    target.setAttribute('data-pmaker-editing', 'true');",
+    "    target.setAttribute('contenteditable', 'true');",
+    "    target.focus();",
+    "  }, true);",
+    "  document.addEventListener('focusout', function (event) {",
+    "    if (event.target === activeElement) finishEditing(true);",
+    "  }, true);",
+    "  document.addEventListener('keydown', function (event) {",
+    "    if (!activeElement) return;",
+    "    if (event.key === 'Escape') {",
+    "      event.preventDefault();",
+    "      event.stopPropagation();",
+    "      var target = activeElement;",
+    "      finishEditing(false);",
+    "      target.blur();",
+    "    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {",
+    "      event.preventDefault();",
+    "      event.stopPropagation();",
+    "      var target = activeElement;",
+    "      finishEditing(true);",
+    "      target.blur();",
+    "    }",
+    "  }, true);",
+    "  window.addEventListener('blur', function () {",
+    "    if (activeElement) finishEditing(true);",
+    "  });",
+    "})();"
+  ].join("\n");
+}
+
+function sanitizeEditedMarkup(source: string): string {
+  const parsed = new DOMParser().parseFromString(source, "text/html");
+  const container = parsed.createElement("div");
+  for (const child of Array.from(parsed.body.childNodes)) {
+    appendSanitizedNode(child, container, parsed);
+  }
+  return container.innerHTML;
+}
+
+function appendSanitizedNode(node: Node, parent: Node, document: Document): void {
+  if (node.nodeType === Node.TEXT_NODE) {
+    parent.appendChild(document.createTextNode(node.textContent ?? ""));
+    return;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+  const sourceElement = node as Element;
+  const tagName = sourceElement.tagName.toLowerCase();
+  if (DROPPED_EDIT_TAGS.has(tagName)) return;
+
+  if (!ALLOWED_EDIT_MARKUP_TAGS.has(tagName)) {
+    for (const child of Array.from(sourceElement.childNodes)) {
+      appendSanitizedNode(child, parent, document);
+    }
+    return;
+  }
+
+  const safeElement = document.createElement(tagName);
+  const className = sourceElement.getAttribute("class");
+  if (className && /^[a-zA-Z0-9 _-]{1,256}$/.test(className)) {
+    safeElement.setAttribute("class", className);
+  }
+  const title = sourceElement.getAttribute("title");
+  if (title) safeElement.setAttribute("title", title.slice(0, 256));
+
+  if (tagName === "a") {
+    const href = sourceElement.getAttribute("href");
+    if (href && isSafeEditedHref(href)) safeElement.setAttribute("href", href);
+  }
+
+  for (const child of Array.from(sourceElement.childNodes)) {
+    appendSanitizedNode(child, safeElement, document);
+  }
+  parent.appendChild(safeElement);
+}
+
+function isSafeEditedHref(href: string): boolean {
+  const value = href.trim();
+  if (!value || value.startsWith("//")) return false;
+  const scheme = value.match(/^([a-z][a-z0-9+.-]*):/i)?.[1]?.toLowerCase();
+  return !scheme || ["http", "https", "mailto", "tel"].includes(scheme);
 }
 
 function rewriteCssUrls(

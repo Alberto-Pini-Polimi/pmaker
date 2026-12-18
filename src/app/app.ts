@@ -1,6 +1,6 @@
 import { FflateArchiveCodec } from "../adapters/archive/fflate-archive-codec";
 import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-access/browser-pmaker-file-access";
-import { createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
+import { applyPreviewTextEdit, createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   type DeckManifest,
@@ -185,6 +185,7 @@ export function mountApp(root: HTMLElement): void {
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
+  let previewRevision = 0;
 
   type ThemePreference = "system" | "light" | "dark";
   const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -732,6 +733,7 @@ export function mountApp(root: HTMLElement): void {
     editor.disabled = true;
     editorGutter.textContent = "";
     cursorPosition.textContent = "Ln 1, Col 1";
+    previewRevision += 1;
     previewFrame.srcdoc = "";
     updatePreviewScale();
   }
@@ -763,7 +765,7 @@ export function mountApp(root: HTMLElement): void {
     documentStatus.classList.toggle("is-dirty", session.dirty);
   }
 
-  function updateSource(): void {
+  function updateSource(refreshPreview = true): void {
     if (!session?.selectedSlideId) return;
 
     const slide = findSlide(session.document.manifest, session.selectedSlideId);
@@ -775,7 +777,7 @@ export function mountApp(root: HTMLElement): void {
     file.data = new TextEncoder().encode(editor.value);
     markDirty();
     updateEditorMetadata();
-    schedulePreview();
+    if (refreshPreview) schedulePreview();
   }
 
   function updateEditorMetadata(): void {
@@ -799,19 +801,57 @@ export function mountApp(root: HTMLElement): void {
 
   function renderPreview(): void {
     if (!session?.selectedSlideId) {
+      previewRevision += 1;
       previewFrame.srcdoc = "";
-        return;
+      return;
     }
 
     const slide = findSlide(session.document.manifest, session.selectedSlideId);
     if (!slide) return;
 
+    previewRevision += 1;
     previewFrame.srcdoc = createSlidePreviewSrcDoc(
       session.document,
       slide.file,
-      editor.value
+      editor.value,
+      slide.id,
+      previewRevision
     );
     updatePreviewScale();
+  }
+
+  function handlePreviewMessage(event: MessageEvent<unknown>): void {
+    if (
+      !session ||
+      event.source !== previewFrame.contentWindow ||
+      event.origin !== "null"
+    ) {
+      return;
+    }
+
+    if (typeof event.data !== "object" || event.data === null) return;
+    const request = event.data as Record<string, unknown>;
+    const elementIndex = request["elementIndex"];
+    const editedHtml = request["html"];
+
+    if (
+      request["type"] !== "pmaker:inline-text-edit" ||
+      request["slideId"] !== session.selectedSlideId ||
+      request["revision"] !== previewRevision ||
+      typeof elementIndex !== "number" ||
+      !Number.isInteger(elementIndex) ||
+      typeof editedHtml !== "string"
+    ) {
+      return;
+    }
+
+    const updatedSource = applyPreviewTextEdit(editor.value, elementIndex, editedHtml);
+    if (updatedSource === undefined || updatedSource === editor.value) return;
+
+    editor.value = updatedSource;
+    // The iframe already contains the committed text. Avoid reloading it so
+    // the user can continue editing other text elements in the same preview.
+    updateSource(false);
   }
 
   function updatePreviewScale(): void {
@@ -883,7 +923,8 @@ export function mountApp(root: HTMLElement): void {
   exportButton.addEventListener("click", () => void exportCopy());
 
 
-  editor.addEventListener("input", updateSource);
+  editor.addEventListener("input", () => updateSource());
+  window.addEventListener("message", handlePreviewMessage);
   editor.addEventListener("click", updateCursorPosition);
   editor.addEventListener("keyup", updateCursorPosition);
   editor.addEventListener("scroll", () => {
