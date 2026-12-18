@@ -1,7 +1,15 @@
+export interface PmakerFileWriteDiagnostics {
+  permissionDurationMs: number;
+  openStreamDurationMs: number;
+  writeDataDurationMs: number;
+  commitDurationMs: number;
+  totalDurationMs: number;
+}
+
 export interface PmakerFileHandle {
   readonly name: string;
   read(): Promise<Uint8Array>;
-  write(data: Uint8Array): Promise<void>;
+  write(data: Uint8Array): Promise<PmakerFileWriteDiagnostics>;
 }
 
 export interface PmakerFileAccess {

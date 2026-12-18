@@ -464,7 +464,7 @@ export function mountApp(root: HTMLElement): void {
       session.dirty = false;
       refreshDocumentStatus();
       showMessage(
-        `Saved ${session.fileName} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · file write ${formatDuration(diagnostics.writeDurationMs)}`,
+        `Saved ${session.fileName} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
         "success"
       );
     } catch (error) {
@@ -489,7 +489,7 @@ export function mountApp(root: HTMLElement): void {
       );
       const { diagnostics } = exported;
       showMessage(
-        `Exported copy: ${exported.fileHandle.name} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · file write ${formatDuration(diagnostics.writeDurationMs)}`,
+        `Exported copy: ${exported.fileHandle.name} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
         "success"
       );
     } catch (error) {

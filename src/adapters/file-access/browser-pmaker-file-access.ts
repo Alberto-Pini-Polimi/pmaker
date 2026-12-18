@@ -1,7 +1,8 @@
 import type {
   FileAccessSupport,
   PmakerFileAccess,
-  PmakerFileHandle
+  PmakerFileHandle,
+  PmakerFileWriteDiagnostics
 } from "../../core/ports/pmaker-file-access";
 
 interface WritableFile {
@@ -128,17 +129,42 @@ function wrapHandle(nativeHandle: NativeFileHandle): PmakerFileHandle {
       return new Uint8Array(await file.arrayBuffer());
     },
 
-    async write(data: Uint8Array): Promise<void> {
+    async write(data: Uint8Array): Promise<PmakerFileWriteDiagnostics> {
+      const totalStarted = performance.now();
+
+      const permissionStarted = performance.now();
       await ensureWritePermission();
+      const permissionDurationMs = performance.now() - permissionStarted;
+
+      const openStarted = performance.now();
       const writable = await nativeHandle.createWritable();
+      const openStreamDurationMs = performance.now() - openStarted;
+
+      let writeDataDurationMs = 0;
+      let commitDurationMs = 0;
 
       try {
+        const writeStarted = performance.now();
         await writable.write(data);
+        writeDataDurationMs = performance.now() - writeStarted;
+
+        // File System Access typically commits the temporary file atomically
+        // during close(). Measure this separately from writing the byte buffer.
+        const commitStarted = performance.now();
         await writable.close();
+        commitDurationMs = performance.now() - commitStarted;
       } catch (error) {
         await writable.abort?.();
         throw error;
       }
+
+      return {
+        permissionDurationMs,
+        openStreamDurationMs,
+        writeDataDurationMs,
+        commitDurationMs,
+        totalDurationMs: performance.now() - totalStarted
+      };
     }
   };
 }

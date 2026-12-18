@@ -2,14 +2,15 @@ import type { PmakerDocument } from "../model/pmaker-document";
 import type { PmakerCodec } from "../ports/pmaker-codec";
 import type {
   PmakerFileAccess,
-  PmakerFileHandle
+  PmakerFileHandle,
+  PmakerFileWriteDiagnostics
 } from "../ports/pmaker-file-access";
 
 export interface PmakerSaveDiagnostics {
   archiveSizeBytes: number;
   fileCount: number;
   encodeDurationMs: number;
-  writeDurationMs: number;
+  write: PmakerFileWriteDiagnostics;
 }
 
 export interface ExportedPmakerCopy {
@@ -53,14 +54,12 @@ async function encodeAndWrite(
   const bytes = codec.encode(document);
   const encodeDurationMs = performance.now() - encodeStarted;
 
-  const writeStarted = performance.now();
-  await fileHandle.write(bytes);
-  const writeDurationMs = performance.now() - writeStarted;
+  const write = await fileHandle.write(bytes);
 
   return {
     archiveSizeBytes: bytes.byteLength,
     fileCount: document.files.length,
     encodeDurationMs,
-    writeDurationMs
+    write
   };
 }
