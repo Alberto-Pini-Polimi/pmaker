@@ -347,6 +347,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: #f8f9fb;
 }
 .deck-explorer {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -1237,26 +1238,17 @@ body.is-resizing-sidebar * {
   max-height: 100%;
 }
 
-/* Editor scrollbars follow the active theme. */
+/* Native scrollbars are replaced by the compact overlay pills below. */
+.explorer-list,
 .html-editor {
-  scrollbar-color: var(--editor-scrollbar-thumb) var(--editor-scrollbar-track);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.explorer-list::-webkit-scrollbar,
 .html-editor::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-  background: var(--editor-scrollbar-track);
-}
-.html-editor::-webkit-scrollbar-track {
-  background: var(--editor-scrollbar-track);
-}
-.html-editor::-webkit-scrollbar-thumb {
-  border: 3px solid var(--editor-scrollbar-thumb-border);
-  border-radius: 8px;
-  background: var(--editor-scrollbar-thumb);
-}
-.html-editor::-webkit-scrollbar-corner {
-  background: var(--editor-scrollbar-track);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .header-icon-button {
@@ -1645,4 +1637,59 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
 .app-shell[data-theme="dark"] .button-primary:hover:not(:disabled) {
   border-color: #7b70f1;
   background: #6558e9;
+}
+
+/* Minimal overlay scroll indicators: compact, draggable and hidden while idle. */
+.pill-scrollbar {
+  position: absolute;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  touch-action: none;
+  user-select: none;
+}
+.pill-scrollbar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pill-scrollbar[hidden] { display: none !important; }
+.pill-scrollbar--vertical { width: 8px; cursor: ns-resize; }
+.pill-scrollbar--horizontal { height: 8px; cursor: ew-resize; }
+.pill-scrollbar-thumb {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(91, 99, 116, .48);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
+  transition: background-color 140ms ease, width 140ms ease, height 140ms ease, left 140ms ease, top 140ms ease;
+}
+.pill-scrollbar--vertical .pill-scrollbar-thumb {
+  top: 0;
+  left: 2px;
+  width: 4px;
+  min-height: 20px;
+}
+.pill-scrollbar--horizontal .pill-scrollbar-thumb {
+  top: 2px;
+  left: 0;
+  height: 4px;
+  min-width: 20px;
+}
+.pill-scrollbar--vertical:hover .pill-scrollbar-thumb {
+  left: 1px;
+  width: 6px;
+  background: rgba(75, 82, 100, .72);
+}
+.pill-scrollbar--horizontal:hover .pill-scrollbar-thumb {
+  top: 1px;
+  height: 6px;
+  background: rgba(75, 82, 100, .72);
+}
+.app-shell[data-theme="dark"] .pill-scrollbar-thumb {
+  background: rgba(195, 203, 222, .42);
+  box-shadow: 0 0 0 1px rgba(15, 20, 31, .3);
+}
+.app-shell[data-theme="dark"] .pill-scrollbar--vertical:hover .pill-scrollbar-thumb,
+.app-shell[data-theme="dark"] .pill-scrollbar--horizontal:hover .pill-scrollbar-thumb {
+  background: rgba(218, 224, 238, .72);
 }

@@ -29,6 +29,7 @@ import {
 } from "../core/use-cases/save-pmaker-document";
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
+import { PillScrollbar } from "../ui/pill-scrollbar";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -192,11 +193,19 @@ export function mountApp(root: HTMLElement): void {
   const explorer = requireElement<HTMLElement>(root, "#deck-explorer");
   const sidebarResizer = requireElement<HTMLElement>(root, "#sidebar-resizer");
   const editor = requireElement<HTMLTextAreaElement>(root, "#html-editor");
+  const editorWrap = requireElement<HTMLElement>(root, ".editor-wrap");
   const editorGutter = requireElement<HTMLElement>(root, "#editor-gutter");
   const cursorPosition = requireElement<HTMLElement>(root, "#cursor-position");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
+  const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
+  const editorHorizontalScrollbar = new PillScrollbar(editor, editorWrap, {
+    axis: "horizontal",
+    insetStart: 54,
+    insetEnd: 8
+  });
 
+  let explorerScrollbar: PillScrollbar | undefined;
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
@@ -582,6 +591,12 @@ export function mountApp(root: HTMLElement): void {
   function renderExplorer(): void {
     if (!session) return;
 
+    const previousList = explorer.querySelector<HTMLElement>(".explorer-list");
+    const previousScrollTop = previousList?.scrollTop ?? 0;
+    const previousScrollLeft = previousList?.scrollLeft ?? 0;
+    explorerScrollbar?.destroy();
+    explorerScrollbar = undefined;
+
     renderDeckExplorer(
       explorer,
       session.document.manifest,
@@ -713,6 +728,13 @@ export function mountApp(root: HTMLElement): void {
         }
       }
     );
+
+    const updatedList = explorer.querySelector<HTMLElement>(".explorer-list");
+    if (updatedList) {
+      updatedList.scrollTop = previousScrollTop;
+      updatedList.scrollLeft = previousScrollLeft;
+      explorerScrollbar = new PillScrollbar(updatedList, explorer, { axis: "vertical" });
+    }
   }
 
   function selectSlide(slideId: string): void {
@@ -938,7 +960,11 @@ export function mountApp(root: HTMLElement): void {
   exportButton.addEventListener("click", () => void exportCopy());
 
 
-  editor.addEventListener("input", () => updateSource());
+  editor.addEventListener("input", () => {
+    updateSource();
+    editorVerticalScrollbar.refresh();
+    editorHorizontalScrollbar.refresh();
+  });
   window.addEventListener("message", handlePreviewMessage);
   editor.addEventListener("click", updateCursorPosition);
   editor.addEventListener("keyup", updateCursorPosition);
