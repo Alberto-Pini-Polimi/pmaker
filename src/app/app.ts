@@ -1160,6 +1160,7 @@ export function mountApp(root: HTMLElement): void {
     saveButton.disabled = busy || !session || !support.supported;
     exportButton.disabled = busy || !session || !support.supported;
     toggleCodeViewButton.disabled = busy || !session;
+    presentButton.disabled = busy || !session?.selectedSlideId;
     if (busy) documentStatus.textContent = "Working…";
     else refreshDocumentStatus();
   }
