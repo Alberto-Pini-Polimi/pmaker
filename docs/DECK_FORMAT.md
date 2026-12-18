@@ -1,24 +1,36 @@
-# Deck and .pmaker format
+# The .pmaker document format
 
-## Working directory
+## File extension and container
 
-A version-1 deck has this shape:
+The only native PMaker project format is `.pmaker`. It is a ZIP archive with
+`deck.json` at its root. The archive is not wrapped in an extra top-level
+folder.
+
+The extension is intentionally descriptive and tied to the application name.
+The MIME type used in browser file-picker filters is `application/zip`.
+
+## Internal structure
 
 ```text
-my-deck/
-├── deck.json
-├── slides/
-│   ├── introduction.html
-│   └── conclusion.html
-├── assets/
-│   └── diagram.svg
-└── theme.json
+MyPresentation.pmaker
+└── ZIP contents
+    ├── deck.json
+    ├── slides/
+    │   ├── introduction.html
+    │   └── conclusion.html
+    ├── assets/
+    │   ├── diagram.svg
+    │   └── logo.png
+    ├── shared/
+    │   ├── styles.css
+    │   └── scripts.js
+    └── theme.json
 ```
 
-The manifest is the index of the deck. Slide IDs are stable identities; file
-paths are locations and can change without changing those IDs.
+The manifest is the index of the document. Slide IDs are stable identities;
+file paths are locations and can change without changing those IDs.
 
-Example:
+## Manifest example
 
 ```json
 {
@@ -43,33 +55,9 @@ Example:
 }
 ```
 
-The `theme` property is optional. Asset paths inside slide HTML remain relative
-to the slide file, just as they are in a normal HTML project.
-
-## Portable archive
-
-A `.pmaker` file is a ZIP archive with the same directory structure. It must
-contain `deck.json` at the archive root; it must not wrap the deck in an extra
-top-level directory.
-
-For example:
-
-```text
-my-deck.pmaker
-└── ZIP contents
-    ├── deck.json
-    ├── slides/
-    │   ├── introduction.html
-    │   └── conclusion.html
-    ├── assets/
-    │   └── diagram.svg
-    └── theme.json
-```
-
-The archive is a container, not a second slide language. HTML, CSS, JS, images,
-fonts, and other assets are kept as files. The archive codec currently validates
-that the manifest and referenced slide/theme files exist. The full import/export
-workflow and migration tooling will be added in later steps.
+The `theme` property is optional. Asset paths inside slide HTML remain
+relative to the slide file. CSS, JavaScript, images, fonts, video, audio, and
+other resources are ordinary archive entries.
 
 ## Versioning and validation
 
@@ -79,6 +67,14 @@ workflow and migration tooling will be added in later steps.
 - Slide file paths must be relative and cannot contain parent-directory segments.
 - A slide file cannot be referenced by multiple slides.
 - Slide dimensions must be positive finite numbers.
+- The archive must contain every slide file and the optional theme file.
 
 Future incompatible format changes must introduce a new version and an explicit
 migration path. The file extension alone does not determine compatibility.
+
+## Saving
+
+The complete archive is decoded into memory while the document is being edited.
+Save overwrites the currently opened `.pmaker` file. Export copy writes the
+current document to another `.pmaker` file without changing the open document.
+There is no folder-based project mode.

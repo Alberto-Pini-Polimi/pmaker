@@ -1,22 +1,29 @@
 import { FflateArchiveCodec } from "../adapters/archive/fflate-archive-codec";
-import { BrowserDeckRepository } from "../adapters/filesystem/browser-deck-repository";
+import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-access/browser-pmaker-file-access";
+import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   countSlides,
-  type DeckManifest,
   type SlideReference
 } from "../core/model/deck-manifest";
-import { importPmakerArchive } from "../core/use-cases/import-pmaker-archive";
-import { openDeckDirectory } from "../core/use-cases/open-deck-directory";
+import type { PmakerFileHandle } from "../core/ports/pmaker-file-access";
+import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
+import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
+import {
+  exportPmakerCopy,
+  savePmakerDocument
+} from "../core/use-cases/save-pmaker-document";
 
-interface LoadedDeck {
-  manifest: DeckManifest;
-  description: string;
-  readSlide(slideId: string): Promise<string>;
+interface DocumentSession {
+  document: PmakerDocument;
+  fileHandle?: PmakerFileHandle;
+  fileName: string;
+  dirty: boolean;
 }
 
 export function mountApp(root: HTMLElement): void {
-  const repository = new BrowserDeckRepository();
-  const archiveCodec = new FflateArchiveCodec();
+  const fileAccess = new BrowserPmakerFileAccess();
+  const codec = new FflateArchiveCodec();
+  const support = getFileAccessSupport();
 
   root.innerHTML = `
     <div class="app-shell">
@@ -28,18 +35,17 @@ export function mountApp(root: HTMLElement): void {
         </a>
 
         <div class="sidebar-actions">
-          <button class="button button-primary" id="open-folder" type="button">
-            <span aria-hidden="true">＋</span> Open deck folder
+          <button class="button button-primary" id="new-presentation" type="button">
+            <span aria-hidden="true">＋</span> New presentation
           </button>
-          <button class="button button-secondary" id="import-archive" type="button">
-            Import .pmaker
+          <button class="button button-secondary" id="open-presentation" type="button">
+            <span aria-hidden="true">↗</span> Open .pmaker
           </button>
-          <input id="archive-input" type="file" accept=".pmaker,.zip,application/zip" hidden />
         </div>
 
         <div class="sidebar-label">PRESENTATION</div>
         <nav id="deck-navigation" class="deck-navigation" aria-label="Deck structure">
-          <p class="muted small">No deck opened</p>
+          <p class="muted small">No presentation opened</p>
         </nav>
 
         <div class="sidebar-footer">
@@ -52,10 +58,23 @@ export function mountApp(root: HTMLElement): void {
         <header class="topbar">
           <div>
             <div class="eyebrow">PRESENTATION WORKSPACE</div>
-            <h1 id="page-title">Start with a deck</h1>
+            <h1 id="page-title">Start with a presentation</h1>
           </div>
-          <div class="topbar-status" id="connection-status">Not connected</div>
+          <div class="workspace-actions">
+            <span class="topbar-status" id="document-status">No document</span>
+            <button class="button button-secondary" id="export-copy" type="button" disabled>
+              Export copy
+            </button>
+            <button class="button button-primary" id="save-document" type="button" disabled>
+              Save <kbd>Ctrl S</kbd>
+            </button>
+          </div>
         </header>
+
+        <div id="browser-warning" class="browser-warning" role="alert" hidden>
+          <strong>Unsupported browser environment</strong>
+          <span id="browser-warning-text"></span>
+        </div>
 
         <div id="message" class="message" role="status" aria-live="polite" hidden></div>
 
@@ -64,15 +83,15 @@ export function mountApp(root: HTMLElement): void {
             <div class="eyebrow">THE NEW PMAKER</div>
             <h2>Presentations that stay editable.</h2>
             <p>
-              A local-first slide editor built around ordinary HTML files.
-              Open a working directory or inspect a portable .pmaker archive.
+              A local-first slide editor built around portable .pmaker documents.
+              Create a presentation or open an existing file.
             </p>
             <div class="welcome-actions">
-              <button class="button button-primary button-large" id="welcome-open-folder" type="button">
-                Open a folder
+              <button class="button button-primary button-large" id="welcome-new" type="button">
+                New presentation
               </button>
-              <button class="button button-secondary button-large" id="welcome-import" type="button">
-                Import an archive
+              <button class="button button-secondary button-large" id="welcome-open" type="button">
+                Open .pmaker
               </button>
             </div>
           </div>
@@ -89,7 +108,7 @@ export function mountApp(root: HTMLElement): void {
             </div>
           </div>
           <div class="welcome-footnote">
-            <span>HTML-native</span><span>·</span><span>Browser-based</span><span>·</span><span>Static hosting ready</span>
+            <span>Single-file project</span><span>·</span><span>HTML-native</span><span>·</span><span>Static hosting ready</span>
           </div>
         </section>
 
@@ -121,35 +140,38 @@ export function mountApp(root: HTMLElement): void {
             <section class="content-card selected-slide-card">
               <div class="eyebrow">SLIDE SOURCE</div>
               <h3 id="selected-slide-title">Select a slide</h3>
-              <p id="selected-slide-path" class="file-path">The source file will appear here.</p>
+              <p id="selected-slide-path" class="file-path">The source path will appear here.</p>
               <div id="selected-slide-state" class="source-state">
                 <span class="source-state-icon">HTML</span>
-                <p>Choose a slide to verify that its source can be read.</p>
+                <p>Choose a slide to inspect its embedded HTML source.</p>
               </div>
               <p class="muted small">
-                The editor and live preview are the next implementation step.
+                The HTML editor and live preview are the next implementation step.
               </p>
             </section>
           </div>
         </section>
 
         <footer class="main-footer">
-          <span>PMaker rebuild · Architecture foundation</span>
+          <span>PMaker rebuild · Single-file document workflow</span>
           <span>HTML is the source of truth</span>
         </footer>
       </main>
     </div>
   `;
 
-  const openFolderButton = requireElement<HTMLButtonElement>(root, "#open-folder");
-  const welcomeOpenFolderButton = requireElement<HTMLButtonElement>(root, "#welcome-open-folder");
-  const importButton = requireElement<HTMLButtonElement>(root, "#import-archive");
-  const welcomeImportButton = requireElement<HTMLButtonElement>(root, "#welcome-import");
-  const archiveInput = requireElement<HTMLInputElement>(root, "#archive-input");
+  const newButton = requireElement<HTMLButtonElement>(root, "#new-presentation");
+  const welcomeNewButton = requireElement<HTMLButtonElement>(root, "#welcome-new");
+  const openButton = requireElement<HTMLButtonElement>(root, "#open-presentation");
+  const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
+  const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
+  const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
   const deckPanel = requireElement<HTMLElement>(root, "#deck-panel");
   const pageTitle = requireElement<HTMLElement>(root, "#page-title");
-  const connectionStatus = requireElement<HTMLElement>(root, "#connection-status");
+  const documentStatus = requireElement<HTMLElement>(root, "#document-status");
+  const browserWarning = requireElement<HTMLElement>(root, "#browser-warning");
+  const browserWarningText = requireElement<HTMLElement>(root, "#browser-warning-text");
   const message = requireElement<HTMLElement>(root, "#message");
   const navigation = requireElement<HTMLElement>(root, "#deck-navigation");
   const deckTitle = requireElement<HTMLElement>(root, "#deck-title");
@@ -161,20 +183,50 @@ export function mountApp(root: HTMLElement): void {
   const selectedSlidePath = requireElement<HTMLElement>(root, "#selected-slide-path");
   const selectedSlideState = requireElement<HTMLElement>(root, "#selected-slide-state");
 
-  let statusLabel = "Not connected";
+  let session: DocumentSession | undefined;
 
-  const openFolder = async (): Promise<void> => {
+  if (!support.supported) {
+    browserWarning.hidden = false;
+    newButton.disabled = true;
+    welcomeNewButton.disabled = true;
+    openButton.disabled = true;
+    welcomeOpenButton.disabled = true;
+    browserWarningText.textContent = support.secureContext
+      ? "This browser does not provide both required file picker APIs. Use a recent Chromium-based browser such as Chrome or Edge."
+      : "PMaker is not running in a secure context. Open it through HTTPS or localhost.";
+  }
+
+  const createNew = (): void => {
+    if (!support.supported || !confirmDiscard()) return;
+
+    const document = createEmptyPmakerDocument();
+    session = {
+      document,
+      fileName: "Untitled presentation.pmaker",
+      dirty: true
+    };
+    displayDocument();
+    setMessage("New presentation created. Save it to a .pmaker file when ready.", "success");
+  };
+
+  const openDocument = async (): Promise<void> => {
+    if (!support.supported) return;
+
     setBusy(true);
     clearMessage();
 
     try {
-      const workspace = await openDeckDirectory(repository);
-      displayDeck({
-        manifest: workspace.manifest,
-        description: "Working directory · changes can be saved directly to disk",
-        readSlide: (slideId) => workspace.readSlide(slideId)
-      });
-      setMessage("Deck manifest loaded successfully.", "success");
+      const opened = await openPmakerDocument(fileAccess, codec);
+      if (!confirmDiscard()) return;
+
+      session = {
+        document: opened.document,
+        fileHandle: opened.fileHandle,
+        fileName: opened.fileHandle.name,
+        dirty: false
+      };
+      displayDocument();
+      setMessage(`Opened ${opened.fileHandle.name}.`, "success");
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -182,60 +234,85 @@ export function mountApp(root: HTMLElement): void {
     }
   };
 
-  const importArchive = async (file: File): Promise<void> => {
+  const saveDocument = async (): Promise<void> => {
+    if (!session || !support.supported) return;
+
     setBusy(true);
     clearMessage();
 
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const archive = await importPmakerArchive(archiveCodec, bytes);
-      const files = new Map(archive.files.map((entry) => [entry.path, entry.data]));
+      if (!session.fileHandle) {
+        const handle = await exportPmakerCopy(
+          fileAccess,
+          codec,
+          session.document,
+          session.fileName
+        );
+        session.fileHandle = handle;
+        session.fileName = handle.name;
+      } else {
+        await savePmakerDocument(codec, session.fileHandle, session.document);
+      }
 
-      displayDeck({
-        manifest: archive.manifest,
-        description: `Archive · ${file.name} · imported in read-only mode`,
-        readSlide: async (slideId) => {
-          const slide = archive.manifest.chapters
-            .flatMap((chapter) => chapter.slides)
-            .find((candidate) => candidate.id === slideId);
-
-          if (!slide) throw new Error(`Slide not found: ${slideId}.`);
-
-          const content = files.get(slide.file);
-          if (!content) throw new Error(`Slide file missing from archive: ${slide.file}.`);
-
-          return new TextDecoder().decode(content);
-        }
-      });
-
-      setMessage("Archive opened and its slide sources are available.", "success");
+      session.dirty = false;
+      documentStatus.textContent = "Saved";
+      setMessage(`Saved ${session.fileName}.`, "success");
     } catch (error) {
-      showError(error);
+      if (!isAbortError(error)) showError(error);
     } finally {
       setBusy(false);
-      archiveInput.value = "";
     }
   };
 
-  function displayDeck(deck: LoadedDeck): void {
+  const exportCopy = async (): Promise<void> => {
+    if (!session || !support.supported) return;
+
+    setBusy(true);
+    clearMessage();
+
+    try {
+      const handle = await exportPmakerCopy(
+        fileAccess,
+        codec,
+        session.document,
+        session.fileName.replace(/\.pmaker$/i, " copy.pmaker")
+      );
+      setMessage(`Exported a copy to ${handle.name}. The current document remains ${session.fileName}.`, "success");
+    } catch (error) {
+      if (!isAbortError(error)) showError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  function confirmDiscard(): boolean {
+    if (!session?.dirty) return true;
+    return window.confirm("This presentation has unsaved changes. Discard them?");
+  }
+
+  function displayDocument(): void {
+    if (!session) return;
+
+    const manifest = session.document.manifest;
     welcomePanel.hidden = true;
     deckPanel.hidden = false;
 
-    const totalSlides = countSlides(deck.manifest);
-    pageTitle.textContent = deck.manifest.title;
-    statusLabel = deck.description.startsWith("Working directory")
-      ? "Directory mode"
-      : "Archive mode";
-    connectionStatus.textContent = statusLabel;
-    deckTitle.textContent = deck.manifest.title;
-    deckDescription.textContent = deck.description;
+    const totalSlides = countSlides(manifest);
+    pageTitle.textContent = manifest.title;
+    documentStatus.textContent = session.dirty ? "Not saved" : "Saved";
+    deckTitle.textContent = manifest.title;
+    deckDescription.textContent = session.fileHandle
+      ? session.fileName
+      : "New presentation · not saved yet";
     slideCount.textContent = String(totalSlides);
-    chapterCount.textContent = `${deck.manifest.chapters.length} chapters`;
+    chapterCount.textContent = `${manifest.chapters.length} chapters`;
 
+    saveButton.disabled = false;
+    exportButton.disabled = false;
     navigation.replaceChildren();
     chapterList.replaceChildren();
 
-    for (const chapter of deck.manifest.chapters) {
+    for (const chapter of manifest.chapters) {
       const navGroup = document.createElement("div");
       navGroup.className = "nav-group";
 
@@ -243,6 +320,7 @@ export function mountApp(root: HTMLElement): void {
       navHeading.className = "nav-group-title";
       navHeading.textContent = chapter.title;
       navGroup.append(navHeading);
+      navigation.append(navGroup);
 
       const chapterSection = document.createElement("section");
       chapterSection.className = "chapter-section";
@@ -260,60 +338,71 @@ export function mountApp(root: HTMLElement): void {
       slideList.className = "slide-list";
 
       for (const slide of chapter.slides) {
-        const slideButton = createSlideButton(slide, async () => {
-          try {
-            const html = await deck.readSlide(slide.id);
-            selectedSlideTitle.textContent = slide.title ?? fileName(slide.file);
-            selectedSlidePath.textContent = slide.file;
-            selectedSlideState.replaceChildren();
-
-            const badge = document.createElement("span");
-            badge.className = "source-state-icon";
-            badge.textContent = "HTML";
-
-            const description = document.createElement("p");
-            description.textContent = `Source loaded · ${html.length.toLocaleString()} characters`;
-
-            selectedSlideState.append(badge, description);
-            setMessage(`Loaded source for ${slide.title ?? slide.file}.`, "success");
-          } catch (error) {
-            showError(error);
-          }
-        });
-
+        const slideButton = createSlideButton(slide, () => inspectSlide(slide));
         slideList.append(slideButton);
       }
 
       chapterSection.append(chapterHeading, slideList);
       chapterList.append(chapterSection);
-      navigation.append(navGroup);
     }
 
     if (totalSlides === 0) {
       const empty = document.createElement("p");
       empty.className = "muted small";
-      empty.textContent = "This deck does not contain any slides yet.";
+      empty.textContent = "This presentation does not contain any slides yet.";
       chapterList.append(empty);
     }
 
     selectedSlideTitle.textContent = "Select a slide";
-    selectedSlidePath.textContent = "The source file will appear here.";
+    selectedSlidePath.textContent = "The source path will appear here.";
     selectedSlideState.replaceChildren();
     const badge = document.createElement("span");
     badge.className = "source-state-icon";
     badge.textContent = "HTML";
     const hint = document.createElement("p");
-    hint.textContent = "Choose a slide to verify that its source can be read.";
+    hint.textContent = "Choose a slide to inspect its embedded HTML source.";
     selectedSlideState.append(badge, hint);
+  }
+
+  function inspectSlide(slide: SlideReference): void {
+    if (!session) return;
+
+    const file = session.document.files.find((entry) => entry.path === slide.file);
+    if (!file) {
+      showError(new Error(`The document is missing slide source: ${slide.file}.`));
+      return;
+    }
+
+    const html = new TextDecoder().decode(file.data);
+    selectedSlideTitle.textContent = slide.title ?? fileName(slide.file);
+    selectedSlidePath.textContent = slide.file;
+    selectedSlideState.replaceChildren();
+
+    const badge = document.createElement("span");
+    badge.className = "source-state-icon";
+    badge.textContent = "HTML";
+
+    const description = document.createElement("p");
+    description.textContent = `Source loaded · ${html.length.toLocaleString()} characters`;
+
+    selectedSlideState.append(badge, description);
+
+    for (const active of root.querySelectorAll(".slide-nav-item.is-active")) {
+      active.classList.remove("is-active");
+    }
+    const selected = Array.from(root.querySelectorAll<HTMLButtonElement>(".slide-nav-item"))
+      .find((button) => button.dataset.slideId === slide.id);
+    selected?.classList.add("is-active");
   }
 
   function createSlideButton(
     slide: SlideReference,
-    onSelect: () => Promise<void>
+    onSelect: () => void
   ): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "slide-nav-item";
+    button.dataset.slideId = slide.id;
 
     const marker = document.createElement("span");
     marker.className = "slide-marker";
@@ -324,23 +413,20 @@ export function mountApp(root: HTMLElement): void {
     label.textContent = slide.title ?? fileName(slide.file);
 
     button.append(marker, label);
-    button.addEventListener("click", () => {
-      for (const active of root.querySelectorAll(".slide-nav-item.is-active")) {
-        active.classList.remove("is-active");
-      }
-      button.classList.add("is-active");
-      void onSelect();
-    });
+    button.addEventListener("click", onSelect);
 
     return button;
   }
 
   function setBusy(busy: boolean): void {
-    openFolderButton.disabled = busy;
-    welcomeOpenFolderButton.disabled = busy;
-    importButton.disabled = busy;
-    welcomeImportButton.disabled = busy;
-    connectionStatus.textContent = busy ? "Loading…" : statusLabel;
+    newButton.disabled = busy || !support.supported;
+    welcomeNewButton.disabled = busy || !support.supported;
+    openButton.disabled = busy || !support.supported;
+    welcomeOpenButton.disabled = busy || !support.supported;
+    saveButton.disabled = busy || !session || !support.supported;
+    exportButton.disabled = busy || !session || !support.supported;
+    if (busy) documentStatus.textContent = "Working…";
+    else if (session) documentStatus.textContent = session.dirty ? "Not saved" : "Saved";
   }
 
   function clearMessage(): void {
@@ -360,13 +446,18 @@ export function mountApp(root: HTMLElement): void {
     setMessage(description, "error");
   }
 
-  openFolderButton.addEventListener("click", () => void openFolder());
-  welcomeOpenFolderButton.addEventListener("click", () => void openFolder());
-  importButton.addEventListener("click", () => archiveInput.click());
-  welcomeImportButton.addEventListener("click", () => archiveInput.click());
-  archiveInput.addEventListener("change", () => {
-    const file = archiveInput.files?.[0];
-    if (file) void importArchive(file);
+  newButton.addEventListener("click", createNew);
+  welcomeNewButton.addEventListener("click", createNew);
+  openButton.addEventListener("click", () => void openDocument());
+  welcomeOpenButton.addEventListener("click", () => void openDocument());
+  saveButton.addEventListener("click", () => void saveDocument());
+  exportButton.addEventListener("click", () => void exportCopy());
+
+  window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      void saveDocument();
+    }
   });
 }
 

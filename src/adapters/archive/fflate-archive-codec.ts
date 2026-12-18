@@ -6,31 +6,28 @@ import {
   parseDeckManifest,
   validateDeckManifest
 } from "../../core/model/deck-manifest";
-import type {
-  ArchiveCodec,
-  ArchiveFile,
-  DeckArchive
-} from "../../core/ports/archive-codec";
+import type { PmakerDocument, PmakerFile } from "../../core/model/pmaker-document";
+import type { PmakerCodec } from "../../core/ports/pmaker-codec";
 
-export class FflateArchiveCodec implements ArchiveCodec {
-  async decode(bytes: Uint8Array): Promise<DeckArchive> {
+export class FflateArchiveCodec implements PmakerCodec {
+  async decode(bytes: Uint8Array): Promise<PmakerDocument> {
     let unpacked: Record<string, Uint8Array>;
 
     try {
       unpacked = unzipSync(bytes);
     } catch {
-      throw new DeckFormatError("The selected file is not a readable ZIP archive.");
+      throw new DeckFormatError("The selected file is not a readable .pmaker archive.");
     }
 
     const manifestBytes = unpacked[DECK_MANIFEST_FILENAME];
     if (!manifestBytes) {
       throw new DeckFormatError(
-        `The archive must contain ${DECK_MANIFEST_FILENAME} at its root.`
+        `The .pmaker archive must contain ${DECK_MANIFEST_FILENAME} at its root.`
       );
     }
 
     const manifest = parseDeckManifest(strFromU8(manifestBytes));
-    const files: ArchiveFile[] = [];
+    const files: PmakerFile[] = [];
 
     for (const [path, data] of Object.entries(unpacked)) {
       if (path === DECK_MANIFEST_FILENAME || path.endsWith("/")) continue;
@@ -46,17 +43,20 @@ export class FflateArchiveCodec implements ArchiveCodec {
     return { manifest, files };
   }
 
-  async encode(archive: DeckArchive): Promise<Uint8Array> {
-    validateDeckManifest(archive.manifest);
+  async encode(document: PmakerDocument): Promise<Uint8Array> {
+    validateDeckManifest(document.manifest);
 
-    const entries: Record<string, Uint8Array> = {
-      [DECK_MANIFEST_FILENAME]: strToU8(
-        JSON.stringify(archive.manifest, null, 2) + "\n"
-      )
-    };
+    const entries: Record<string, Uint8Array> = Object.create(null) as Record<
+      string,
+      Uint8Array
+    >;
+    entries[DECK_MANIFEST_FILENAME] = strToU8(
+      JSON.stringify(document.manifest, null, 2) + "\n"
+    );
+
     const seenPaths = new Set<string>([DECK_MANIFEST_FILENAME]);
 
-    for (const file of archive.files) {
+    for (const file of document.files) {
       if (!isSafeRelativePath(file.path) || seenPaths.has(file.path)) {
         throw new DeckFormatError(`Invalid or duplicate archive path: ${file.path}.`);
       }
@@ -65,14 +65,14 @@ export class FflateArchiveCodec implements ArchiveCodec {
       seenPaths.add(file.path);
     }
 
-    ensureReferencedFilesExist(archive.manifest, archive.files);
+    ensureReferencedFilesExist(document.manifest, document.files);
     return zipSync(entries, { level: 6 });
   }
 }
 
 function ensureReferencedFilesExist(
-  manifest: DeckArchive["manifest"],
-  files: ArchiveFile[]
+  manifest: PmakerDocument["manifest"],
+  files: PmakerFile[]
 ): void {
   const available = new Set(files.map((file) => file.path));
 
@@ -80,7 +80,7 @@ function ensureReferencedFilesExist(
     for (const slide of chapter.slides) {
       if (!available.has(slide.file)) {
         throw new DeckFormatError(
-          `The archive is missing the slide file: ${slide.file}.`
+          `The .pmaker archive is missing the slide file: ${slide.file}.`
         );
       }
     }
@@ -88,7 +88,7 @@ function ensureReferencedFilesExist(
 
   if (manifest.theme && !available.has(manifest.theme)) {
     throw new DeckFormatError(
-      `The archive is missing the theme file: ${manifest.theme}.`
+      `The .pmaker archive is missing the theme file: ${manifest.theme}.`
     );
   }
 }
