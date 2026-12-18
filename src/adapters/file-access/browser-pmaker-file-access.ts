@@ -14,7 +14,6 @@ interface NativeFileHandle {
   readonly name: string;
   getFile(): Promise<File>;
   createWritable(): Promise<WritableFile>;
-  queryPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
   requestPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
 }
 
@@ -99,27 +98,6 @@ export class BrowserPmakerFileAccess implements PmakerFileAccess {
 }
 
 function wrapHandle(nativeHandle: NativeFileHandle): PmakerFileHandle {
-  let writePermissionGranted = false;
-
-  async function ensureWritePermission(): Promise<void> {
-    if (writePermissionGranted) return;
-
-    const descriptor = { mode: "readwrite" as const };
-    let permission = await nativeHandle.queryPermission?.(descriptor);
-
-    if (permission !== "granted") {
-      permission = await nativeHandle.requestPermission?.(descriptor);
-    }
-
-    if (permission && permission !== "granted") {
-      throw new Error("Write permission was not granted for this .pmaker file.");
-    }
-
-    // The browser handle retains its permission for this session. Avoid asking
-    // the permission API on every Ctrl+S; the writable stream still enforces access.
-    writePermissionGranted = true;
-  }
-
   return {
     name: nativeHandle.name,
 
@@ -129,7 +107,11 @@ function wrapHandle(nativeHandle: NativeFileHandle): PmakerFileHandle {
     },
 
     async write(data: Uint8Array): Promise<void> {
-      await ensureWritePermission();
+      const permission = await nativeHandle.requestPermission?.({ mode: "readwrite" });
+      if (permission && permission !== "granted") {
+        throw new Error("Write permission was not granted for this .pmaker file.");
+      }
+
       const writable = await nativeHandle.createWritable();
 
       try {

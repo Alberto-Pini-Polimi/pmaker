@@ -24,7 +24,8 @@ import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker
 import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
 import {
   exportPmakerCopy,
-  savePmakerDocument
+  savePmakerDocument,
+  type PmakerSaveDiagnostics
 } from "../core/use-cases/save-pmaker-document";
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
