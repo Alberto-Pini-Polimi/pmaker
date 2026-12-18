@@ -31,16 +31,16 @@ npm run preview
   `dist/`.
 - `preview` serves the production bundle locally.
 
-You do not need to run `npm create vite` in this repository: the Vite project
-configuration and `package.json` are already present. `npm install` installs
-Vite and the other declared dependencies locally.
+## Current editing workflow
 
-## Current foundation
+Create a new presentation or open an existing `.pmaker` file. Both actions
+enter the source editing workspace directly and automatically select the first
+slide. The editor updates an isolated live preview while typing.
 
-The UI can create a new in-memory presentation, open an existing `.pmaker`
-file, list its chapter/slide structure, and inspect a selected slide's HTML
-source. Save / Ctrl+S overwrites the open file (or asks for a filename for a
-new document); Export copy creates a separate file.
+Editing does not write to the file. Use Save / Ctrl+S to overwrite the opened
+file, or Export copy to create a separate `.pmaker` document. There is no
+autosave or recovery store.
 
-No autosave or recovery storage is implemented. Editing, live preview,
-presentation playback, and complete asset management are later steps.
+The source editor is currently a lightweight HTML textarea with line numbers,
+Tab indentation and cursor position feedback. Syntax highlighting and richer
+code-editing features can be added independently later.

@@ -1,0 +1,191 @@
+import type { PmakerDocument } from "../../core/model/pmaker-document";
+
+interface ResolvedReference {
+  path: string;
+  suffix: string;
+}
+
+const MIME_TYPES: Record<string, string> = {
+  ".avif": "image/avif", ".css": "text/css", ".gif": "image/gif",
+  ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".js": "text/javascript",
+  ".json": "application/json", ".mp3": "audio/mpeg", ".mp4": "video/mp4",
+  ".ogg": "audio/ogg", ".otf": "font/otf", ".png": "image/png",
+  ".svg": "image/svg+xml", ".ttf": "font/ttf", ".wav": "audio/wav",
+  ".webm": "video/webm", ".webp": "image/webp", ".woff": "font/woff",
+  ".woff2": "font/woff2"
+};
+
+/**
+ * Prepares a self-contained HTML document for the isolated preview iframe.
+ * Archive-relative media is embedded as data URLs; classic local stylesheets
+ * and scripts are inlined so they do not resolve against the application URL.
+ */
+export function createSlidePreviewSrcDoc(
+  document: PmakerDocument,
+  slidePath: string,
+  sourceHtml: string
+): string {
+  const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  const files = new Map<string, Uint8Array>();
+  for (const file of document.files) files.set(file.path, file.data);
+
+  parsed.querySelectorAll("base").forEach((base) => base.remove());
+
+  for (const link of Array.from(parsed.querySelectorAll<HTMLLinkElement>(
+    'link[rel~="stylesheet"][href]'
+  ))) {
+    const reference = resolveReference(link.getAttribute("href") ?? "", slidePath);
+    if (!reference) continue;
+
+    const cssBytes = files.get(reference.path);
+    if (!cssBytes) {
+      link.remove();
+      continue;
+    }
+
+    const style = parsed.createElement("style");
+    style.textContent = rewriteCssUrls(
+      new TextDecoder().decode(cssBytes),
+      reference.path,
+      files
+    );
+    if (link.media) style.media = link.media;
+    link.replaceWith(style);
+  }
+
+  for (const script of Array.from(parsed.querySelectorAll<HTMLScriptElement>("script[src]"))) {
+    const reference = resolveReference(script.getAttribute("src") ?? "", slidePath);
+    if (!reference) continue;
+
+    const scriptBytes = files.get(reference.path);
+    if (!scriptBytes) {
+      script.remove();
+      continue;
+    }
+
+    const scriptSource = new TextDecoder().decode(scriptBytes)
+      .replace(/<\/script/gi, "<\\/script");
+    script.removeAttribute("src");
+    script.textContent = scriptSource;
+  }
+
+  for (const style of Array.from(parsed.querySelectorAll<HTMLStyleElement>("style"))) {
+    style.textContent = rewriteCssUrls(style.textContent, slidePath, files);
+  }
+
+  for (const element of Array.from(parsed.querySelectorAll<HTMLElement>("[style]"))) {
+    const inlineStyle = element.getAttribute("style");
+    if (inlineStyle) {
+      element.setAttribute("style", rewriteCssUrls(inlineStyle, slidePath, files));
+    }
+  }
+
+  const resourceAttributes: Array<[string, string]> = [
+    ["img[src]", "src"],
+    ["video[src]", "src"],
+    ["video[poster]", "poster"],
+    ["audio[src]", "src"],
+    ["source[src]", "src"],
+    ["track[src]", "src"],
+    ['input[type="image"][src]', "src"],
+    ["object[data]", "data"],
+    ["embed[src]", "src"],
+    ["image[href]", "href"],
+    ["image[xlink\\:href]", "xlink:href"],
+    ['link[rel~="icon"][href]', "href"]
+  ];
+
+  for (const [selector, attribute] of resourceAttributes) {
+    for (const element of Array.from(parsed.querySelectorAll<Element>(selector))) {
+      const original = element.getAttribute(attribute);
+      if (!original) continue;
+
+      const reference = resolveReference(original, slidePath);
+      if (!reference) continue;
+
+      const bytes = files.get(reference.path);
+      if (!bytes) {
+        element.removeAttribute(attribute);
+        continue;
+      }
+
+      element.setAttribute(attribute, toDataUrl(bytes, reference.path) + reference.suffix);
+    }
+  }
+
+  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}
+
+function rewriteCssUrls(
+  css: string,
+  sourcePath: string,
+  files: Map<string, Uint8Array>
+): string {
+  return css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, (match, doubleQuoted: string | undefined, singleQuoted: string | undefined, unquoted: string | undefined) => {
+    const raw = (doubleQuoted ?? singleQuoted ?? unquoted ?? "").trim();
+    const reference = resolveReference(raw, sourcePath);
+    if (!reference) return match;
+
+    const bytes = files.get(reference.path);
+    if (!bytes) return 'url("")';
+
+    return 'url("' + toDataUrl(bytes, reference.path) + reference.suffix + '")';
+  });
+}
+
+function resolveReference(reference: string, sourcePath: string): ResolvedReference | undefined {
+  const raw = reference.trim();
+
+  if (
+    raw.length === 0 ||
+    raw.startsWith("#") ||
+    raw.startsWith("//") ||
+    /^(?:[a-z][a-z0-9+.-]*:)/i.test(raw)
+  ) {
+    return undefined;
+  }
+
+  const suffixIndex = raw.search(/[?#]/);
+  const pathPart = suffixIndex >= 0 ? raw.slice(0, suffixIndex) : raw;
+  const suffix = suffixIndex >= 0 ? raw.slice(suffixIndex) : "";
+
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(pathPart);
+  } catch {
+    return undefined;
+  }
+
+  const segments = decodedPath.startsWith("/")
+    ? []
+    : sourcePath.split("/").slice(0, -1).filter(Boolean);
+
+  for (const segment of decodedPath.replace(/^\//, "").split("/")) {
+    if (segment === "" || segment === ".") continue;
+
+    if (segment === "..") {
+      if (segments.length === 0) return undefined;
+      segments.pop();
+      continue;
+    }
+
+    segments.push(segment);
+  }
+
+  if (segments.length === 0) return undefined;
+  return { path: segments.join("/"), suffix };
+}
+
+function toDataUrl(bytes: Uint8Array, path: string): string {
+  const extension = path.slice(path.lastIndexOf(".")).toLowerCase();
+  const mimeType = MIME_TYPES[extension] ?? "application/octet-stream";
+  let binary = "";
+  const chunkSize = 0x8000;
+
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    const chunk = bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length));
+    binary += String.fromCharCode(...chunk);
+  }
+
+  return `data:${mimeType};base64,${btoa(binary)}`;
+}

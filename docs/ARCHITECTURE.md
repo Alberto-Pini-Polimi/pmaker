@@ -21,7 +21,8 @@ new implementation; there is no application backend or remote database.
 - **TypeScript** for explicit data contracts and compile-time checks.
 - **Vite** for local development and production static builds.
 - **Plain HTML/CSS/TypeScript** for the UI; no React or other UI framework.
-- **CodeMirror** is a planned editor dependency, not part of this initial scaffold.
+- **A native textarea source editor** is used in this initial vertical slice.
+  A richer code editor can replace it later without changing the document model.
 - **fflate** provides ZIP encoding and decoding for the `.pmaker` container.
 
 ## Dependency direction
@@ -34,7 +35,7 @@ Core use cases -----> Core ports (interfaces)
                            ^
                            |
                       Adapters
-              (file picker, ZIP codec)
+              (file picker, ZIP codec, preview)
 ```
 
 The core defines what an operation needs. An adapter implements that contract.
@@ -42,8 +43,8 @@ The browser file adapter owns the File System Access API; the use cases only
 know about the `PmakerFileAccess` interface.
 
 The UI calls use cases rather than handling ZIP bytes or native file handles
-directly. This leaves one place to add validation, undo/redo, AI operations, and
-future batch actions.
+directly. The slide preview adapter translates archive-relative asset
+references into embedded data URLs; it does not depend on the editor UI.
 
 ## Current source layout
 
@@ -52,12 +53,25 @@ future batch actions.
 - `src/core/use-cases`: create, open, save, and export document operations.
 - `src/adapters/file-access`: browser open/save picker implementation.
 - `src/adapters/archive`: ZIP-backed `.pmaker` codec.
-- `src/app`: application composition and top-level UI wiring.
-- `src/slide-runtime`: reserved boundary for the independent slide player.
+- `src/adapters/preview`: prepares HTML documents and local resources for the
+  isolated iframe preview.
+- `src/app`: application composition, sidebar, source editor and preview UI.
+- `src/slide-runtime`: reserved boundary for progressive builds and the
+  standalone presentation player.
 
-The initial UI can create an empty document, open a `.pmaker` file, display
-chapters/slides, inspect embedded HTML source, overwrite the opened file with
-Save / Ctrl+S, and export a separate copy.
+## Editing and preview
+
+Opening an existing document and creating a new one both enter the editing
+workspace directly. The first slide is selected automatically.
+
+- The source editor modifies the in-memory document only.
+- The preview is refreshed from the current source, with a short debounce while
+  typing. This is not a save operation.
+- The preview runs in an iframe sandboxed with scripts enabled but without
+  same-origin access to the editor.
+- Relative images, media, classic scripts and stylesheets found in the archive
+  are embedded into the preview. Advanced module imports and complex asset
+  loading will be addressed with the full asset/runtime pipeline.
 
 ## Save semantics
 
@@ -70,8 +84,8 @@ Save / Ctrl+S, and export a separate copy.
   the current document's associated file handle.
 - No automatic writes, background autosave, local recovery, or browser storage
   are performed.
-- The browser picker must be invoked directly from a user action (button or
-  keyboard shortcut) and requires a secure context.
+- Navigating between slides does not save to disk; all slide edits remain in
+  the in-memory document until Save or Export copy.
 
 ## Browser support
 
@@ -83,7 +97,6 @@ not fall back to HTML file inputs or download-based saving.
 ## Browser security and isolation
 
 The static host never receives the selected presentation. The browser grants
-access to the selected file. When the slide runtime is implemented, slide HTML
-and its scripts must be kept separate from the editor's application context.
-The exact iframe sandbox policy must be tested against runtime features before
-it is finalized.
+access to the selected file. The slide preview uses a sandboxed iframe with no
+`allow-same-origin` permission, so slide scripts cannot read the editor's DOM
+or same-origin storage.
