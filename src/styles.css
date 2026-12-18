@@ -1553,7 +1553,7 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
   border-radius: 6px;
   background: transparent;
   color: #525966;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .file-action-icon {
