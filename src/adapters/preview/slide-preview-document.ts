@@ -196,8 +196,9 @@ function injectPreviewTextEditing(
   style.setAttribute("data-pmaker-preview-editor", "");
   style.textContent = [
     "[data-pmaker-text-index] { cursor: text; }",
-    "[data-pmaker-text-index]:hover:not([data-pmaker-editing]) { outline: 1px dashed rgba(101, 91, 220, .72); outline-offset: 3px; }",
-    "[data-pmaker-editing] { cursor: text !important; outline: 2px solid rgba(101, 91, 220, .96) !important; outline-offset: 3px; }"
+    "[data-pmaker-text-index]:hover:not([data-pmaker-editing]) { outline: 1px dashed rgba(25, 126, 80, .72); outline-offset: 3px; }",
+    "[data-pmaker-editing] { cursor: text !important; outline: 2px solid rgba(15, 122, 85, .96) !important; outline-offset: 3px; }",
+    "body[data-pmaker-presentation] [data-pmaker-text-index] { cursor: default !important; outline: none !important; }"
   ].join("\n");
   parsed.head.append(style);
 
@@ -212,6 +213,7 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "(function () {",
     "  var slideId = " + JSON.stringify(slideId) + ";",
     "  var revision = " + String(previewRevision) + ";",
+    "  var presentationMode = false;",
     "  var originalAddEventListener = document.addEventListener;",
     "  document.addEventListener = function (type, listener, options) {",
     "    if (type === 'click' && typeof listener === 'function') {",
@@ -220,7 +222,28 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "    }",
     "    return originalAddEventListener.call(this, type, listener, options);",
     "  };",
+    "  originalAddEventListener.call(window, 'message', function (event) {",
+    "    var message = event.data;",
+    "    if (!message || message.type !== 'pmaker:set-presentation-mode') return;",
+    "    presentationMode = Boolean(message.enabled);",
+    "    if (presentationMode) {",
+    "      document.body.setAttribute('data-pmaker-presentation', '');",
+    "      if (activeElement) finishEditing(true);",
+    "    } else {",
+    "      document.body.removeAttribute('data-pmaker-presentation');",
+    "    }",
+    "  });",
     "  originalAddEventListener.call(document, 'keydown', function (event) {",
+    "    if (event.key === 'Escape' && presentationMode) {",
+    "      event.preventDefault();",
+    "      event.stopImmediatePropagation();",
+    "      window.parent.postMessage({",
+    "        type: 'pmaker:exit-presentation',",
+    "        slideId: slideId,",
+    "        revision: revision",
+    "      }, '*');",
+    "      return;",
+    "    }",
     "    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;",
     "    var keyTarget = event.target instanceof Element ? event.target : null;",
     "    if (keyTarget && keyTarget.closest('a,button,input,textarea,select,[contenteditable=\"true\"]')) return;",
@@ -279,7 +302,7 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "    }",
     "  }",
     "  document.addEventListener('pointerdown', function (event) {",
-    "    if (event.button !== 0 || event.isPrimary === false) return;",
+    "    if (presentationMode || event.button !== 0 || event.isPrimary === false) return;",
     "    var target = event.target instanceof Element",
     "      ? event.target.closest('[data-pmaker-text-index]')",
     "      : null;",

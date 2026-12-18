@@ -77,6 +77,10 @@ export function mountApp(root: HTMLElement): void {
             <kbd>Ctrl S</kbd>
           </button>
         </div>
+        <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" title="Present current slide">
+          <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.8"></rect><path d="M12 17v4M8 21h8M8 9l2.5 2.5L16 7"></path></svg>
+          <span class="presentation-action-label">Present</span>
+        </button>
         <button class="header-icon-button" id="toggle-code-view" type="button" disabled aria-pressed="false" aria-label="Hide code editor" title="Hide code editor">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>
         </button>
@@ -180,6 +184,9 @@ export function mountApp(root: HTMLElement): void {
                   ></iframe>
                 </div>
               </div>
+              <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden>
+                Press Esc to return to the editor
+              </div>
             </section>
           </div>
         </main>
@@ -193,6 +200,7 @@ export function mountApp(root: HTMLElement): void {
   const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
+  const presentButton = requireElement<HTMLButtonElement>(root, "#present-slides");
   const titleDisplay = requireElement<HTMLButtonElement>(root, "#deck-title-display");
   const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
@@ -212,8 +220,10 @@ export function mountApp(root: HTMLElement): void {
   const editorWrap = requireElement<HTMLElement>(root, ".editor-wrap");
   const editorGutter = requireElement<HTMLElement>(root, "#editor-gutter");
   const cursorPosition = requireElement<HTMLElement>(root, "#cursor-position");
+  const previewPanel = requireElement<HTMLElement>(root, ".preview-panel");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
+  const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
   const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
@@ -235,6 +245,8 @@ export function mountApp(root: HTMLElement): void {
   let previewTotalBuilds = 1;
   let previewStateReady = false;
   let pendingPreviewBuild: "end" | undefined;
+  let presentationMode = false;
+  let presentationHintTimer: number | undefined;
 
   type ThemePreference = "system" | "light" | "dark";
   const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -456,6 +468,78 @@ export function mountApp(root: HTMLElement): void {
 
   previewPreviousButton.addEventListener("click", () => navigatePreview("previous"));
   previewNextButton.addEventListener("click", () => navigatePreview("next"));
+  presentButton.addEventListener("click", () => void enterPresentationMode());
+
+  function setPresentationMode(enabled: boolean): void {
+    if (presentationMode === enabled) return;
+    presentationMode = enabled;
+    appShell.classList.toggle(
+      "presentation-mode-fallback",
+      enabled && document.fullscreenElement !== previewPanel
+    );
+    presentButton.setAttribute("aria-pressed", String(enabled));
+
+    if (presentationHintTimer !== undefined) window.clearTimeout(presentationHintTimer);
+    presentationHintTimer = undefined;
+    presentationHint.hidden = !enabled;
+
+    previewFrame.contentWindow?.postMessage({
+      type: "pmaker:set-presentation-mode",
+      enabled
+    }, "*");
+
+    if (enabled) {
+      presentationHintTimer = window.setTimeout(() => {
+        presentationHint.hidden = true;
+        presentationHintTimer = undefined;
+      }, 2600);
+      requestAnimationFrame(() => {
+        updatePreviewScale();
+        previewFrame.focus();
+      });
+    } else {
+      appShell.classList.remove("presentation-mode-fallback");
+      requestAnimationFrame(updatePreviewScale);
+      presentButton.focus({ preventScroll: true });
+    }
+  }
+
+  async function enterPresentationMode(): Promise<void> {
+    if (!session?.selectedSlideId || presentationMode) return;
+
+    if (typeof previewPanel.requestFullscreen === "function") {
+      try {
+        await previewPanel.requestFullscreen({ navigationUI: "hide" });
+      } catch {
+        // Fall back to an in-app full-window presentation surface.
+      }
+    }
+
+    if (document.fullscreenElement !== previewPanel) {
+      appShell.classList.add("presentation-mode-fallback");
+    }
+    setPresentationMode(true);
+  }
+
+  function exitPresentationMode(): void {
+    if (!presentationMode) return;
+    const wasFullscreen = document.fullscreenElement === previewPanel;
+    appShell.classList.remove("presentation-mode-fallback");
+    setPresentationMode(false);
+    if (wasFullscreen && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {
+        // The app has already restored its editor layout.
+      });
+    }
+  }
+
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement === previewPanel) {
+      setPresentationMode(true);
+    } else if (presentationMode && !appShell.classList.contains("presentation-mode-fallback")) {
+      setPresentationMode(false);
+    }
+  });
 
   function getSlides(): SlideReference[] {
     return session?.document.manifest.chapters.flatMap((chapter) => chapter.slides) ?? [];
@@ -738,7 +822,14 @@ export function mountApp(root: HTMLElement): void {
         onDeleteSlide: (slideId) => {
           const removedSlide = findSlide(session!.document.manifest, slideId);
           const title = removedSlide?.title ?? "this slide";
-          if (!window.confirm(`Delete "${title}"?`)) return;
+          const confirmation = [
+            `Delete "${title}"?`,
+            "",
+            "This action cannot be undone: Ctrl+Z will not restore a deleted slide.",
+            "",
+            "The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain."
+          ].join("\n");
+          if (!window.confirm(confirmation)) return;
 
           const previousOrder = session!.document.manifest.chapters
             .flatMap((chapter) => chapter.slides);
@@ -845,6 +936,7 @@ export function mountApp(root: HTMLElement): void {
     pendingPreviewBuild = revealFinal ? "end" : undefined;
 
     session.selectedSlideId = slideId;
+    presentButton.disabled = false;
     editor.value = new TextDecoder().decode(file.data);
     editor.scrollTop = 0;
     editorGutter.style.transform = "translateY(0)";
@@ -868,6 +960,7 @@ export function mountApp(root: HTMLElement): void {
     previewStateReady = false;
     pendingPreviewBuild = undefined;
     session.selectedSlideId = undefined;
+    presentButton.disabled = true;
     editor.value = "";
     editor.disabled = true;
     editorGutter.textContent = "";
@@ -1014,6 +1107,17 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    if (request["type"] === "pmaker:exit-presentation") {
+      if (
+        presentationMode &&
+        request["slideId"] === session.selectedSlideId &&
+        request["revision"] === previewRevision
+      ) {
+        exitPresentationMode();
+      }
+      return;
+    }
+
     const elementIndex = request["elementIndex"];
     const editedHtml = request["html"];
 
@@ -1115,6 +1219,12 @@ export function mountApp(root: HTMLElement): void {
   previewFrame.addEventListener("load", () => {
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
+    if (presentationMode) {
+      previewFrame.contentWindow?.postMessage({
+        type: "pmaker:set-presentation-mode",
+        enabled: true
+      }, "*");
+    }
     previewStateTimer = window.setTimeout(() => {
       if (previewStateReady) return;
       previewStateReady = true;
@@ -1126,6 +1236,11 @@ export function mountApp(root: HTMLElement): void {
   });
 
   window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key === "Escape" && presentationMode) {
+      event.preventDefault();
+      exitPresentationMode();
+      return;
+    }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (!session) return;
 
