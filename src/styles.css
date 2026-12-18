@@ -18,6 +18,17 @@
   --accent-soft: #f2f0ff;
   --success: #16865d;
   --danger: #bb4852;
+  --editor-background: #ffffff;
+  --editor-gutter-background: #f7f8fb;
+  --editor-text: #303644;
+  --editor-gutter-text: #9aa1ae;
+  --editor-caret: #5548e8;
+  --editor-status-background: #f2f3f6;
+  --editor-status-text: #6d7482;
+  --editor-status-border: #e5e7ec;
+  --editor-scrollbar-track: #f0f1f4;
+  --editor-scrollbar-thumb: #bfc4ce;
+  --editor-scrollbar-thumb-border: #f0f1f4;
   --sidebar-width: 278px;
 }
 
@@ -705,7 +716,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   min-height: 0;
   flex: 1;
   overflow: hidden;
-  background: #171b27;
+  background: var(--editor-background);
 }
 .editor-gutter {
   position: absolute;
@@ -717,8 +728,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   margin: 0;
   padding: 14px 9px 22px 0;
   overflow: hidden;
-  background: #171b27;
-  color: #687184;
+  background: var(--editor-gutter-background);
+  color: var(--editor-gutter-text);
   font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
   font-size: 12px;
   line-height: 1.62;
@@ -736,8 +747,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 0;
   resize: none;
   background: transparent;
-  color: #e5e8f0;
-  caret-color: #b6adff;
+  color: var(--editor-text);
+  caret-color: var(--editor-caret);
   font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
   font-size: 12px;
   font-variant-ligatures: none;
@@ -755,9 +766,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   justify-content: space-between;
   gap: 12px;
   padding: 0 11px;
-  border-top: 1px solid #292f3e;
-  background: #202533;
-  color: #aab1c0;
+  border-top: 1px solid var(--editor-status-border);
+  background: var(--editor-status-background);
+  color: var(--editor-status-text);
   font-size: 9px;
 }
 .preview-content {
@@ -1226,38 +1237,58 @@ body.is-resizing-sidebar * {
   max-height: 100%;
 }
 
-/* The source editor keeps its dark canvas but uses clean white scroll thumbs. */
+/* Editor scrollbars follow the active theme. */
 .html-editor {
-  scrollbar-color: #ffffff #252a38;
+  scrollbar-color: var(--editor-scrollbar-thumb) var(--editor-scrollbar-track);
   scrollbar-width: thin;
 }
 .html-editor::-webkit-scrollbar {
   width: 12px;
   height: 12px;
-  background: #252a38;
+  background: var(--editor-scrollbar-track);
 }
 .html-editor::-webkit-scrollbar-track {
-  background: #252a38;
+  background: var(--editor-scrollbar-track);
 }
 .html-editor::-webkit-scrollbar-thumb {
-  border: 3px solid #252a38;
+  border: 3px solid var(--editor-scrollbar-thumb-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--editor-scrollbar-thumb);
 }
 .html-editor::-webkit-scrollbar-corner {
-  background: #252a38;
+  background: var(--editor-scrollbar-track);
 }
 
-.theme-select {
-  height: 32px;
-  min-width: 88px;
-  padding: 0 25px 0 9px;
+.header-icon-button {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: #fff;
-  color: #4a505d;
+  background: var(--surface);
+  color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+}
+.header-icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.header-icon-button:hover:not(:disabled) {
+  border-color: #c9c4ff;
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+.header-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
 }
 
 /* Dark palette. The slide itself is not recolored: it remains the author's HTML. */
@@ -1275,6 +1306,17 @@ body.is-resizing-sidebar * {
   --accent-soft: #302d50;
   --success: #64c99f;
   --danger: #f18b94;
+  --editor-background: #111621;
+  --editor-gutter-background: #111621;
+  --editor-text: #e5e8f0;
+  --editor-gutter-text: #687184;
+  --editor-caret: #b6adff;
+  --editor-status-background: #1d2432;
+  --editor-status-text: #aeb6c5;
+  --editor-status-border: #303746;
+  --editor-scrollbar-track: #252a38;
+  --editor-scrollbar-thumb: #ffffff;
+  --editor-scrollbar-thumb-border: #252a38;
   color: var(--ink);
   color-scheme: dark;
   background: #121620;
@@ -1348,7 +1390,7 @@ body[data-pmaker-theme="dark"] {
 }
 
 .app-shell[data-theme="dark"] .header-button,
-.app-shell[data-theme="dark"] .theme-select,
+.app-shell[data-theme="dark"] .header-icon-button,
 .app-shell[data-theme="dark"] .explorer-add-button,
 .app-shell[data-theme="dark"] .presenter-select,
 .app-shell[data-theme="dark"] .inline-rename-input,
@@ -1393,16 +1435,6 @@ body[data-pmaker-theme="dark"] {
 .app-shell[data-theme="dark"] .editor-panel,
 .app-shell[data-theme="dark"] .preview-panel {
   border-color: #303746;
-}
-.app-shell[data-theme="dark"] .editor-wrap {
-  background: #111621;
-}
-.app-shell[data-theme="dark"] .editor-gutter {
-  background: #111621;
-}
-.app-shell[data-theme="dark"] .editor-statusbar {
-  background: #1d2432;
-  color: #aeb6c5;
 }
 
 .app-shell[data-theme="dark"] .welcome-panel {
