@@ -1,15 +1,30 @@
 export const DECK_MANIFEST_FILENAME = "deck.json";
 export const DECK_FORMAT_VERSION = 1;
 
+export interface Presenter {
+  id: string;
+  name: string;
+  color: string;
+  icon?: string;
+}
+
 export interface SlideReference {
   id: string;
   file: string;
   title?: string;
+  /**
+   * undefined = inherit the chapter presenter; null = explicitly unassigned.
+   */
+  presenterId?: string | null;
 }
 
 export interface DeckChapter {
   id: string;
   title: string;
+  /**
+   * Default presenter for slides that do not override the assignment.
+   */
+  presenterId?: string | null;
   slides: SlideReference[];
 }
 
@@ -22,6 +37,7 @@ export interface DeckManifest {
     height: number;
   };
   chapters: DeckChapter[];
+  presenters?: Presenter[];
   theme?: string;
 }
 
@@ -70,6 +86,34 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
     throw new DeckFormatError("slideSize width and height must be positive numbers.");
   }
 
+  const presentersValue = value.presenters ?? [];
+  if (!Array.isArray(presentersValue)) {
+    throw new DeckFormatError("presenters must be an array.");
+  }
+
+  const presenterIds = new Set<string>();
+  for (const presenterValue of presentersValue) {
+    if (!isRecord(presenterValue)) {
+      throw new DeckFormatError("Each presenter must be an object.");
+    }
+
+    requireNonEmptyString(presenterValue.id, "presenter id");
+    requireNonEmptyString(presenterValue.name, "presenter name");
+
+    if (typeof presenterValue.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(presenterValue.color)) {
+      throw new DeckFormatError(`Presenter ${presenterValue.id} must have a six-digit hex color.`);
+    }
+
+    if (presenterValue.icon !== undefined && typeof presenterValue.icon !== "string") {
+      throw new DeckFormatError(`Presenter icon for ${presenterValue.id} must be a string.`);
+    }
+
+    if (presenterIds.has(presenterValue.id)) {
+      throw new DeckFormatError(`Duplicate presenter id: ${presenterValue.id}.`);
+    }
+    presenterIds.add(presenterValue.id);
+  }
+
   if (!Array.isArray(value.chapters)) {
     throw new DeckFormatError("chapters must be an array.");
   }
@@ -85,6 +129,7 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
 
     requireNonEmptyString(chapterValue.id, "chapter id");
     requireNonEmptyString(chapterValue.title, "chapter title");
+    validatePresenterReference(chapterValue.presenterId, presenterIds, "chapter");
 
     if (chapterIds.has(chapterValue.id)) {
       throw new DeckFormatError(`Duplicate chapter id: ${chapterValue.id}.`);
@@ -102,6 +147,7 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
 
       requireNonEmptyString(slideValue.id, "slide id");
       requireNonEmptyString(slideValue.file, "slide file");
+      validatePresenterReference(slideValue.presenterId, presenterIds, "slide");
 
       if (!isSafeRelativePath(slideValue.file)) {
         throw new DeckFormatError(
@@ -159,8 +205,37 @@ export function findSlide(
   return undefined;
 }
 
+export function findChapterForSlide(
+  manifest: DeckManifest,
+  slideId: string
+): DeckChapter | undefined {
+  return manifest.chapters.find((chapter) =>
+    chapter.slides.some((slide) => slide.id === slideId)
+  );
+}
+
+export function effectivePresenterId(
+  chapter: DeckChapter,
+  slide: SlideReference
+): string | undefined {
+  if (slide.presenterId === null) return undefined;
+  return slide.presenterId ?? chapter.presenterId ?? undefined;
+}
+
 export function countSlides(manifest: DeckManifest): number {
   return manifest.chapters.reduce((total, chapter) => total + chapter.slides.length, 0);
+}
+
+function validatePresenterReference(
+  value: unknown,
+  knownIds: Set<string>,
+  label: string
+): void {
+  if (value === undefined || value === null) return;
+
+  if (typeof value !== "string" || !knownIds.has(value)) {
+    throw new DeckFormatError(`Unknown presenter assignment in ${label}: ${String(value)}.`);
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

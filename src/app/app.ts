@@ -3,16 +3,31 @@ import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-
 import { createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
-  countSlides,
+  type DeckManifest,
   type SlideReference
 } from "../core/model/deck-manifest";
 import type { PmakerFileHandle } from "../core/ports/pmaker-file-access";
+import {
+  assignChapterPresenter,
+  assignSlidePresenter,
+  createChapter,
+  createSlide,
+  deleteEmptyChapter,
+  deleteSlide,
+  duplicateSlide,
+  moveSlide,
+  renameChapter,
+  renameSlide,
+  reorderChapter
+} from "../core/use-cases/deck-structure";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
 import {
   exportPmakerCopy,
   savePmakerDocument
 } from "../core/use-cases/save-pmaker-document";
+import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
+import { openPresenterManager } from "../features/presenters/presenter-dialog";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -29,103 +44,60 @@ export function mountApp(root: HTMLElement): void {
 
   root.innerHTML = `
     <div class="app-shell">
-      <aside class="sidebar">
+      <header class="studio-header">
         <a class="brand" href="#" aria-label="PMaker home">
           <span class="brand-mark">P</span>
-          <span>pmaker</span>
-          <span class="brand-version">rebuild</span>
+          <span class="brand-name">pmaker</span>
         </a>
+        <span class="header-divider"></span>
+        <button id="deck-title-display" class="deck-title-display" type="button" disabled>
+          Untitled presentation <span class="edit-pencil" aria-hidden="true">⌁</span>
+        </button>
+        <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
+        <span class="header-spacer"></span>
+        <span id="document-status" class="document-status">No document</span>
+        <button class="header-button" id="new-presentation" type="button">New</button>
+        <button class="header-button" id="open-presentation" type="button">Open</button>
+        <button class="header-button" id="export-copy" type="button" disabled>Export copy</button>
+        <button class="header-button header-button-primary" id="save-document" type="button" disabled>Save <kbd>Ctrl S</kbd></button>
+      </header>
 
-        <div class="sidebar-actions">
-          <button class="button button-primary" id="new-presentation" type="button">
-            <span aria-hidden="true">＋</span> New presentation
-          </button>
-          <button class="button button-secondary" id="open-presentation" type="button">
-            <span aria-hidden="true">↗</span> Open .pmaker
-          </button>
+      <div id="browser-warning" class="browser-warning" role="alert" hidden>
+        <strong>Unsupported browser environment</strong>
+        <span id="browser-warning-text"></span>
+      </div>
+
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+      <section id="welcome-panel" class="welcome-panel">
+        <div class="welcome-card">
+          <div class="welcome-mark">P</div>
+          <div class="eyebrow">PMaker STUDIO</div>
+          <h1>Make ideas<br>presentable.</h1>
+          <p>Work directly with editable HTML slides, grouped into chapters and kept together in one portable document.</p>
+          <div class="welcome-actions">
+            <button class="button button-primary button-large" id="welcome-new" type="button">＋ New presentation</button>
+            <button class="button button-secondary button-large" id="welcome-open" type="button">Open .pmaker</button>
+          </div>
+          <div class="welcome-caption">LOCAL-FIRST · HTML-NATIVE · NO BACKEND</div>
         </div>
+      </section>
 
-        <div class="sidebar-label">PRESENTATION</div>
-        <nav id="deck-navigation" class="deck-navigation" aria-label="Deck structure">
-          <p class="muted small">No presentation opened</p>
-        </nav>
+      <div id="workspace" class="workspace" hidden>
+        <aside class="studio-sidebar">
+          <div id="deck-explorer" class="deck-explorer" aria-label="Deck structure"></div>
+        </aside>
 
-        <div class="sidebar-footer">
-          <span class="status-dot"></span>
-          Local-first · No backend
-        </div>
-      </aside>
-
-      <main class="main-panel">
-        <header class="topbar">
-          <div class="topbar-heading">
-            <div class="eyebrow">PRESENTATION WORKSPACE</div>
-            <h1 id="page-title">Start with a presentation</h1>
-          </div>
-          <div class="workspace-actions">
-            <span class="topbar-status" id="document-status">No document</span>
-            <button class="button button-secondary" id="export-copy" type="button" disabled>
-              Export copy
-            </button>
-            <button class="button button-primary" id="save-document" type="button" disabled>
-              Save <kbd>Ctrl S</kbd>
-            </button>
-          </div>
-        </header>
-
-        <div id="browser-warning" class="browser-warning" role="alert" hidden>
-          <strong>Unsupported browser environment</strong>
-          <span id="browser-warning-text"></span>
-        </div>
-
-        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
-
-        <section id="welcome-panel" class="welcome-panel">
-          <div class="welcome-copy">
-            <div class="eyebrow">THE NEW PMAKER</div>
-            <h2>Presentations that stay editable.</h2>
-            <p>
-              A local-first slide editor built around portable .pmaker documents.
-              Create a presentation or open an existing file.
-            </p>
-            <div class="welcome-actions">
-              <button class="button button-primary button-large" id="welcome-new" type="button">
-                New presentation
-              </button>
-              <button class="button button-secondary button-large" id="welcome-open" type="button">
-                Open .pmaker
-              </button>
-            </div>
-          </div>
-          <div class="welcome-art" aria-hidden="true">
-            <div class="art-window">
-              <div class="art-window-bar"><i></i><i></i><i></i></div>
-              <div class="art-slide">
-                <span class="art-kicker">01 / INTRODUCTION</span>
-                <span class="art-title"></span>
-                <span class="art-title short"></span>
-                <span class="art-lines"></span>
-                <span class="art-visual"></span>
-              </div>
-            </div>
-          </div>
-          <div class="welcome-footnote">
-            <span>Single-file project</span><span>·</span><span>HTML-native</span><span>·</span><span>Static hosting ready</span>
-          </div>
-        </section>
-
-        <section id="editor-workspace" class="editor-workspace" hidden>
+        <main class="studio-main">
           <div class="editor-toolbar">
-            <div class="editor-document-info">
+            <div class="active-slide-info">
               <span class="eyebrow">EDITING SLIDE</span>
-              <strong id="active-slide-title">No slide selected</strong>
-              <span id="active-slide-path" class="file-path">Select a slide from the sidebar.</span>
+              <input id="active-slide-title" class="active-slide-title" type="text" value="Select a slide" disabled aria-label="Slide title">
+              <span id="active-slide-path" class="active-slide-path"> </span>
             </div>
-            <div class="editor-toolbar-actions">
+            <div class="editor-toolbar-right">
               <span id="source-line-count" class="editor-meta">0 lines</span>
-              <button class="button button-secondary button-compact" id="refresh-preview" type="button" disabled>
-                Refresh preview
-              </button>
+              <button class="icon-toolbar-button" id="refresh-preview" type="button" title="Refresh preview" aria-label="Refresh preview">↻</button>
             </div>
           </div>
 
@@ -134,9 +106,9 @@ export function mountApp(root: HTMLElement): void {
               <div class="panel-heading">
                 <div class="panel-heading-title">
                   <span class="panel-dot panel-dot-html"></span>
-                  <strong>HTML source</strong>
+                  <strong>HTML</strong>
                 </div>
-                <span class="panel-heading-meta">Editable · UTF-8</span>
+                <span class="panel-heading-meta">Source</span>
               </div>
               <div class="editor-wrap">
                 <pre id="editor-gutter" class="editor-gutter" aria-hidden="true">1</pre>
@@ -162,7 +134,7 @@ export function mountApp(root: HTMLElement): void {
               <div class="panel-heading">
                 <div class="panel-heading-title">
                   <span class="panel-dot panel-dot-preview"></span>
-                  <strong>Live preview</strong>
+                  <strong>Preview</strong>
                 </div>
                 <span class="preview-live-indicator"><i></i> LIVE</span>
               </div>
@@ -182,19 +154,13 @@ export function mountApp(root: HTMLElement): void {
               </div>
             </section>
           </div>
-
           <div class="editor-hint">
-            <span><kbd>Tab</kbd> inserts indentation</span>
-            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> saves the .pmaker document</span>
-            <span>Changes remain in memory until you save</span>
+            <span><kbd>Tab</kbd> indent</span>
+            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> save</span>
+            <span>Changes are kept in memory until saved</span>
           </div>
-        </section>
-
-        <footer class="main-footer">
-          <span>PMaker rebuild · HTML-native editing</span>
-          <span>Preview runs in an isolated frame</span>
-        </footer>
-      </main>
+        </main>
+      </div>
     </div>
   `;
 
@@ -204,16 +170,16 @@ export function mountApp(root: HTMLElement): void {
   const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
-  const refreshPreviewButton = requireElement<HTMLButtonElement>(root, "#refresh-preview");
+  const titleDisplay = requireElement<HTMLButtonElement>(root, "#deck-title-display");
+  const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
-  const editorWorkspace = requireElement<HTMLElement>(root, "#editor-workspace");
-  const pageTitle = requireElement<HTMLElement>(root, "#page-title");
+  const workspace = requireElement<HTMLElement>(root, "#workspace");
   const documentStatus = requireElement<HTMLElement>(root, "#document-status");
   const browserWarning = requireElement<HTMLElement>(root, "#browser-warning");
   const browserWarningText = requireElement<HTMLElement>(root, "#browser-warning-text");
   const message = requireElement<HTMLElement>(root, "#message");
-  const navigation = requireElement<HTMLElement>(root, "#deck-navigation");
-  const activeSlideTitle = requireElement<HTMLElement>(root, "#active-slide-title");
+  const explorer = requireElement<HTMLElement>(root, "#deck-explorer");
+  const activeSlideTitle = requireElement<HTMLInputElement>(root, "#active-slide-title");
   const activeSlidePath = requireElement<HTMLElement>(root, "#active-slide-path");
   const editor = requireElement<HTMLTextAreaElement>(root, "#html-editor");
   const editorGutter = requireElement<HTMLElement>(root, "#editor-gutter");
@@ -222,9 +188,11 @@ export function mountApp(root: HTMLElement): void {
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
   const previewStatus = requireElement<HTMLElement>(root, "#preview-status");
+  const refreshPreviewButton = requireElement<HTMLButtonElement>(root, "#refresh-preview");
 
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
+  let messageTimer: number | undefined;
 
   if (!support.supported) {
     browserWarning.hidden = false;
@@ -244,26 +212,23 @@ export function mountApp(root: HTMLElement): void {
   const createNew = (): void => {
     if (!support.supported || !confirmDiscard()) return;
 
-    const document = createEmptyPmakerDocument();
     session = {
-      document,
+      document: createEmptyPmakerDocument(),
       fileName: "Untitled presentation.pmaker",
       dirty: true
     };
     displayDocument();
-    setMessage("New presentation created. Edit the HTML and save when ready.", "success");
+    showMessage("New presentation created.", "success");
   };
 
   const openDocument = async (): Promise<void> => {
-    if (!support.supported) return;
+    if (!support.supported || !confirmDiscard()) return;
 
     setBusy(true);
     clearMessage();
 
     try {
       const opened = await openPmakerDocument(fileAccess, codec);
-      if (!confirmDiscard()) return;
-
       session = {
         document: opened.document,
         fileHandle: opened.fileHandle,
@@ -271,7 +236,7 @@ export function mountApp(root: HTMLElement): void {
         dirty: false
       };
       displayDocument();
-      setMessage(`Opened ${opened.fileHandle.name}. Select a slide to edit its HTML.`, "success");
+      showMessage(`Opened ${opened.fileHandle.name}.`, "success");
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -300,8 +265,8 @@ export function mountApp(root: HTMLElement): void {
       }
 
       session.dirty = false;
-      documentStatus.textContent = "Saved";
-      setMessage(`Saved ${session.fileName}.`, "success");
+      refreshDocumentStatus();
+      showMessage(`Saved ${session.fileName}.`, "success");
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -322,10 +287,7 @@ export function mountApp(root: HTMLElement): void {
         session.document,
         session.fileName.replace(/\.pmaker$/i, " copy.pmaker")
       );
-      setMessage(
-        `Exported a copy to ${handle.name}. The current document remains ${session.fileName}.`,
-        "success"
-      );
+      showMessage(`Exported copy: ${handle.name}.`, "success");
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -341,58 +303,204 @@ export function mountApp(root: HTMLElement): void {
   function displayDocument(): void {
     if (!session) return;
 
-    const manifest = session.document.manifest;
     welcomePanel.hidden = true;
-    editorWorkspace.hidden = false;
+    workspace.hidden = false;
+    titleDisplay.disabled = false;
+    titleDisplay.hidden = false;
+    titleDisplay.textContent = session.document.manifest.title;
+    titleInput.hidden = true;
+    titleInput.value = session.document.manifest.title;
 
-    const totalSlides = countSlides(manifest);
-    pageTitle.textContent = manifest.title;
-    documentStatus.textContent = session.dirty ? "Unsaved changes" : "Saved";
     saveButton.disabled = false;
     exportButton.disabled = false;
-    refreshPreviewButton.disabled = true;
-    navigation.replaceChildren();
+    pageTitleUpdate();
+    renderExplorer();
 
-    for (const chapter of manifest.chapters) {
-      const navGroup = document.createElement("section");
-      navGroup.className = "nav-group";
+    const firstSlide = session.document.manifest.chapters
+      .flatMap((chapter) => chapter.slides)[0];
 
-      const chapterHeading = document.createElement("div");
-      chapterHeading.className = "nav-group-title";
-      chapterHeading.textContent = chapter.title;
-      navGroup.append(chapterHeading);
+    if (firstSlide) selectSlide(firstSlide.id);
+    else showEmptyEditor();
 
-      const slideList = document.createElement("div");
-      slideList.className = "slide-list";
-
-      for (const slide of chapter.slides) {
-        slideList.append(createSlideButton(slide, () => selectSlide(slide)));
-      }
-
-      navGroup.append(slideList);
-      navigation.append(navGroup);
-    }
-
-    if (totalSlides === 0) {
-      const empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "This presentation has no slides yet.";
-      navigation.append(empty);
-      session.selectedSlideId = undefined;
-      editor.value = "";
-      editor.disabled = true;
-      updateEditorMetadata();
-      previewFrame.srcdoc = "";
-      previewStatus.textContent = "No slide selected";
-      return;
-    }
-
-    const firstSlide = manifest.chapters.flatMap((chapter) => chapter.slides)[0];
-    if (firstSlide) selectSlide(firstSlide);
+    refreshDocumentStatus();
   }
 
-  function selectSlide(slide: SlideReference): void {
+  function pageTitleUpdate(): void {
     if (!session) return;
+    titleDisplay.textContent = session.document.manifest.title;
+    document.title = `${session.document.manifest.title} — pmaker`;
+  }
+
+  function beginDeckRename(): void {
+    if (!session) return;
+
+    titleInput.value = session.document.manifest.title;
+    titleDisplay.hidden = true;
+    titleInput.hidden = false;
+    titleInput.focus();
+    titleInput.select();
+  }
+
+  function finishDeckRename(commit: boolean): void {
+    if (!session) return;
+
+    const value = titleInput.value.trim();
+    titleInput.hidden = true;
+    titleDisplay.hidden = false;
+
+    if (commit && value && value !== session.document.manifest.title) {
+      session.document.manifest.title = value;
+      markDirty();
+      pageTitleUpdate();
+    } else {
+      titleInput.value = session.document.manifest.title;
+    }
+  }
+
+  function renderExplorer(): void {
+    if (!session) return;
+
+    renderDeckExplorer(
+      explorer,
+      session.document.manifest,
+      session.selectedSlideId,
+      {
+        onCreateSlide: (chapterId) => {
+          const slide = createSlide(session!.document, chapterId);
+          markDirty();
+          renderExplorer();
+          selectSlide(slide.id);
+          showMessage("Slide added.", "success");
+        },
+        onCreateChapter: () => {
+          const chapter = createChapter(session!.document.manifest);
+          markDirty();
+          renderExplorer();
+          showMessage(`Created ${chapter.title}.`, "success");
+        },
+        onDeleteEmptyChapter: (chapterId) => {
+          try {
+            deleteEmptyChapter(session!.document.manifest, chapterId);
+            markDirty();
+            renderExplorer();
+            showMessage("Chapter deleted.", "success");
+          } catch (error) {
+            showError(error);
+          }
+        },
+        onSelectSlide: (slideId) => selectSlide(slideId),
+        onRenameSlide: (slideId, title) => {
+          renameSlide(session!.document.manifest, slideId, title);
+          markDirty();
+          renderExplorer();
+          if (session!.selectedSlideId === slideId) {
+            activeSlideTitle.value = title;
+          }
+        },
+        onRenameChapter: (chapterId, title) => {
+          renameChapter(session!.document.manifest, chapterId, title);
+          markDirty();
+          renderExplorer();
+        },
+        onDuplicateSlide: (slideId) => {
+          try {
+            const duplicate = duplicateSlide(session!.document, slideId);
+            markDirty();
+            renderExplorer();
+            selectSlide(duplicate.id);
+            showMessage("Slide duplicated.", "success");
+          } catch (error) {
+            showError(error);
+          }
+        },
+        onDeleteSlide: (slideId) => {
+          const removedSlide = findSlide(session!.document.manifest, slideId);
+          const title = removedSlide?.title ?? "this slide";
+          if (!window.confirm(`Delete "${title}"?`)) return;
+
+          const previousOrder = session!.document.manifest.chapters
+            .flatMap((chapter) => chapter.slides);
+          const oldIndex = previousOrder.findIndex((slide) => slide.id === slideId);
+          deleteSlide(session!.document, slideId);
+          markDirty();
+
+          const remaining = session!.document.manifest.chapters
+            .flatMap((chapter) => chapter.slides);
+          const next = remaining[Math.min(Math.max(0, oldIndex), remaining.length - 1)];
+          if (next) session!.selectedSlideId = next.id;
+          else session!.selectedSlideId = undefined;
+
+          renderExplorer();
+          if (next) selectSlide(next.id);
+          else showEmptyEditor();
+          showMessage("Slide deleted.", "success");
+        },
+        onMoveSlide: (slideId, targetChapterId, targetSlideId, placeAfter) => {
+          try {
+            moveSlide(
+              session!.document.manifest,
+              slideId,
+              targetChapterId,
+              targetSlideId,
+              placeAfter
+            );
+            markDirty();
+            renderExplorer();
+            if (session!.selectedSlideId) highlightSelectedSlide();
+          } catch (error) {
+            showError(error);
+          }
+        },
+        onReorderChapter: (chapterId, targetChapterId, placeAfter) => {
+          reorderChapter(
+            session!.document.manifest,
+            chapterId,
+            targetChapterId,
+            placeAfter
+          );
+          markDirty();
+          renderExplorer();
+          highlightSelectedSlide();
+        },
+        onAssignSlidePresenter: (slideId, presenterId) => {
+          assignSlidePresenter(session!.document.manifest, slideId, presenterId);
+          markDirty();
+          renderExplorer();
+        },
+        onAssignChapterPresenter: (chapterId, presenterId) => {
+          assignChapterPresenter(session!.document.manifest, chapterId, presenterId);
+          markDirty();
+          renderExplorer();
+          showMessage("Presenter applied to chapter.", "success");
+        },
+        onManagePresenters: () => {
+          openPresenterManager(session!.document.manifest.presenters ?? [], (presenters) => {
+            const ids = new Set(presenters.map((presenter) => presenter.id));
+            for (const chapter of session!.document.manifest.chapters) {
+              if (chapter.presenterId && !ids.has(chapter.presenterId)) {
+                delete chapter.presenterId;
+              }
+              for (const slide of chapter.slides) {
+                if (slide.presenterId && !ids.has(slide.presenterId)) {
+                  delete slide.presenterId;
+                }
+              }
+            }
+            session!.document.manifest.presenters = presenters;
+            markDirty();
+            renderExplorer();
+            showMessage("Presenter list updated.", "success");
+          });
+        }
+      }
+    );
+  }
+
+  function selectSlide(slideId: string): void {
+    if (!session) return;
+
+    const slide = findSlide(session.document.manifest, slideId);
+    if (!slide) return;
 
     const file = session.document.files.find((entry) => entry.path === slide.file);
     if (!file) {
@@ -400,67 +508,78 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
-    session.selectedSlideId = slide.id;
+    session.selectedSlideId = slideId;
     editor.value = new TextDecoder().decode(file.data);
     editor.scrollTop = 0;
     editorGutter.style.transform = "translateY(0)";
     editor.disabled = false;
+
+    activeSlideTitle.disabled = false;
+    activeSlideTitle.value = slide.title ?? fileName(slide.file);
     refreshPreviewButton.disabled = false;
-    activeSlideTitle.textContent = slide.title ?? fileName(slide.file);
     activeSlidePath.textContent = slide.file;
 
-    for (const active of root.querySelectorAll(".slide-nav-item.is-active")) {
-      active.classList.remove("is-active");
-    }
-
-    const selectedButton = Array.from(
-      root.querySelectorAll<HTMLButtonElement>(".slide-nav-item")
-    ).find((button) => button.dataset.slideId === slide.id);
-    selectedButton?.classList.add("is-active");
-
     updateEditorMetadata();
+    renderExplorer();
     renderPreview();
-    editor.focus();
-    editor.setSelectionRange(0, 0);
     updateCursorPosition();
   }
 
-  function createSlideButton(
-    slide: SlideReference,
-    onSelect: () => void
-  ): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "slide-nav-item";
-    button.dataset.slideId = slide.id;
+  function showEmptyEditor(): void {
+    if (!session) return;
 
-    const marker = document.createElement("span");
-    marker.className = "slide-marker";
-    marker.textContent = "HTML";
+    session.selectedSlideId = undefined;
+    activeSlideTitle.disabled = true;
+    activeSlideTitle.value = "No slide selected";
+    activeSlidePath.textContent = "Add a slide from the sidebar.";
+    editor.value = "";
+    editor.disabled = true;
+    lineCount.textContent = "0 lines";
+    editorGutter.textContent = "";
+    cursorPosition.textContent = "Ln 1, Col 1";
+    refreshPreviewButton.disabled = true;
+    previewFrame.srcdoc = "";
+    previewStatus.textContent = "No slide selected";
+  }
 
-    const label = document.createElement("span");
-    label.className = "slide-nav-label";
-    label.textContent = slide.title ?? fileName(slide.file);
+  function highlightSelectedSlide(): void {
+    if (!session?.selectedSlideId) return;
+    const active = explorer.querySelector<HTMLElement>(
+      `.slide-row[data-slide-id="${CSS.escape(session.selectedSlideId)}"]`
+    );
+    explorer.querySelectorAll(".slide-row.is-active").forEach((row) => {
+      row.classList.remove("is-active");
+    });
+    active?.classList.add("is-active");
+  }
 
-    button.append(marker, label);
-    button.addEventListener("click", onSelect);
-    return button;
+  function markDirty(): void {
+    if (!session) return;
+    session.dirty = true;
+    refreshDocumentStatus();
+  }
+
+  function refreshDocumentStatus(): void {
+    if (!session) {
+      documentStatus.textContent = "No document";
+      return;
+    }
+
+    documentStatus.textContent = session.dirty ? "Unsaved changes" : "Saved";
+    documentStatus.classList.toggle("is-dirty", session.dirty);
   }
 
   function updateSource(): void {
     if (!session?.selectedSlideId) return;
 
-    const slide = session.document.manifest.chapters
-      .flatMap((chapter) => chapter.slides)
-      .find((candidate) => candidate.id === session?.selectedSlideId);
+    const slide = findSlide(session.document.manifest, session.selectedSlideId);
     if (!slide) return;
 
     const file = session.document.files.find((entry) => entry.path === slide.file);
     if (!file) return;
 
     file.data = new TextEncoder().encode(editor.value);
-    session.dirty = true;
-    documentStatus.textContent = "Unsaved changes";
+    markDirty();
     updateEditorMetadata();
     schedulePreview();
   }
@@ -483,7 +602,7 @@ export function mountApp(root: HTMLElement): void {
   function schedulePreview(): void {
     if (previewTimer !== undefined) window.clearTimeout(previewTimer);
     previewStatus.textContent = "Updating…";
-    previewTimer = window.setTimeout(renderPreview, 280);
+    previewTimer = window.setTimeout(renderPreview, 220);
   }
 
   function renderPreview(): void {
@@ -493,10 +612,7 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
-    const slide = session.document.manifest.chapters
-      .flatMap((chapter) => chapter.slides)
-      .find((candidate) => candidate.id === session?.selectedSlideId);
-
+    const slide = findSlide(session.document.manifest, session.selectedSlideId);
     if (!slide) return;
 
     previewFrame.srcdoc = createSlidePreviewSrcDoc(
@@ -504,14 +620,16 @@ export function mountApp(root: HTMLElement): void {
       slide.file,
       editor.value
     );
-    previewStatus.textContent = "Preview updated";
+    previewStatus.textContent = "Updated";
     updatePreviewScale();
   }
 
   function updatePreviewScale(): void {
-    const scale = previewStage.clientWidth / 1280;
-    if (!Number.isFinite(scale) || scale <= 0) return;
+    const availableWidth = previewStage.clientWidth;
+    const availableHeight = previewStage.clientHeight;
+    if (availableWidth <= 0 || availableHeight <= 0) return;
 
+    const scale = Math.min(availableWidth / 1280, availableHeight / 720);
     previewFrame.style.transform = `scale(${scale})`;
     previewFrame.style.width = "1280px";
     previewFrame.style.height = "720px";
@@ -524,27 +642,59 @@ export function mountApp(root: HTMLElement): void {
     welcomeOpenButton.disabled = busy || !support.supported;
     saveButton.disabled = busy || !session || !support.supported;
     exportButton.disabled = busy || !session || !support.supported;
-    refreshPreviewButton.disabled = busy || !session?.selectedSlideId;
     if (busy) documentStatus.textContent = "Working…";
-    else if (session) documentStatus.textContent = session.dirty ? "Unsaved changes" : "Saved";
+    else refreshDocumentStatus();
   }
 
   function clearMessage(): void {
+    if (messageTimer !== undefined) window.clearTimeout(messageTimer);
     message.hidden = true;
     message.textContent = "";
     message.className = "message";
   }
 
-  function setMessage(text: string, kind: "success" | "error"): void {
+  function showMessage(text: string, kind: "success" | "error"): void {
+    clearMessage();
     message.textContent = text;
     message.className = `message message-${kind}`;
     message.hidden = false;
+    messageTimer = window.setTimeout(clearMessage, 3200);
   }
 
   function showError(error: unknown): void {
     const description = error instanceof Error ? error.message : String(error);
-    setMessage(description, "error");
+    showMessage(description, "error");
   }
+
+  function findSlide(manifest: DeckManifest, slideId: string): SlideReference | undefined {
+    return manifest.chapters.flatMap((chapter) => chapter.slides)
+      .find((slide) => slide.id === slideId);
+  }
+
+  titleDisplay.addEventListener("click", beginDeckRename);
+  titleInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finishDeckRename(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finishDeckRename(false);
+    }
+  });
+  titleInput.addEventListener("blur", () => finishDeckRename(true));
+
+  activeSlideTitle.addEventListener("input", () => {
+    if (!session?.selectedSlideId || !activeSlideTitle.value.trim()) return;
+    renameSlide(session.document.manifest, session.selectedSlideId, activeSlideTitle.value);
+    markDirty();
+    renderExplorer();
+  });
+
+  activeSlideTitle.addEventListener("blur", () => {
+    if (!session?.selectedSlideId) return;
+    const slide = findSlide(session.document.manifest, session.selectedSlideId);
+    if (slide) activeSlideTitle.value = slide.title ?? fileName(slide.file);
+  });
 
   newButton.addEventListener("click", createNew);
   welcomeNewButton.addEventListener("click", createNew);
@@ -552,7 +702,9 @@ export function mountApp(root: HTMLElement): void {
   welcomeOpenButton.addEventListener("click", () => void openDocument());
   saveButton.addEventListener("click", () => void saveDocument());
   exportButton.addEventListener("click", () => void exportCopy());
+
   refreshPreviewButton.addEventListener("click", renderPreview);
+  refreshPreviewButton.disabled = true;
 
   editor.addEventListener("input", updateSource);
   editor.addEventListener("click", updateCursorPosition);
@@ -565,14 +717,12 @@ export function mountApp(root: HTMLElement): void {
     if (event.key !== "Tab") return;
 
     event.preventDefault();
-
     const start = editor.selectionStart;
     const end = editor.selectionEnd;
 
     if (event.shiftKey) {
       const lineStart = editor.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-      const prefix = editor.value.slice(lineStart, lineStart + 2);
-      if (prefix === "  ") {
+      if (editor.value.slice(lineStart, lineStart + 2) === "  ") {
         editor.setRangeText("", lineStart, lineStart + 2, "preserve");
         editor.dispatchEvent(new Event("input", { bubbles: true }));
       }

@@ -19,6 +19,7 @@ export function createEmptyPmakerDocument(
       width: 1280,
       height: 720
     },
+    presenters: [],
     chapters: [
       {
         id: chapterId,

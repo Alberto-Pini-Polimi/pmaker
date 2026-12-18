@@ -1,6 +1,6 @@
 # PMaker
 
-PMaker is a local-first, browser-based presentation editor. The new implementation
+PMaker is a local-first, browser-based presentation editor. The implementation
 uses TypeScript, Vite, and plain HTML/CSS without React or an application backend.
 
 ## Run locally
@@ -38,15 +38,25 @@ folder-based project workflow.
 
 The browser must support `showOpenFilePicker()` and `showSaveFilePicker()`
 and the app must run in a secure context (HTTPS or localhost). Otherwise PMaker
-displays a warning and disables document actions. No fallback download workflow,
-autosave, or recovery storage is provided.
+displays a warning and disables document actions. There is no fallback download
+workflow, autosave or recovery storage.
 
-## Current editing workflow
+## Editing the deck
 
-The workspace contains a slide list, a source editor and an isolated live
-preview. Editing changes only the in-memory document. Use Save or Export copy
-to persist the result. The preview embeds local resources from the archive when
-they can be resolved relative to the selected slide.
+The workspace has a compact deck explorer on the left and HTML source editor /
+live preview on the right. It currently supports:
+
+- Adding chapters and slides.
+- Renaming the presentation, chapters and slides inline.
+- Reordering chapters and slides by drag and drop, including moving slides
+  between chapters.
+- Duplicating and deleting slides; empty chapters can be removed.
+- Managing a presenter roster and assigning presenters to individual slides
+  or as a default for an entire chapter.
+
+These deck-structure and source changes are kept in memory until Save or Export
+copy. The deck title, chapter/slide order, slide titles and presenter assignments
+are persisted in `deck.json`.
 
 The source editor currently provides line numbers, Tab indentation and cursor
 position feedback. Syntax highlighting and richer code-editing features can be

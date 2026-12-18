@@ -1,0 +1,430 @@
+import {
+  effectivePresenterId,
+  type DeckManifest,
+  type Presenter,
+  type SlideReference
+} from "../../core/model/deck-manifest";
+
+export interface DeckExplorerActions {
+  onCreateSlide(chapterId: string): void;
+  onCreateChapter(): void;
+  onDeleteEmptyChapter(chapterId: string): void;
+  onSelectSlide(slideId: string): void;
+  onRenameSlide(slideId: string, title: string): void;
+  onRenameChapter(chapterId: string, title: string): void;
+  onDuplicateSlide(slideId: string): void;
+  onDeleteSlide(slideId: string): void;
+  onMoveSlide(
+    slideId: string,
+    targetChapterId: string,
+    targetSlideId?: string,
+    placeAfter?: boolean
+  ): void;
+  onReorderChapter(chapterId: string, targetChapterId: string, placeAfter: boolean): void;
+  onAssignSlidePresenter(slideId: string, presenterId: string | null | undefined): void;
+  onAssignChapterPresenter(chapterId: string, presenterId: string | null): void;
+  onManagePresenters(): void;
+}
+
+export function renderDeckExplorer(
+  container: HTMLElement,
+  manifest: DeckManifest,
+  selectedSlideId: string | undefined,
+  actions: DeckExplorerActions
+): void {
+  container.replaceChildren();
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "explorer-toolbar";
+
+  const heading = document.createElement("span");
+  heading.className = "explorer-heading";
+  heading.textContent = "SLIDES";
+
+  const chapterButton = createToolbarButton("+ Chapter", "Add a chapter");
+  chapterButton.addEventListener("click", actions.onCreateChapter);
+
+  const slideButton = createToolbarButton("+ Slide", "Add a slide to the current chapter");
+  slideButton.addEventListener("click", () => {
+    const currentChapter = findChapter(manifest, selectedSlideId) ?? manifest.chapters[0];
+    if (currentChapter) actions.onCreateSlide(currentChapter.id);
+    else actions.onCreateChapter();
+  });
+
+  toolbar.append(heading, chapterButton, slideButton);
+  container.append(toolbar);
+
+  const list = document.createElement("div");
+  list.className = "explorer-list";
+
+  manifest.chapters.forEach((chapter) => {
+    const section = document.createElement("section");
+    section.className = "chapter-block";
+    section.dataset.chapterId = chapter.id;
+
+    const chapterHeader = document.createElement("div");
+    chapterHeader.className = "chapter-row";
+    chapterHeader.draggable = true;
+    chapterHeader.dataset.chapterId = chapter.id;
+
+    const dragHandle = document.createElement("span");
+    dragHandle.className = "drag-handle";
+    dragHandle.textContent = "⠿";
+    dragHandle.title = "Drag to reorder chapter";
+
+    const chapterName = document.createElement("span");
+    chapterName.className = "chapter-name";
+    chapterName.textContent = chapter.title;
+    chapterName.title = "Double-click to rename chapter";
+
+    const chapterCount = document.createElement("span");
+    chapterCount.className = "chapter-count";
+    chapterCount.textContent = String(chapter.slides.length);
+
+    const addToChapter = createIconButton("+", "Add slide to chapter");
+    addToChapter.addEventListener("click", () => actions.onCreateSlide(chapter.id));
+
+    const deleteChapter = createIconButton("×", "Delete empty chapter");
+    deleteChapter.disabled = chapter.slides.length > 0;
+    deleteChapter.addEventListener("click", () => actions.onDeleteEmptyChapter(chapter.id));
+
+    chapterHeader.append(dragHandle, chapterName, chapterCount, addToChapter, deleteChapter);
+    section.append(chapterHeader);
+
+    chapterName.addEventListener("dblclick", () => {
+      startInlineEdit(chapterName, chapter.title, (value) => {
+        actions.onRenameChapter(chapter.id, value);
+      });
+    });
+
+    chapterHeader.addEventListener("dragstart", (event) => {
+      if ((event.target as HTMLElement).closest("button")) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer?.setData("application/x-pmaker-chapter", chapter.id);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      chapterHeader.classList.add("dragging");
+    });
+
+    chapterHeader.addEventListener("dragend", () => chapterHeader.classList.remove("dragging"));
+
+    chapterHeader.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer?.types.includes("application/x-pmaker-chapter")) return;
+      event.preventDefault();
+      chapterHeader.classList.add("drop-target");
+    });
+
+    chapterHeader.addEventListener("dragleave", () => chapterHeader.classList.remove("drop-target"));
+
+    chapterHeader.addEventListener("drop", (event) => {
+      const draggedId = event.dataTransfer?.getData("application/x-pmaker-chapter");
+      if (!draggedId) return;
+      event.preventDefault();
+      chapterHeader.classList.remove("drop-target");
+      if (draggedId === chapter.id) return;
+      const bounds = chapterHeader.getBoundingClientRect();
+      const after = event.clientY > bounds.top + bounds.height / 2;
+      actions.onReorderChapter(draggedId, chapter.id, after);
+    });
+
+    const slides = document.createElement("div");
+    slides.className = "chapter-slides";
+    slides.dataset.chapterId = chapter.id;
+
+    chapter.slides.forEach((slide, slideIndex) => {
+      const row = createSlideRow(
+        slide,
+        chapter.id,
+        slideIndex + 1,
+        selectedSlideId === slide.id,
+        manifest.presenters ?? [],
+        effectivePresenterId(chapter, slide),
+        actions
+      );
+      slides.append(row);
+    });
+
+    slides.addEventListener("dragover", (event) => {
+      if (!event.dataTransfer?.types.includes("application/x-pmaker-slide")) return;
+      event.preventDefault();
+      slides.classList.add("drop-target");
+    });
+
+    slides.addEventListener("dragleave", (event) => {
+      if (!slides.contains(event.relatedTarget as Node | null)) {
+        slides.classList.remove("drop-target");
+      }
+    });
+
+    slides.addEventListener("drop", (event) => {
+      const slideId = event.dataTransfer?.getData("application/x-pmaker-slide");
+      if (!slideId) return;
+      event.preventDefault();
+      slides.classList.remove("drop-target");
+      if (!(event.target as HTMLElement).closest(".slide-row")) {
+        actions.onMoveSlide(slideId, chapter.id);
+      }
+    });
+
+    section.append(slides);
+    list.append(section);
+  });
+
+  if (manifest.chapters.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "explorer-empty";
+    empty.textContent = "No chapters yet. Add one to start building your deck.";
+    list.append(empty);
+  }
+
+  container.append(list);
+
+  const presenterPanel = document.createElement("div");
+  presenterPanel.className = "presenter-panel";
+
+  const presenterHeading = document.createElement("div");
+  presenterHeading.className = "presenter-heading";
+  presenterHeading.textContent = "PRESENTER";
+  const manageButton = document.createElement("button");
+  manageButton.type = "button";
+  manageButton.className = "text-button";
+  manageButton.textContent = "Manage";
+  manageButton.addEventListener("click", actions.onManagePresenters);
+  presenterPanel.append(createRow(presenterHeading, manageButton));
+
+  const selected = findSlide(manifest, selectedSlideId);
+  const selectedChapter = findChapter(manifest, selectedSlideId);
+  const select = document.createElement("select");
+  select.className = "presenter-select";
+  select.disabled = !selected || !selectedChapter;
+
+  if (selected && selectedChapter) {
+    const inherited = document.createElement("option");
+    inherited.value = "inherit";
+    const chapterPresenter = getPresenter(manifest.presenters ?? [], selectedChapter.presenterId);
+    inherited.textContent = chapterPresenter
+      ? `Chapter default · ${chapterPresenter.name}`
+      : "Use chapter default";
+    select.append(inherited);
+
+    const none = document.createElement("option");
+    none.value = "none";
+    none.textContent = "No presenter";
+    select.append(none);
+
+    for (const presenter of manifest.presenters ?? []) {
+      const option = document.createElement("option");
+      option.value = presenter.id;
+      option.textContent = presenter.name;
+      select.append(option);
+    }
+
+    select.value = selected.presenterId === undefined
+      ? "inherit"
+      : selected.presenterId === null
+        ? "none"
+        : selected.presenterId;
+
+    select.addEventListener("change", () => {
+      const value = select.value === "inherit"
+        ? undefined
+        : select.value === "none"
+          ? null
+          : select.value;
+      actions.onAssignSlidePresenter(selected.id, value);
+    });
+  } else {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Select a slide first";
+    select.append(option);
+  }
+
+  const wholeChapterButton = document.createElement("button");
+  wholeChapterButton.type = "button";
+  wholeChapterButton.className = "text-button whole-chapter-button";
+  wholeChapterButton.textContent = "Apply to chapter";
+  wholeChapterButton.disabled = !selectedChapter;
+  wholeChapterButton.addEventListener("click", () => {
+    if (!selectedChapter) return;
+    const value = select.value === "inherit"
+      ? (selectedChapter.presenterId ?? null)
+      : select.value === "none"
+        ? null
+        : select.value;
+    actions.onAssignChapterPresenter(selectedChapter.id, value);
+  });
+
+  presenterPanel.append(createRow(select, wholeChapterButton));
+  container.append(presenterPanel);
+}
+
+function createSlideRow(
+  slide: SlideReference,
+  chapterId: string,
+  index: number,
+  selected: boolean,
+  presenters: Presenter[],
+  presenterId: string | undefined,
+  actions: DeckExplorerActions
+): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "slide-row" + (selected ? " is-active" : "");
+  row.draggable = true;
+  row.dataset.slideId = slide.id;
+  row.dataset.chapterId = chapterId;
+
+  const main = document.createElement("button");
+  main.type = "button";
+  main.className = "slide-row-main";
+  main.title = "Select slide · double-click its title to rename";
+
+  const number = document.createElement("span");
+  number.className = "slide-number";
+  number.textContent = String(index).padStart(2, "0");
+
+  const title = document.createElement("span");
+  title.className = "slide-title";
+  title.textContent = slide.title ?? fileName(slide.file);
+
+  const presenter = presenters.find((item) => item.id === presenterId);
+  if (presenter) {
+    const marker = document.createElement("span");
+    marker.className = presenter.icon ? "presenter-token" : "presenter-dot";
+    marker.title = presenter.name;
+    if (presenter.icon) {
+      marker.textContent = presenter.icon;
+    } else {
+      marker.style.backgroundColor = presenter.color;
+    }
+    main.append(number, marker, title);
+  } else {
+    main.append(number, title);
+  }
+
+  main.addEventListener("click", () => actions.onSelectSlide(slide.id));
+  title.addEventListener("dblclick", (event) => {
+    event.stopPropagation();
+    startInlineEdit(title, slide.title ?? fileName(slide.file), (value) => {
+      actions.onRenameSlide(slide.id, value);
+    });
+  });
+
+  const rowActions = document.createElement("div");
+  rowActions.className = "slide-row-actions";
+
+  const duplicate = createIconButton("⧉", "Duplicate slide");
+  duplicate.addEventListener("click", () => actions.onDuplicateSlide(slide.id));
+  const remove = createIconButton("×", "Delete slide");
+  remove.classList.add("danger-action");
+  remove.addEventListener("click", () => actions.onDeleteSlide(slide.id));
+
+  rowActions.append(duplicate, remove);
+  row.append(main, rowActions);
+
+  row.addEventListener("dragstart", (event) => {
+    event.dataTransfer?.setData("application/x-pmaker-slide", slide.id);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    row.classList.add("dragging");
+  });
+
+  row.addEventListener("dragend", () => row.classList.remove("dragging"));
+
+  row.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer?.types.includes("application/x-pmaker-slide")) return;
+    event.preventDefault();
+    row.classList.add("drop-target");
+  });
+
+  row.addEventListener("dragleave", () => row.classList.remove("drop-target"));
+
+  row.addEventListener("drop", (event) => {
+    const draggedId = event.dataTransfer?.getData("application/x-pmaker-slide");
+    if (!draggedId || draggedId === slide.id) return;
+    event.preventDefault();
+    row.classList.remove("drop-target");
+
+    const bounds = row.getBoundingClientRect();
+    const after = event.clientY > bounds.top + bounds.height / 2;
+    actions.onMoveSlide(draggedId, chapterId, slide.id, after);
+  });
+
+  return row;
+}
+
+function startInlineEdit(
+  element: HTMLElement,
+  currentValue: string,
+  onCommit: (value: string) => void
+): void {
+  const input = document.createElement("input");
+  input.className = "inline-rename-input";
+  input.value = currentValue;
+  element.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const finish = (commit: boolean): void => {
+    if (finished) return;
+    finished = true;
+    if (commit && input.value.trim()) onCommit(input.value);
+    else input.replaceWith(element);
+  };
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+function createToolbarButton(label: string, title: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "explorer-add-button";
+  button.textContent = label;
+  button.title = title;
+  return button;
+}
+
+function createIconButton(label: string, title: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "row-icon-button";
+  button.textContent = label;
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  return button;
+}
+
+function createRow(...items: HTMLElement[]): HTMLDivElement {
+  const row = document.createElement("div");
+  row.className = "presenter-row";
+  row.append(...items);
+  return row;
+}
+
+function findSlide(manifest: DeckManifest, slideId: string | undefined): SlideReference | undefined {
+  if (!slideId) return undefined;
+  return manifest.chapters.flatMap((chapter) => chapter.slides).find((slide) => slide.id === slideId);
+}
+
+function findChapter(manifest: DeckManifest, slideId: string | undefined) {
+  if (!slideId) return undefined;
+  return manifest.chapters.find((chapter) => chapter.slides.some((slide) => slide.id === slideId));
+}
+
+function getPresenter(presenters: Presenter[], presenterId: string | null | undefined) {
+  return presenters.find((presenter) => presenter.id === presenterId);
+}
+
+function fileName(path: string): string {
+  return path.split("/").at(-1) ?? path;
+}

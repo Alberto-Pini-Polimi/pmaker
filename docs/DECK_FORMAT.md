@@ -2,12 +2,12 @@
 
 ## File extension and container
 
-The only native PMaker project format is `.pmaker`. It is a ZIP archive with
+The only native PMaker document format is `.pmaker`. It is a ZIP archive with
 `deck.json` at its root. The archive is not wrapped in an extra top-level
 folder.
 
-The extension is intentionally descriptive and tied to the application name.
-The MIME type used in browser file-picker filters is `application/zip`.
+The browser file picker identifies the file as a ZIP container and filters by
+the `.pmaker` extension.
 
 ## Internal structure
 
@@ -16,8 +16,8 @@ MyPresentation.pmaker
 └── ZIP contents
     ├── deck.json
     ├── slides/
-    │   ├── introduction.html
-    │   └── conclusion.html
+    │   ├── slide-<stable-id>.html
+    │   └── ...
     ├── assets/
     │   ├── diagram.svg
     │   └── logo.png
@@ -27,8 +27,8 @@ MyPresentation.pmaker
     └── theme.json
 ```
 
-The manifest is the index of the document. Slide IDs are stable identities;
-file paths are locations and can change without changing those IDs.
+The archive is the project document. Its HTML, CSS, JS, images, fonts, video,
+audio and other resources stay as ordinary files.
 
 ## Manifest example
 
@@ -38,15 +38,41 @@ file paths are locations and can change without changing those IDs.
   "id": "deck-example",
   "title": "My presentation",
   "slideSize": { "width": 1280, "height": 720 },
+  "presenters": [
+    {
+      "id": "presenter-alex",
+      "name": "Alex",
+      "color": "#635bdb",
+      "icon": "🎤"
+    },
+    {
+      "id": "presenter-sam",
+      "name": "Sam",
+      "color": "#159b78"
+    }
+  ],
   "chapters": [
     {
       "id": "chapter-introduction",
       "title": "Introduction",
+      "presenterId": "presenter-alex",
       "slides": [
         {
-          "id": "slide-introduction",
-          "file": "slides/introduction.html",
-          "title": "Introduction"
+          "id": "slide-context",
+          "file": "slides/slide-context.html",
+          "title": "Context"
+        },
+        {
+          "id": "slide-problem",
+          "file": "slides/slide-problem.html",
+          "title": "The problem",
+          "presenterId": "presenter-sam"
+        },
+        {
+          "id": "slide-summary",
+          "file": "slides/slide-summary.html",
+          "title": "Summary",
+          "presenterId": null
         }
       ]
     }
@@ -55,26 +81,46 @@ file paths are locations and can change without changing those IDs.
 }
 ```
 
-The `theme` property is optional. Asset paths inside slide HTML remain
-relative to the slide file. CSS, JavaScript, images, fonts, video, audio, and
-other resources are ordinary archive entries.
+## Chapter and slide ordering
+
+- The order of entries in `chapters` defines chapter order.
+- The order of entries in `chapter.slides` defines slide order inside a chapter.
+- Dragging a chapter or slide in the deck explorer updates these arrays.
+- Moving a slide between chapters preserves its stable ID and HTML path.
+- Renaming a slide changes `title`; it does not rename its internal HTML file.
+
+## Presenters
+
+`presenters` is an optional roster of unique presenter IDs, names, six-digit hex
+colors and optional short icons.
+
+- `chapter.presenterId` sets the chapter's default presenter.
+- An omitted `slide.presenterId` inherits the chapter default.
+- A string `slide.presenterId` overrides the chapter default.
+- `slide.presenterId: null` explicitly marks the slide as having no presenter.
+- Applying a presenter to a chapter changes its default and clears slide-level
+  overrides in that chapter.
+- Presenter IDs referenced by chapters or slides must exist in the roster.
+
+The `presenters` property is optional when reading early version-1 documents;
+missing rosters are treated as empty. This keeps existing documents compatible.
 
 ## Versioning and validation
 
 - `formatVersion` is mandatory and currently equals `1`.
 - Unknown versions are rejected instead of being guessed or silently rewritten.
-- Deck, chapter, and slide IDs must be unique within their respective scopes.
+- Deck, chapter, slide and presenter IDs must be unique within their scopes.
 - Slide file paths must be relative and cannot contain parent-directory segments.
 - A slide file cannot be referenced by multiple slides.
 - Slide dimensions must be positive finite numbers.
-- The archive must contain every slide file and the optional theme file.
+- The archive must contain every referenced slide file and optional theme file.
 
 Future incompatible format changes must introduce a new version and an explicit
-migration path. The file extension alone does not determine compatibility.
+migration path.
 
 ## Saving
 
 The complete archive is decoded into memory while the document is being edited.
 Save overwrites the currently opened `.pmaker` file. Export copy writes the
 current document to another `.pmaker` file without changing the open document.
-There is no folder-based project mode.
+There is no folder-based project mode or autosave.
