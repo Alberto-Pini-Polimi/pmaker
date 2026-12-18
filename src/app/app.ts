@@ -59,12 +59,12 @@ export function mountApp(root: HTMLElement): void {
         <button class="header-button" id="new-presentation" type="button">New</button>
         <button class="header-button" id="open-presentation" type="button">Open</button>
         <button class="header-button" id="export-copy" type="button" disabled>Export copy</button>
-        <button class="header-button" id="toggle-code-view" type="button" disabled aria-pressed="false">Preview only</button>
-        <select id="theme-select" class="theme-select" aria-label="Color theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+        <button class="header-icon-button" id="toggle-code-view" type="button" disabled aria-pressed="false" aria-label="Hide code editor" title="Hide code editor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>
+        </button>
+        <button class="header-icon-button" id="theme-toggle" type="button" aria-label="Color theme: System" title="Color theme: System">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+        </button>
         <button class="header-button header-button-primary" id="save-document" type="button" disabled>Save <kbd>Ctrl S</kbd></button>
       </header>
 
@@ -167,7 +167,7 @@ export function mountApp(root: HTMLElement): void {
   const editorSplit = requireElement<HTMLElement>(root, ".editor-split");
   const editorPreviewResizer = requireElement<HTMLElement>(root, "#editor-preview-resizer");
   const toggleCodeViewButton = requireElement<HTMLButtonElement>(root, "#toggle-code-view");
-  const themeSelect = requireElement<HTMLSelectElement>(root, "#theme-select");
+  const themeToggleButton = requireElement<HTMLButtonElement>(root, "#theme-toggle");
   const appShell = requireElement<HTMLElement>(root, ".app-shell");
   const documentStatus = requireElement<HTMLElement>(root, "#document-status");
   const browserWarning = requireElement<HTMLElement>(root, "#browser-warning");
@@ -188,6 +188,12 @@ export function mountApp(root: HTMLElement): void {
   type ThemePreference = "system" | "light" | "dark";
   const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
 
+  const themeIcons: Record<ThemePreference, string> = {
+    system: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>',
+    light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>',
+    dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path></svg>'
+  };
+
   function readThemePreference(): ThemePreference {
     try {
       const stored = localStorage.getItem("pmaker-theme");
@@ -200,6 +206,18 @@ export function mountApp(root: HTMLElement): void {
 
   let themePreference: ThemePreference = readThemePreference();
 
+  function updateThemeToggle(): void {
+    const order: ThemePreference[] = ["system", "light", "dark"];
+    const next = order[(order.indexOf(themePreference) + 1) % order.length];
+    const label = themePreference[0].toUpperCase() + themePreference.slice(1);
+    themeToggleButton.innerHTML = themeIcons[themePreference];
+    themeToggleButton.title = `Theme: ${label} · click to switch to ${next}`;
+    themeToggleButton.setAttribute(
+      "aria-label",
+      `Color theme: ${label}. Activate to switch to ${next}.`
+    );
+  }
+
   function applyTheme(): void {
     const resolved = themePreference === "system"
       ? (systemColorScheme.matches ? "dark" : "light")
@@ -207,13 +225,12 @@ export function mountApp(root: HTMLElement): void {
 
     appShell.dataset.theme = resolved;
     document.body.dataset.pmakerTheme = resolved;
-    themeSelect.value = themePreference;
+    updateThemeToggle();
   }
 
-  themeSelect.addEventListener("change", () => {
-    const next = themeSelect.value;
-    if (next !== "system" && next !== "light" && next !== "dark") return;
-    themePreference = next;
+  themeToggleButton.addEventListener("click", () => {
+    const order: ThemePreference[] = ["system", "light", "dark"];
+    themePreference = order[(order.indexOf(themePreference) + 1) % order.length];
     try {
       localStorage.setItem("pmaker-theme", themePreference);
     } catch {
@@ -369,11 +386,16 @@ export function mountApp(root: HTMLElement): void {
     setEditorPaneWidth(current + (event.key === "ArrowRight" ? 16 : -16));
   });
 
+  const showCodeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"></path></svg>';
+  const hideCodeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>';
+
   function setPreviewOnly(enabled: boolean): void {
     workspace.classList.toggle("preview-only", enabled);
-    toggleCodeViewButton.textContent = enabled ? "Show code" : "Preview only";
+    toggleCodeViewButton.innerHTML = enabled ? showCodeIcon : hideCodeIcon;
     toggleCodeViewButton.setAttribute("aria-pressed", String(enabled));
-    toggleCodeViewButton.title = enabled ? "Show HTML editor" : "Hide HTML editor";
+    const label = enabled ? "Show code editor" : "Hide code editor";
+    toggleCodeViewButton.title = label;
+    toggleCodeViewButton.setAttribute("aria-label", label);
     requestAnimationFrame(updatePreviewScale);
   }
 
@@ -423,22 +445,27 @@ export function mountApp(root: HTMLElement): void {
     clearMessage();
 
     try {
+      let diagnostics: PmakerSaveDiagnostics;
       if (!session.fileHandle) {
-        const handle = await exportPmakerCopy(
+        const exported = await exportPmakerCopy(
           fileAccess,
           codec,
           session.document,
           session.fileName
         );
-        session.fileHandle = handle;
-        session.fileName = handle.name;
+        session.fileHandle = exported.fileHandle;
+        session.fileName = exported.fileHandle.name;
+        diagnostics = exported.diagnostics;
       } else {
-        await savePmakerDocument(codec, session.fileHandle, session.document);
+        diagnostics = await savePmakerDocument(codec, session.fileHandle, session.document);
       }
 
       session.dirty = false;
       refreshDocumentStatus();
-      showMessage(`Saved ${session.fileName}.`, "success");
+      showMessage(
+        `Saved ${session.fileName} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · file write ${formatDuration(diagnostics.writeDurationMs)}`,
+        "success"
+      );
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -453,13 +480,17 @@ export function mountApp(root: HTMLElement): void {
     clearMessage();
 
     try {
-      const handle = await exportPmakerCopy(
+      const exported = await exportPmakerCopy(
         fileAccess,
         codec,
         session.document,
         session.fileName.replace(/\.pmaker$/i, " copy.pmaker")
       );
-      showMessage(`Exported copy: ${handle.name}.`, "success");
+      const { diagnostics } = exported;
+      showMessage(
+        `Exported copy: ${exported.fileHandle.name} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · file write ${formatDuration(diagnostics.writeDurationMs)}`,
+        "success"
+      );
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -890,6 +921,14 @@ export function mountApp(root: HTMLElement): void {
     event.preventDefault();
     event.returnValue = "";
   });
+}
+
+function formatDuration(durationMs: number): string {
+  return durationMs < 1 ? "<1 ms" : `${durationMs.toFixed(durationMs < 10 ? 1 : 0)} ms`;
+}
+
+function formatBytes(bytes: number): string {
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function requireElement<T extends HTMLElement>(root: ParentNode, selector: string): T {
