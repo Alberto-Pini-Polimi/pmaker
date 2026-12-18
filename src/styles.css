@@ -509,26 +509,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border: 1px solid rgba(20,25,40,.12);
   border-radius: 50%;
 }
-.slide-row-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 1px;
-  opacity: 0;
-  transition: opacity 100ms ease;
-}
-.slide-row:hover .slide-row-actions,
-.slide-row:focus-within .slide-row-actions { opacity: 1; }
-.inline-rename-input {
-  width: min(100%, 190px);
-  min-width: 0;
-  height: 25px;
-  padding: 0 5px;
-  border: 1px solid #beb8ff;
-  border-radius: 4px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 12px;
-}
 .explorer-empty {
   padding: 17px 9px;
   color: #9298a5;
@@ -825,26 +805,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #8b919e;
   font-size: 10px;
 }
-.editor-hint {
-  display: flex;
-  min-height: 29px;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 16px;
-  padding: 0 13px 4px;
-  color: #969ca8;
-  font-size: 10px;
-}
-.editor-hint kbd {
-  display: inline-block;
-  padding: 1px 4px;
-  border: 1px solid #dfe2e8;
-  border-radius: 3px;
-  background: white;
-  color: #687080;
-  font-family: inherit;
-  font-size: 9px;
-}
 
 /* Presenter manager */
 .presenter-dialog {
@@ -967,4 +927,208 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #626a79;
   font-size: 12px;
   line-height: 1;
+}
+
+
+/* Compact workspace and draggable sidebar split */
+.workspace {
+  --sidebar-width: 278px;
+  min-width: 0;
+}
+
+.studio-sidebar {
+  width: var(--sidebar-width);
+  min-width: 210px;
+  max-width: 500px;
+  flex: 0 0 var(--sidebar-width);
+}
+
+.sidebar-resizer {
+  position: relative;
+  z-index: 8;
+  width: 6px;
+  min-width: 6px;
+  flex: 0 0 6px;
+  background: #f0f1f4;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 100ms ease;
+}
+.sidebar-resizer::before {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
+}
+.sidebar-resizer::after {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: #c7cbd4;
+  content: "";
+  transform: translateY(-50%);
+}
+.sidebar-resizer:hover,
+.sidebar-resizer:focus-visible {
+  background: #e9e7ff;
+  outline: none;
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after {
+  background: var(--accent);
+}
+body.is-resizing-sidebar,
+body.is-resizing-sidebar * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Source and preview now consume the full workspace height. */
+.studio-main {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.editor-split {
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 6px;
+  padding: 0;
+  overflow: hidden;
+}
+.editor-panel,
+.preview-panel {
+  min-height: 0;
+  border-radius: 0;
+  border-top: 0;
+  border-bottom: 0;
+}
+.editor-panel:first-child { border-left: 0; }
+.preview-panel:last-child { border-right: 0; }
+.editor-wrap { min-height: 0; flex: 1 1 auto; }
+.preview-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 0;
+  padding: 8px;
+}
+.preview-stage {
+  width: 100%;
+  max-height: 100%;
+  flex: 0 1 auto;
+}
+.editor-statusbar {
+  min-height: 23px;
+  justify-content: flex-end;
+  padding: 0 12px;
+}
+.editor-toolbar,
+.editor-hint,
+.preview-caption {
+  display: none !important;
+}
+
+/* Native, compact right-click menu for slide and chapter actions. */
+.slide-context-menu {
+  position: fixed;
+  z-index: 10000;
+  min-width: 190px;
+  max-width: min(250px, calc(100vw - 16px));
+  padding: 5px;
+  border: 1px solid #dfe2e9;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 10px 32px rgba(28, 33, 50, .17);
+  color: #343a47;
+}
+.context-menu-item-wrap { position: relative; }
+.context-menu-item {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 17px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.context-menu-item:hover:not(:disabled),
+.context-menu-item:focus-visible {
+  outline: none;
+  background: #f1f0ff;
+  color: var(--accent);
+}
+.context-menu-item:disabled { cursor: default; opacity: .35; }
+.context-menu-item.danger { color: #bd4750; }
+.context-menu-item.danger:hover:not(:disabled) {
+  background: #fff0f0;
+  color: #b63843;
+}
+.context-menu-arrow { color: #9aa0ac; font-size: 17px; line-height: 1; }
+.context-submenu {
+  position: absolute;
+  top: -5px;
+  left: calc(100% - 3px);
+  z-index: 2;
+  min-width: 155px;
+  max-width: 220px;
+  max-height: min(280px, 60vh);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid #dfe2e9;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 10px 32px rgba(28, 33, 50, .17);
+}
+.context-submenu[hidden] { display: none !important; }
+.slide-context-menu.opens-left .context-submenu {
+  right: calc(100% - 3px);
+  left: auto;
+}
+.context-menu-empty { padding: 8px 9px; color: #9298a5; font-size: 11px; }
+
+/* Keep the split-view usable when the browser window is narrower. */
+@media (max-width: 1120px) {
+  .editor-split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .editor-panel,
+  .preview-panel { min-height: 0; }
+  .studio-main { overflow: hidden; }
+}
+
+@media (max-width: 760px) {
+  .sidebar-resizer { display: none; }
+  .studio-sidebar {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    flex: 0 0 190px;
+    max-height: 190px;
+  }
+  .editor-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(280px, 1fr) minmax(280px, 1fr);
+    overflow: auto;
+  }
+  .editor-panel,
+  .preview-panel {
+    min-height: 280px;
+    border: 1px solid #e0e3e9;
+    border-radius: 6px;
+  }
 }

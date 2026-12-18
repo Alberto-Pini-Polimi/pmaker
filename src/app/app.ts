@@ -72,14 +72,11 @@ export function mountApp(root: HTMLElement): void {
       <section id="welcome-panel" class="welcome-panel">
         <div class="welcome-card">
           <div class="welcome-mark">P</div>
-          <div class="eyebrow">PMaker STUDIO</div>
           <h1>Make ideas<br>presentable.</h1>
-          <p>Work directly with editable HTML slides, grouped into chapters and kept together in one portable document.</p>
           <div class="welcome-actions">
             <button class="button button-primary button-large" id="welcome-new" type="button">＋ New presentation</button>
             <button class="button button-secondary button-large" id="welcome-open" type="button">Open .pmaker</button>
           </div>
-          <div class="welcome-caption">LOCAL-FIRST · HTML-NATIVE · NO BACKEND</div>
         </div>
       </section>
 
@@ -88,19 +85,19 @@ export function mountApp(root: HTMLElement): void {
           <div id="deck-explorer" class="deck-explorer" aria-label="Deck structure"></div>
         </aside>
 
-        <main class="studio-main">
-          <div class="editor-toolbar">
-            <div class="active-slide-info">
-              <span class="eyebrow">EDITING SLIDE</span>
-              <input id="active-slide-title" class="active-slide-title" type="text" value="Select a slide" disabled aria-label="Slide title">
-              <span id="active-slide-path" class="active-slide-path"> </span>
-            </div>
-            <div class="editor-toolbar-right">
-              <span id="source-line-count" class="editor-meta">0 lines</span>
-              <button class="icon-toolbar-button" id="refresh-preview" type="button" title="Refresh preview" aria-label="Refresh preview">↻</button>
-            </div>
-          </div>
+        <div
+          id="sidebar-resizer"
+          class="sidebar-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          aria-valuemin="210"
+          aria-valuemax="500"
+          aria-valuenow="278"
+          tabindex="0"
+        ></div>
 
+        <main class="studio-main">
           <div class="editor-split">
             <section class="editor-panel" aria-label="HTML source editor">
               <div class="panel-heading">
@@ -108,7 +105,6 @@ export function mountApp(root: HTMLElement): void {
                   <span class="panel-dot panel-dot-html"></span>
                   <strong>HTML</strong>
                 </div>
-                <span class="panel-heading-meta">Source</span>
               </div>
               <div class="editor-wrap">
                 <pre id="editor-gutter" class="editor-gutter" aria-hidden="true">1</pre>
@@ -124,9 +120,7 @@ export function mountApp(root: HTMLElement): void {
                 ></textarea>
               </div>
               <div class="editor-statusbar">
-                <span>HTML</span>
                 <span id="cursor-position">Ln 1, Col 1</span>
-                <span>Spaces: 2</span>
               </div>
             </section>
 
@@ -147,17 +141,8 @@ export function mountApp(root: HTMLElement): void {
                     referrerpolicy="no-referrer"
                   ></iframe>
                 </div>
-                <div class="preview-caption">
-                  <span>1280 × 720</span>
-                  <span id="preview-status">Waiting for a slide</span>
-                </div>
               </div>
             </section>
-          </div>
-          <div class="editor-hint">
-            <span><kbd>Tab</kbd> indent</span>
-            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> save</span>
-            <span>Changes are kept in memory until saved</span>
           </div>
         </main>
       </div>
@@ -179,16 +164,12 @@ export function mountApp(root: HTMLElement): void {
   const browserWarningText = requireElement<HTMLElement>(root, "#browser-warning-text");
   const message = requireElement<HTMLElement>(root, "#message");
   const explorer = requireElement<HTMLElement>(root, "#deck-explorer");
-  const activeSlideTitle = requireElement<HTMLInputElement>(root, "#active-slide-title");
-  const activeSlidePath = requireElement<HTMLElement>(root, "#active-slide-path");
+  const sidebarResizer = requireElement<HTMLElement>(root, "#sidebar-resizer");
   const editor = requireElement<HTMLTextAreaElement>(root, "#html-editor");
   const editorGutter = requireElement<HTMLElement>(root, "#editor-gutter");
-  const lineCount = requireElement<HTMLElement>(root, "#source-line-count");
   const cursorPosition = requireElement<HTMLElement>(root, "#cursor-position");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
-  const previewStatus = requireElement<HTMLElement>(root, "#preview-status");
-  const refreshPreviewButton = requireElement<HTMLButtonElement>(root, "#refresh-preview");
 
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
@@ -208,6 +189,63 @@ export function mountApp(root: HTMLElement): void {
   const resizeObserver = new ResizeObserver(updatePreviewScale);
   resizeObserver.observe(previewStage);
   window.addEventListener("resize", updatePreviewScale);
+
+  let resizingSidebar = false;
+  let sidebarPointerId: number | undefined;
+  const defaultSidebarWidth = 278;
+  const minSidebarWidth = 210;
+  const maxSidebarWidth = 500;
+
+  function setSidebarWidth(width: number): void {
+    const nextWidth = Math.max(minSidebarWidth, Math.min(maxSidebarWidth, width));
+    workspace.style.setProperty("--sidebar-width", `${nextWidth}px`);
+    sidebarResizer.setAttribute("aria-valuenow", String(Math.round(nextWidth)));
+    updatePreviewScale();
+  }
+
+  sidebarResizer.addEventListener("pointerdown", (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    resizingSidebar = true;
+    sidebarPointerId = event.pointerId;
+    sidebarResizer.setPointerCapture(event.pointerId);
+    document.body.classList.add("is-resizing-sidebar");
+    event.preventDefault();
+  });
+
+  sidebarResizer.addEventListener("pointermove", (event: PointerEvent) => {
+    if (!resizingSidebar || event.pointerId !== sidebarPointerId) return;
+    const workspaceLeft = workspace.getBoundingClientRect().left;
+    setSidebarWidth(event.clientX - workspaceLeft);
+  });
+
+  const finishSidebarResize = (event: PointerEvent): void => {
+    if (!resizingSidebar || event.pointerId !== sidebarPointerId) return;
+    resizingSidebar = false;
+    sidebarPointerId = undefined;
+    document.body.classList.remove("is-resizing-sidebar");
+    if (sidebarResizer.hasPointerCapture(event.pointerId)) {
+      sidebarResizer.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  sidebarResizer.addEventListener("pointerup", finishSidebarResize);
+  sidebarResizer.addEventListener("pointercancel", finishSidebarResize);
+  sidebarResizer.addEventListener("lostpointercapture", () => {
+    resizingSidebar = false;
+    sidebarPointerId = undefined;
+    document.body.classList.remove("is-resizing-sidebar");
+  });
+
+  sidebarResizer.addEventListener("dblclick", () => setSidebarWidth(defaultSidebarWidth));
+  sidebarResizer.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home") return;
+    event.preventDefault();
+    const current = Number.parseFloat(
+      getComputedStyle(workspace).getPropertyValue("--sidebar-width")
+    ) || defaultSidebarWidth;
+    if (event.key === "Home") setSidebarWidth(defaultSidebarWidth);
+    else setSidebarWidth(current + (event.key === "ArrowRight" ? 16 : -16));
+  });
 
   const createNew = (): void => {
     if (!support.supported || !confirmDiscard()) return;
@@ -393,9 +431,6 @@ export function mountApp(root: HTMLElement): void {
           renameSlide(session!.document.manifest, slideId, title);
           markDirty();
           renderExplorer();
-          if (session!.selectedSlideId === slideId) {
-            activeSlideTitle.value = title;
-          }
         },
         onRenameChapter: (chapterId, title) => {
           renameChapter(session!.document.manifest, chapterId, title);
@@ -514,10 +549,6 @@ export function mountApp(root: HTMLElement): void {
     editorGutter.style.transform = "translateY(0)";
     editor.disabled = false;
 
-    activeSlideTitle.disabled = false;
-    activeSlideTitle.value = slide.title ?? fileName(slide.file);
-    refreshPreviewButton.disabled = false;
-    activeSlidePath.textContent = slide.file;
 
     updateEditorMetadata();
     renderExplorer();
@@ -529,17 +560,11 @@ export function mountApp(root: HTMLElement): void {
     if (!session) return;
 
     session.selectedSlideId = undefined;
-    activeSlideTitle.disabled = true;
-    activeSlideTitle.value = "No slide selected";
-    activeSlidePath.textContent = "Add a slide from the sidebar.";
     editor.value = "";
     editor.disabled = true;
-    lineCount.textContent = "0 lines";
     editorGutter.textContent = "";
     cursorPosition.textContent = "Ln 1, Col 1";
-    refreshPreviewButton.disabled = true;
     previewFrame.srcdoc = "";
-    previewStatus.textContent = "No slide selected";
   }
 
   function highlightSelectedSlide(): void {
@@ -586,7 +611,6 @@ export function mountApp(root: HTMLElement): void {
 
   function updateEditorMetadata(): void {
     const lineTotal = Math.max(1, editor.value.split("\n").length);
-    lineCount.textContent = `${lineTotal.toLocaleString()} lines`;
     editorGutter.textContent = Array.from(
       { length: lineTotal },
       (_, index) => String(index + 1)
@@ -601,15 +625,13 @@ export function mountApp(root: HTMLElement): void {
 
   function schedulePreview(): void {
     if (previewTimer !== undefined) window.clearTimeout(previewTimer);
-    previewStatus.textContent = "Updating…";
     previewTimer = window.setTimeout(renderPreview, 220);
   }
 
   function renderPreview(): void {
     if (!session?.selectedSlideId) {
       previewFrame.srcdoc = "";
-      previewStatus.textContent = "No slide selected";
-      return;
+        return;
     }
 
     const slide = findSlide(session.document.manifest, session.selectedSlideId);
@@ -620,7 +642,6 @@ export function mountApp(root: HTMLElement): void {
       slide.file,
       editor.value
     );
-    previewStatus.textContent = "Updated";
     updatePreviewScale();
   }
 
@@ -683,18 +704,6 @@ export function mountApp(root: HTMLElement): void {
   });
   titleInput.addEventListener("blur", () => finishDeckRename(true));
 
-  activeSlideTitle.addEventListener("input", () => {
-    if (!session?.selectedSlideId || !activeSlideTitle.value.trim()) return;
-    renameSlide(session.document.manifest, session.selectedSlideId, activeSlideTitle.value);
-    markDirty();
-    renderExplorer();
-  });
-
-  activeSlideTitle.addEventListener("blur", () => {
-    if (!session?.selectedSlideId) return;
-    const slide = findSlide(session.document.manifest, session.selectedSlideId);
-    if (slide) activeSlideTitle.value = slide.title ?? fileName(slide.file);
-  });
 
   newButton.addEventListener("click", createNew);
   welcomeNewButton.addEventListener("click", createNew);
@@ -703,8 +712,6 @@ export function mountApp(root: HTMLElement): void {
   saveButton.addEventListener("click", () => void saveDocument());
   exportButton.addEventListener("click", () => void exportCopy());
 
-  refreshPreviewButton.addEventListener("click", renderPreview);
-  refreshPreviewButton.disabled = true;
 
   editor.addEventListener("input", updateSource);
   editor.addEventListener("click", updateCursorPosition);

@@ -1,5 +1,6 @@
 import {
   effectivePresenterId,
+  type DeckChapter,
   type DeckManifest,
   type Presenter,
   type SlideReference
@@ -97,6 +98,29 @@ export function renderDeckExplorer(
       });
     });
 
+    chapterHeader.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      showContextMenu(event.clientX, event.clientY, [
+        {
+          label: "Rename chapter",
+          action: () => {
+            const value = window.prompt("Chapter name", chapter.title);
+            if (value?.trim()) actions.onRenameChapter(chapter.id, value);
+          }
+        },
+        {
+          label: "Add slide",
+          action: () => actions.onCreateSlide(chapter.id)
+        },
+        {
+          label: "Delete empty chapter",
+          disabled: chapter.slides.length > 0,
+          danger: true,
+          action: () => actions.onDeleteEmptyChapter(chapter.id)
+        }
+      ]);
+    });
+
     chapterHeader.addEventListener("dragstart", (event) => {
       if ((event.target as HTMLElement).closest("button")) {
         event.preventDefault();
@@ -138,6 +162,7 @@ export function renderDeckExplorer(
         chapter.id,
         slideIndex + 1,
         selectedSlideId === slide.id,
+        manifest.chapters,
         manifest.presenters ?? [],
         effectivePresenterId(chapter, slide),
         actions
@@ -265,6 +290,7 @@ function createSlideRow(
   chapterId: string,
   index: number,
   selected: boolean,
+  chapters: DeckChapter[],
   presenters: Presenter[],
   presenterId: string | undefined,
   actions: DeckExplorerActions
@@ -278,7 +304,7 @@ function createSlideRow(
   const main = document.createElement("button");
   main.type = "button";
   main.className = "slide-row-main";
-  main.title = "Select slide · double-click its title to rename";
+  main.title = "Select slide";
 
   const number = document.createElement("span");
   number.className = "slide-number";
@@ -311,17 +337,42 @@ function createSlideRow(
     });
   });
 
-  const rowActions = document.createElement("div");
-  rowActions.className = "slide-row-actions";
+  row.append(main);
 
-  const duplicate = createIconButton("⧉", "Duplicate slide");
-  duplicate.addEventListener("click", () => actions.onDuplicateSlide(slide.id));
-  const remove = createIconButton("×", "Delete slide");
-  remove.classList.add("danger-action");
-  remove.addEventListener("click", () => actions.onDeleteSlide(slide.id));
-
-  rowActions.append(duplicate, remove);
-  row.append(main, rowActions);
+  row.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showContextMenu(event.clientX, event.clientY, [
+      {
+        label: "Open slide",
+        action: () => actions.onSelectSlide(slide.id)
+      },
+      {
+        label: "Rename",
+        action: () => {
+          const value = window.prompt("Slide name", slide.title ?? fileName(slide.file));
+          if (value?.trim()) actions.onRenameSlide(slide.id, value);
+        }
+      },
+      {
+        label: "Duplicate",
+        action: () => actions.onDuplicateSlide(slide.id)
+      },
+      {
+        label: "Move to chapter",
+        submenu: chapters
+          .filter((chapter) => chapter.id !== chapterId)
+          .map((chapter) => ({
+            label: chapter.title,
+            action: () => actions.onMoveSlide(slide.id, chapter.id)
+          }))
+      },
+      {
+        label: "Delete",
+        danger: true,
+        action: () => actions.onDeleteSlide(slide.id)
+      }
+    ]);
+  });
 
   row.addEventListener("dragstart", (event) => {
     event.dataTransfer?.setData("application/x-pmaker-slide", slide.id);
@@ -351,6 +402,122 @@ function createSlideRow(
   });
 
   return row;
+}
+
+
+interface ContextMenuItem {
+  label: string;
+  action?: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+  submenu?: ContextMenuItem[];
+}
+
+let activeContextMenu: HTMLDivElement | undefined;
+
+function closeContextMenu(): void {
+  activeContextMenu?.remove();
+  activeContextMenu = undefined;
+}
+
+document.addEventListener("pointerdown", (event) => {
+  if (activeContextMenu && !activeContextMenu.contains(event.target as Node)) {
+    closeContextMenu();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeContextMenu();
+});
+
+window.addEventListener("scroll", closeContextMenu, true);
+window.addEventListener("blur", closeContextMenu);
+
+function showContextMenu(
+  x: number,
+  y: number,
+  items: ContextMenuItem[]
+): void {
+  closeContextMenu();
+
+  const menu = document.createElement("div");
+  menu.className = "slide-context-menu";
+  menu.setAttribute("role", "menu");
+
+  for (const item of items) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "context-menu-item-wrap";
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "context-menu-item";
+    if (item.danger) button.classList.add("danger");
+    button.disabled = Boolean(item.disabled);
+    button.setAttribute("role", "menuitem");
+
+    const label = document.createElement("span");
+    label.textContent = item.label;
+    button.append(label);
+
+    if (item.submenu) {
+      button.classList.add("has-submenu");
+      const arrow = document.createElement("span");
+      arrow.className = "context-menu-arrow";
+      arrow.textContent = "›";
+      button.append(arrow);
+
+      const submenu = document.createElement("div");
+      submenu.className = "context-submenu";
+      submenu.hidden = true;
+
+      if (item.submenu.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "context-menu-empty";
+        empty.textContent = "No other chapters";
+        submenu.append(empty);
+      } else {
+        for (const child of item.submenu) {
+          const childButton = document.createElement("button");
+          childButton.type = "button";
+          childButton.className = "context-menu-item";
+          childButton.textContent = child.label;
+          childButton.addEventListener("click", () => {
+            closeContextMenu();
+            child.action?.();
+          });
+          submenu.append(childButton);
+        }
+      }
+
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        submenu.hidden = !submenu.hidden;
+        wrapper.classList.toggle("submenu-open", !submenu.hidden);
+      });
+      wrapper.append(button, submenu);
+    } else {
+      button.addEventListener("click", () => {
+        closeContextMenu();
+        item.action?.();
+      });
+      wrapper.append(button);
+    }
+
+    menu.append(wrapper);
+  }
+
+  document.body.append(menu);
+  activeContextMenu = menu;
+
+  const bounds = menu.getBoundingClientRect();
+  const left = Math.max(8, Math.min(x, window.innerWidth - bounds.width - 8));
+  const top = Math.max(8, Math.min(y, window.innerHeight - bounds.height - 8));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+
+  if (left + bounds.width + 190 > window.innerWidth) {
+    menu.classList.add("opens-left");
+  }
 }
 
 function startInlineEdit(

@@ -114,3 +114,16 @@ The static host never receives the selected presentation. The browser grants
 access to the selected file. The slide preview uses a sandboxed iframe without
 `allow-same-origin`, so slide scripts cannot read the editor's DOM or
 same-origin storage.
+
+
+## Interaction details
+
+- Slide actions are exposed in a right-click context menu: open, rename,
+  duplicate, move to another chapter, and delete.
+- Chapter actions are exposed in a right-click context menu, while drag and drop
+  is used to reorder chapters and slides.
+- The sidebar width is adjustable using its divider; the divider also supports
+  keyboard resizing and double-click reset.
+- The editor and preview occupy the remaining workspace height. The slide title
+  is shown in the explorer and is renamed there, rather than in a separate
+  title toolbar above the editor.
