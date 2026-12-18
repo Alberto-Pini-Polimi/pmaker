@@ -2,7 +2,7 @@
 
 **pmaker** è uno studio HTML single-file per creare, modificare, presentare ed esportare presentazioni 16:9 (`1280×720`) progettate per lavorare in sinergia con l'AI (LLM) e restare sempre facilmente modificabili a mano.
 
-Tutte le slide sono normali file `.html` salvati direttamente sul tuo disco (tramite la **File System Access API** del browser), condividono un design system unificato (`slideui.css` e `slideui.js`) e supportano build progressivi, diagrammi SVG animati con camera zoom/pan, formule LaTeX/MathJax, vista relatore ed esportazione diretta in **HTML autonomo** o **PDF 16:9**.
+Tutte le slide sono normali file `.html` salvati direttamente sul tuo disco (tramite la **File System Access API** del browser). Usano il runtime SlideUI per build progressivi, diagrammi SVG animati con camera zoom/pan e formule LaTeX/MathJax; CSS e JavaScript del framework possono essere condivisi dalla root o definiti per capitolo. Il programma include vista relatore ed esportazione in **HTML autonomo** o **PDF 16:9**. Per il reverse engineering completo, consulta la [specifica funzionale e tecnica](PROGRAM_SPECIFICATION.md).
 
 ---
 
@@ -11,47 +11,46 @@ Tutte le slide sono normali file `.html` salvati direttamente sul tuo disco (tra
 ```text
 pmaker/
 ├── README.md
+├── PROGRAM_SPECIFICATION.md
+├── SPEC_SYSTEM_PROMPT.md
+├── NoteDiMiglioramento&Features.md
 └── presentation/
-    ├── pmaker.html          # Applicazione principale (SlideUI v2 Studio)
-    ├── start.sh             # Server locale opzionale su 127.0.0.1:8000
-    ├── vendor/              # Dipendenze locali per l'export PDF diretto (pdf-lib, html-to-image)
-    └── sample-deck/         # Deck di esempio pronto da aprire
-        └── 00-opening/
-            └── 01-welcome.html
+    ├── pmaker.html
+    └── vendor/
+        ├── html-to-image-1.11.13.js
+        ├── html-to-image.LICENSE
+        ├── pdf-lib-1.17.1.min.js
+        ├── pdf-lib.LICENSE.md
+        └── README.md
 ```
 
-> **Nota:** mantieni sempre la cartella `vendor/` accanto a `presentation/pmaker.html`: serve per generare i PDF direttamente dal browser senza finestra di stampa e anche offline.
+La directory `vendor/` contiene esclusivamente le due dipendenze JavaScript usate per l'export PDF diretto: `html-to-image` cattura la slide renderizzata come immagine e `pdf-lib` compone il documento PDF. Mantieni `presentation/vendor/` accanto a `presentation/pmaker.html`. **Non** è una cartella di output e non contiene i deck. L'export HTML autonomo non usa queste librerie.
 
----
+Le altre risorse esterne (per esempio Google Fonts, Ace Editor e MathJax) possono essere caricate da CDN; la generazione AI diretta richiede connettività verso Anthropic. Quindi la presenza di `vendor/` non rende l'intera applicazione completamente offline.
 
 ## Requisiti e avvio rapido
 
 ### Requisiti
-- Un browser Chromium aggiornato (**Google Chrome**, **Microsoft Edge** o **Brave**), necessario per l'accesso in lettura/scrittura alle cartelle locali (`showDirectoryPicker`).
+- Un browser Chromium aggiornato (**Google Chrome**, **Microsoft Edge** o **Brave**), necessario per l'accesso in lettura/scrittura alle directory locali tramite File System Access API.
+- Apri la pagina in un contesto sicuro: direttamente da `file://` oppure da `http://localhost` / `http://127.0.0.1`. Gli indirizzi HTTP su rete locale possono disabilitare l'API di accesso alle cartelle.
 
-### Metodo 1 — Avvio diretto (consigliato)
-1. Apri `presentation/pmaker.html` direttamente in Chrome, Edge o Brave.
-2. Clicca **Scegli cartella deck** e seleziona la cartella della tua presentazione (ad esempio `presentation/sample-deck/`, oppure una cartella vuota per iniziare da zero).
-3. Se la cartella non contiene ancora `slideui.css` e `slideui.js`, `pmaker` li crea automaticamente insieme a una prima slide.
+### Metodo 1 — Apertura diretta
+1. Apri `presentation/pmaker.html` in Chrome, Edge o Brave.
+2. Clicca **Scegli cartella deck** e seleziona una cartella vuota oppure una cartella che contiene già il tuo deck.
+3. Se la cartella non contiene ancora `slideui.css` e `slideui.js`, pmaker crea il framework predefinito e una prima slide.
 
-### Metodo 2 — Server locale (opzionale)
-Utile se nelle slide includi embed esterni (es. player YouTube) o preferisci lavorare su `http://localhost`:
+### Metodo 2 — Server HTTP locale (opzionale)
+Dalla root della repository:
 
-- **Dalla root del repository:**
-  ```bash
-  python3 -m http.server 8000 --bind 127.0.0.1
-  ```
-  Poi apri nel browser: `http://localhost:8000/presentation/pmaker.html`
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-- **Oppure dalla cartella `presentation/`:**
-  ```bash
-  ./start.sh
-  ```
-  Poi apri nel browser: `http://localhost:8000/pmaker.html`
+Poi apri `http://localhost:8000/presentation/pmaker.html`. Questo metodo è utile per contenuti incorporati che richiedono HTTP e per evitare le limitazioni di alcune modalità di apertura.
 
-> **Contesto sicuro:** usa sempre `localhost` o `127.0.0.1` nella barra degli indirizzi (non l'IP LAN né `0.0.0.0`), altrimenti il browser disattiva la File System Access API.
-
----
+### Modalità AI
+- La modalità **API key** comunica direttamente dal browser con Anthropic/Claude. La chiave può essere mantenuta soltanto nella scheda oppure salvata in localStorage.
+- La modalità **Claude Code subscription** dipende da un servizio locale che espone gli endpoint `/api/claude-code/status` e `/api/claude-code/generate`. Il backend che li implementa non è incluso in questa repository: senza quel servizio, questa modalità non è disponibile.
 
 ## Come funziona un deck
 
@@ -74,6 +73,8 @@ mio-deck/
 
 - **Ordinamento automatico:** cartelle e file vengono ordinati in ordine naturale (`00-opening`, `01-introduzione`, `02-risultati` e `01-...`, `02-...`). Ogni capitolo riparte da `01`, mentre il contatore del player è globale su tutto il deck.
 - **Immagini locali:** referenzia file `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg` o `.avif` con percorsi relativi (`<img src="grafico.png">`); `pmaker` li incorpora automaticamente in anteprima, presentazione ed export.
+- **Framework per capitolo:** `slideui.css` e `slideui.js` possono essere presenti nella root o in una directory di capitolo. Se mancano nel capitolo, pmaker cerca nelle directory genitrici fino alla root.
+- **Metadati:** `deck-theme.json` salva lo stile globale; `deck-presenters.json` contiene il roster dei presentatori. Le assegnazioni alle slide sono memorizzate con `data-presenter`.
 - **Salvataggio diretto:** le modifiche nell'editor vengono salvate automaticamente su disco dopo 0,5 s (oppure subito con `Ctrl+S` / `Cmd+S`).
 
 ---
@@ -95,7 +96,7 @@ mio-deck/
 2. Usa **Pennarello** (sottile, medio o evidenziatore) e **Testo** direttamente sul canvas `1280×720` per indicare correzioni, frecce o spostamenti.
 3. Clicca **Invia all'AI**:
    - Puoi usare **Copia Prompt (senza API Key)** per incollare le annotazioni (coordinate, tratti SVG e HTML corrente) nel tuo LLM preferito;
-   - Oppure inserire la tua **Google Gemini API Key** (salvata solo nel browser) per applicare la modifica direttamente alla slide.
+   - Oppure configurare la connessione **Anthropic/Claude** per applicare la modifica direttamente alla slide.
 
 ---
 
