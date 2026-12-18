@@ -154,6 +154,22 @@ export function mountApp(root: HTMLElement): void {
             ></div>
 
             <section class="preview-panel" aria-label="Slide preview">
+              <div class="preview-toolbar" aria-label="Preview navigation">
+                <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
+                  <button id="preview-previous" class="preview-navigation-button" type="button" disabled title="Previous data step or slide" aria-label="Previous data step or slide">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
+                  </button>
+                  <button id="preview-next" class="preview-navigation-button" type="button" disabled title="Next data step or slide" aria-label="Next data step or slide">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
+                  </button>
+                </div>
+                <div class="preview-toolbar-position" aria-live="polite">
+                  <span id="preview-slide-position" class="preview-toolbar-slide">Slide — / —</span>
+                  <span class="preview-toolbar-divider"></span>
+                  <span id="preview-step-position">Step — / —</span>
+                </div>
+                <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
+              </div>
               <div class="preview-content">
                 <div class="preview-stage" id="preview-stage">
                   <iframe
@@ -198,6 +214,10 @@ export function mountApp(root: HTMLElement): void {
   const cursorPosition = requireElement<HTMLElement>(root, "#cursor-position");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
+  const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
+  const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
+  const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
+  const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
   const editorHorizontalScrollbar = new PillScrollbar(editor, editorWrap, {
     axis: "horizontal",
@@ -209,7 +229,12 @@ export function mountApp(root: HTMLElement): void {
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
+  let previewStateTimer: number | undefined;
   let previewRevision = 0;
+  let previewBuild = 1;
+  let previewTotalBuilds = 1;
+  let previewStateReady = false;
+  let pendingPreviewBuild: "end" | undefined;
 
   type ThemePreference = "system" | "light" | "dark";
   const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -429,6 +454,69 @@ export function mountApp(root: HTMLElement): void {
     setPreviewOnly(!workspace.classList.contains("preview-only"));
   });
 
+  previewPreviousButton.addEventListener("click", () => navigatePreview("previous"));
+  previewNextButton.addEventListener("click", () => navigatePreview("next"));
+
+  function getSlides(): SlideReference[] {
+    return session?.document.manifest.chapters.flatMap((chapter) => chapter.slides) ?? [];
+  }
+
+  function updatePreviewNavigation(): void {
+    const slides = getSlides();
+    const slideIndex = session?.selectedSlideId
+      ? slides.findIndex((slide) => slide.id === session!.selectedSlideId)
+      : -1;
+    const hasSlide = slideIndex >= 0;
+    const currentStep = Math.max(0, Math.min(previewBuild - 1, previewTotalBuilds - 1));
+    const totalSteps = Math.max(0, previewTotalBuilds - 1);
+
+    previewSlidePosition.textContent = hasSlide
+      ? "Slide " + String(slideIndex + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0")
+      : "Slide — / —";
+    previewStepPosition.textContent = "Step " + currentStep + " / " + totalSteps;
+
+    const navigationReady = hasSlide && previewStateReady;
+    previewPreviousButton.disabled = !navigationReady ||
+      (slideIndex === 0 && previewBuild <= 1);
+    previewNextButton.disabled = !navigationReady ||
+      (slideIndex === slides.length - 1 && previewBuild >= previewTotalBuilds);
+  }
+
+  function sendPreviewBuild(build: number): void {
+    previewFrame.contentWindow?.postMessage({ slideui: "setBuild", build }, "*");
+  }
+
+  function navigatePreview(direction: "previous" | "next"): void {
+    if (!session || !session.selectedSlideId || !previewStateReady) return;
+
+    if (direction === "next") {
+      if (previewBuild < previewTotalBuilds) {
+        previewBuild += 1;
+        updatePreviewNavigation();
+        sendPreviewBuild(previewBuild);
+        return;
+      }
+
+      const slides = getSlides();
+      const currentIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+      const nextSlide = slides[currentIndex + 1];
+      if (nextSlide) selectSlide(nextSlide.id);
+      return;
+    }
+
+    if (previewBuild > 1) {
+      previewBuild -= 1;
+      updatePreviewNavigation();
+      sendPreviewBuild(previewBuild);
+      return;
+    }
+
+    const slides = getSlides();
+    const currentIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+    const previousSlide = slides[currentIndex - 1];
+    if (previousSlide) selectSlide(previousSlide.id, true);
+  }
+
   const createNew = (): void => {
     if (!support.supported || !confirmDiscard()) return;
 
@@ -543,7 +631,7 @@ export function mountApp(root: HTMLElement): void {
     saveButton.disabled = false;
     exportButton.disabled = false;
     toggleCodeViewButton.disabled = false;
-    setPreviewOnly(false);
+    setPreviewOnly(true);
     pageTitleUpdate();
     renderExplorer();
 
@@ -737,7 +825,7 @@ export function mountApp(root: HTMLElement): void {
     }
   }
 
-  function selectSlide(slideId: string): void {
+  function selectSlide(slideId: string, revealFinal = false): void {
     if (!session) return;
 
     const slide = findSlide(session.document.manifest, slideId);
@@ -748,6 +836,13 @@ export function mountApp(root: HTMLElement): void {
       showError(new Error(`The document is missing slide source: ${slide.file}.`));
       return;
     }
+
+    if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
+    previewStateTimer = undefined;
+    previewBuild = 1;
+    previewTotalBuilds = 1;
+    previewStateReady = false;
+    pendingPreviewBuild = revealFinal ? "end" : undefined;
 
     session.selectedSlideId = slideId;
     editor.value = new TextDecoder().decode(file.data);
@@ -760,11 +855,18 @@ export function mountApp(root: HTMLElement): void {
     renderExplorer();
     renderPreview();
     updateCursorPosition();
+    updatePreviewNavigation();
   }
 
   function showEmptyEditor(): void {
     if (!session) return;
 
+    if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
+    previewStateTimer = undefined;
+    previewBuild = 1;
+    previewTotalBuilds = 1;
+    previewStateReady = false;
+    pendingPreviewBuild = undefined;
     session.selectedSlideId = undefined;
     editor.value = "";
     editor.disabled = true;
@@ -773,6 +875,7 @@ export function mountApp(root: HTMLElement): void {
     previewRevision += 1;
     previewFrame.srcdoc = "";
     updatePreviewScale();
+    updatePreviewNavigation();
   }
 
   function highlightSelectedSlide(): void {
@@ -868,6 +971,49 @@ export function mountApp(root: HTMLElement): void {
 
     if (typeof event.data !== "object" || event.data === null) return;
     const request = event.data as Record<string, unknown>;
+
+    if (request["slideui"] === "build-state") {
+      const build = request["build"];
+      const totalBuilds = request["totalBuilds"];
+      if (
+        typeof build !== "number" ||
+        !Number.isInteger(build) ||
+        typeof totalBuilds !== "number" ||
+        !Number.isInteger(totalBuilds) ||
+        totalBuilds < 1
+      ) {
+        return;
+      }
+
+      previewStateReady = true;
+      previewBuild = Math.max(1, Math.min(build, totalBuilds));
+      previewTotalBuilds = totalBuilds;
+
+      if (pendingPreviewBuild === "end") {
+        pendingPreviewBuild = undefined;
+        if (previewBuild < previewTotalBuilds) {
+          previewBuild = previewTotalBuilds;
+          sendPreviewBuild(previewBuild);
+          return;
+        }
+      }
+
+      updatePreviewNavigation();
+      return;
+    }
+
+    if (request["type"] === "pmaker:preview-navigation") {
+      if (
+        request["slideId"] !== session.selectedSlideId ||
+        request["revision"] !== previewRevision ||
+        (request["direction"] !== "previous" && request["direction"] !== "next")
+      ) {
+        return;
+      }
+      navigatePreview(request["direction"]);
+      return;
+    }
+
     const elementIndex = request["elementIndex"];
     const editedHtml = request["html"];
 
@@ -966,6 +1112,41 @@ export function mountApp(root: HTMLElement): void {
     editorHorizontalScrollbar.refresh();
   });
   window.addEventListener("message", handlePreviewMessage);
+  previewFrame.addEventListener("load", () => {
+    if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
+    previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
+    previewStateTimer = window.setTimeout(() => {
+      if (previewStateReady) return;
+      previewStateReady = true;
+      previewBuild = 1;
+      previewTotalBuilds = 1;
+      pendingPreviewBuild = undefined;
+      updatePreviewNavigation();
+    }, 450);
+  });
+
+  window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (!session) return;
+
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest("input, textarea, select, [contenteditable='true'], .html-editor, .studio-sidebar")
+    ) {
+      return;
+    }
+
+    const previewHasFocus = target === document.body ||
+      target === document.documentElement ||
+      target === previewFrame ||
+      (target instanceof Element && target.closest(".preview-panel"));
+    if (!previewHasFocus) return;
+
+    event.preventDefault();
+    navigatePreview(event.key === "ArrowRight" ? "next" : "previous");
+  });
+
   editor.addEventListener("click", updateCursorPosition);
   editor.addEventListener("keyup", updateCursorPosition);
   editor.addEventListener("scroll", () => {

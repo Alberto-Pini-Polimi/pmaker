@@ -1693,3 +1693,87 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
 .app-shell[data-theme="dark"] .pill-scrollbar--horizontal:hover .pill-scrollbar-thumb {
   background: rgba(218, 224, 238, .72);
 }
+
+
+/* Minimal navigation rail above the slide preview. */
+.preview-toolbar {
+  display: flex;
+  min-height: 42px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.preview-toolbar-controls {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+.preview-navigation-button {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+.preview-navigation-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.preview-navigation-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.preview-navigation-button:disabled {
+  cursor: default;
+  opacity: .28;
+}
+.preview-toolbar-position {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.preview-toolbar-slide {
+  color: var(--ink);
+  font-weight: 650;
+}
+.preview-toolbar-divider {
+  width: 1px;
+  height: 13px;
+  background: var(--line-strong);
+}
+.preview-toolbar-shortcuts {
+  color: var(--subtle);
+  font-size: 10px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .preview-toolbar { padding: 0 8px; }
+  .preview-toolbar-position { gap: 7px; font-size: 9px; }
+  .preview-toolbar-shortcuts { display: none; }
+}
