@@ -57,16 +57,31 @@ export function mountApp(root: HTMLElement): void {
         <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
         <span class="header-spacer"></span>
         <span id="document-status" class="document-status">No document</span>
-        <button class="header-button" id="new-presentation" type="button">New</button>
-        <button class="header-button" id="open-presentation" type="button">Open</button>
-        <button class="header-button" id="export-copy" type="button" disabled>Export copy</button>
+        <div class="file-action-group" role="group" aria-label="Presentation file actions">
+          <button class="header-button file-action-button" id="new-presentation" type="button" title="New presentation" aria-label="New presentation">
+            <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"></path><path d="M13 3v7h7M12 13v6M9 16h6"></path></svg>
+            <span class="file-action-label">New</span>
+          </button>
+          <button class="header-button file-action-button" id="open-presentation" type="button" title="Open a .pmaker presentation" aria-label="Open presentation">
+            <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1"></path><path d="M3 10h18l-2 10H5z"></path></svg>
+            <span class="file-action-label">Open</span>
+          </button>
+          <button class="header-button file-action-button" id="export-copy" type="button" disabled title="Export a separate copy" aria-label="Export copy">
+            <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"></path><path d="M12 14h4m-2-2v4"></path></svg>
+            <span class="file-action-label">Export</span>
+          </button>
+          <button class="header-button header-button-primary file-action-button file-action-save" id="save-document" type="button" disabled title="Save presentation (Ctrl+S)" aria-label="Save presentation">
+            <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3z"></path><path d="M7 3v6h10V3M7 21v-7h10v7"></path></svg>
+            <span class="file-action-label">Save</span>
+            <kbd>Ctrl S</kbd>
+          </button>
+        </div>
         <button class="header-icon-button" id="toggle-code-view" type="button" disabled aria-pressed="false" aria-label="Hide code editor" title="Hide code editor">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>
         </button>
         <button class="header-icon-button" id="theme-toggle" type="button" aria-label="Color theme: System" title="Color theme: System">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
         </button>
-        <button class="header-button header-button-primary" id="save-document" type="button" disabled>Save <kbd>Ctrl S</kbd></button>
       </header>
 
       <div id="browser-warning" class="browser-warning" role="alert" hidden>

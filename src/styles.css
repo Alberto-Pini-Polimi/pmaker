@@ -160,7 +160,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   overflow: hidden;
   max-width: 150px;
   color: #888f9c;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: #fff;
   color: #4a505d;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 560;
   white-space: nowrap;
 }
@@ -201,7 +201,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border: 1px solid rgba(255,255,255,.32);
   border-radius: 3px;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 500;
 }
 
@@ -305,7 +305,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: #fff;
   color: #4b515d;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .button:hover:not(:disabled) { background: var(--surface-soft); }
@@ -364,7 +364,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .explorer-heading {
   flex: 1;
   color: #828996;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 780;
   letter-spacing: 1px;
 }
@@ -376,7 +376,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: #fff;
   color: #505765;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -414,7 +414,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   overflow: hidden;
   color: #444b58;
   cursor: text;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 720;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -422,7 +422,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .chapter-count {
   min-width: 17px;
   color: #9ba1ac;
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
 }
 .row-icon-button {
@@ -508,7 +508,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 560;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -523,7 +523,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .explorer-empty {
   padding: 17px 9px;
   color: #9298a5;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -543,7 +543,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .presenter-heading {
   flex: 1;
   color: #9298a5;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 760;
   letter-spacing: 1px;
 }
@@ -553,7 +553,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: transparent;
   color: var(--accent);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .text-button:hover { text-decoration: underline; }
@@ -566,7 +566,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 5px;
   background: white;
   color: #4c5360;
-  font-size: 11px;
+  font-size: 12px;
 }
 .presenter-select:disabled { opacity: .55; }
 .whole-chapter-button {
@@ -843,7 +843,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   font-size: 21px;
 }
 .dialog-close:hover { background: #f1f2f5; }
-.dialog-description { margin: 12px 0 16px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.dialog-description { margin: 12px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .presenter-manager-list { display: grid; max-height: 42vh; gap: 8px; overflow: auto; }
 .presenter-editor-row {
   display: grid;
@@ -871,9 +871,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   border-radius: 5px;
   background: white;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
 }
-.dialog-empty { margin: 4px 0; color: #9298a5; font-size: 12px; }
+.dialog-empty { margin: 4px 0; color: #9298a5; font-size: 13px; }
 .dialog-add-presenter {
   align-self: flex-start;
   margin-top: 12px;
@@ -882,7 +882,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: transparent;
   color: var(--accent);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
 }
 .dialog-actions {
@@ -905,7 +905,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .studio-header { gap: 8px; padding: 0 9px; }
   .brand-name, .header-divider { display: none; }
   .deck-title-display, .deck-title-input { max-width: 32vw; width: 32vw; font-size: 12px; }
-  .header-button { min-height: 29px; padding: 0 7px; font-size: 10px; }
+  .header-button { min-height: 29px; padding: 0 7px; font-size: 12px; }
   .header-button kbd { display: none; }
   .document-status { display: none; }
   .workspace { flex-direction: column; }
@@ -1071,7 +1071,7 @@ body.is-resizing-sidebar * {
   background: transparent;
   color: inherit;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   white-space: nowrap;
 }
@@ -1108,7 +1108,7 @@ body.is-resizing-sidebar * {
   right: calc(100% - 3px);
   left: auto;
 }
-.context-menu-empty { padding: 8px 9px; color: #9298a5; font-size: 11px; }
+.context-menu-empty { padding: 8px 9px; color: #9298a5; font-size: 12px; }
 
 /* Keep the split-view usable when the browser window is narrower. */
 @media (max-width: 1120px) {
@@ -1531,4 +1531,93 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
     grid-template-rows: minmax(0, 1fr);
   }
   .studio-main { min-height: 0; }
+}
+
+/* Compact, unified file-action toolbar. */
+.file-action-group {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f5f6f8;
+}
+
+.file-action-button {
+  min-height: 31px;
+  gap: 6px;
+  padding: 0 9px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #525966;
+  font-size: 12px;
+}
+
+.file-action-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.file-action-button:hover:not(:disabled) {
+  border-color: var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+
+.file-action-save {
+  margin-left: 2px;
+  padding: 0 10px;
+}
+
+.file-action-save kbd { margin-left: 1px; }
+
+.app-shell[data-theme="dark"] .file-action-group {
+  border-color: #363e4e;
+  background: #111621;
+}
+
+.app-shell[data-theme="dark"] .file-action-button {
+  border-color: transparent;
+  background: transparent;
+  color: #d3dae7;
+}
+
+.app-shell[data-theme="dark"] .file-action-button:hover:not(:disabled) {
+  border-color: #424a5b;
+  background: #2b3242;
+  color: #fff;
+}
+
+.app-shell[data-theme="dark"] .file-action-group .file-action-save {
+  border-color: #6558eb;
+  background: #5548d8;
+  color: #fff;
+}
+
+.app-shell[data-theme="dark"] .file-action-group .file-action-save:hover:not(:disabled) {
+  border-color: #7b70f1;
+  background: #6558e9;
+}
+
+@media (max-width: 760px) {
+  .file-action-group { gap: 1px; padding: 2px; }
+  .file-action-button {
+    width: 31px;
+    min-width: 31px;
+    min-height: 29px;
+    justify-content: center;
+    padding: 0;
+  }
+  .file-action-label,
+  .file-action-button kbd { display: none; }
+  .file-action-save { margin-left: 1px; }
 }
