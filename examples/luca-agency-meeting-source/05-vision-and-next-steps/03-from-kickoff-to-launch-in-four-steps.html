@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kickoff to Launch Plan</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.tl-stage{position:relative;width:1150px;margin:14px auto 0}
+.tl-track{display:block;width:1150px;height:112px;overflow:visible}
+.tl-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:6px}
+.tl-tile{position:relative;box-sizing:border-box;height:272px;padding:18px 18px 14px;border-radius:22px;background:#fff;border:1px solid var(--deck-line);box-shadow:0 14px 30px rgba(24,50,58,.08);display:flex;flex-direction:column}
+.tl-tile::before{content:"";position:absolute;left:50%;top:-9px;width:16px;height:16px;margin-left:-8px;background:#fff;border-left:1px solid var(--deck-line);border-top:1px solid var(--deck-line);transform:rotate(45deg)}
+.tl-tile.tl-key{border-color:#bd8b36;box-shadow:0 16px 34px rgba(189,139,54,.16)}
+.tl-tile.tl-key::before{border-color:#bd8b36}
+.tl-head{display:flex;align-items:center;gap:11px}
+.tl-num{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.tl-name{font-size:21px;font-weight:800;line-height:1.15;color:var(--deck-ink)}
+.tl-art{flex:1;min-height:0;margin-top:12px;border-radius:16px;background:linear-gradient(180deg,#f3f8f6 0%,#fff 100%);border:1px solid #e5eeea;overflow:hidden}
+.tl-tile.tl-key .tl-art{background:linear-gradient(180deg,#fbf6ea 0%,#fff 100%);border-color:#efe4c8}
+.tl-art svg{width:100%;height:100%;display:block}
+.tl-note{width:1150px;margin:18px auto 0;display:flex;align-items:center;gap:14px;padding:11px 14px;border-radius:18px;background:#fff;border:1px solid var(--deck-line);box-shadow:0 10px 24px rgba(24,50,58,.06);box-sizing:border-box}
+.tl-note-label{padding:9px 18px;border-radius:999px;background:var(--deck-ink);color:#fff;font-size:13px;font-weight:800;letter-spacing:2px;flex:none}
+.tl-chip{flex:1;display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:#edf4f1;font-size:16.5px;font-weight:700;color:var(--deck-ink)}
+.tl-chip svg{width:24px;height:24px;flex:none}
+.tl-flow{stroke-dasharray:6 10;animation:tlFlow 5s linear infinite}
+@keyframes tlFlow{to{stroke-dashoffset:-64}}
+@media (prefers-reduced-motion: reduce){.tl-flow{animation:none}.tl-packet{display:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">06 / NEXT STEPS</p><h1 class="slide-title">From kickoff to launch in four steps.</h1>
+
+<div class="tl-stage">
+<svg class="tl-track" viewBox="0 0 1150 112" role="img" aria-label="Timeline: kickoff, build, pilot, review and launch">
+<defs><filter id="tlShadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path id="tlPath" d="M28 56 C82 56 96 56 134 56 C252 56 310 84 428 56 C546 28 604 28 722 56 C840 84 898 56 1016 56 C1068 56 1092 56 1118 56" fill="none" stroke="#dfe6e4" stroke-width="5" stroke-linecap="round"/>
+<path class="tl-flow" d="M28 56 C82 56 96 56 134 56 C252 56 310 84 428 56 C546 28 604 28 722 56 C840 84 898 56 1016 56 C1068 56 1092 56 1118 56" fill="none" stroke="#16786e" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+<path d="M1110 46l14 10-14 10" fill="none" stroke="#16786e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+<circle cx="28" cy="56" r="6" fill="#d97952"/>
+
+<circle cx="428" cy="56" r="50" fill="none" stroke="#bd8b36" stroke-width="2" stroke-dasharray="3 8" class="pulse-soft"/>
+
+<g filter="url(#tlShadow)">
+<circle cx="134" cy="56" r="41" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="134" cy="56" r="31" fill="#fff" stroke="#d97952" stroke-width="2"/>
+<circle cx="428" cy="56" r="41" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="428" cy="56" r="31" fill="#fff" stroke="#bd8b36" stroke-width="2"/>
+<circle cx="722" cy="56" r="41" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="722" cy="56" r="31" fill="#fff" stroke="#16786e" stroke-width="2"/>
+<circle cx="1016" cy="56" r="41" fill="#edf4f1" stroke="#dfe6e4"/><circle cx="1016" cy="56" r="31" fill="#fff" stroke="#557b91" stroke-width="2"/>
+</g>
+
+<!-- Top icons -->
+<g transform="translate(134 56)" fill="none" stroke="#d97952" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-12" y="-15" width="22" height="28" rx="4" fill="#fff"/><path d="M-6 -6h10M-6 0h10M-6 6h6"/><path d="M7 7l8-8M15 -1v6M15 -1h-6"/>
+</g>
+<g transform="translate(428 56)">
+<rect x="-9" y="-17" width="24" height="30" rx="5" fill="#edf4f1" stroke="#bd8b36" stroke-width="1.8" transform="rotate(10)"/>
+<rect x="-14" y="-15" width="24" height="30" rx="5" fill="#fff" stroke="#bd8b36" stroke-width="2" transform="rotate(-6)"/>
+<text x="-2" y="6" text-anchor="middle" font-size="16" font-weight="800" fill="#18323a">汉</text>
+</g>
+<g transform="translate(722 56)">
+<circle cx="-6" cy="-6" r="5.5" fill="#16786e"/><path d="M-17 13c0-7.5 4.5-12 11-12s11 4.5 11 12z" fill="#16786e"/>
+<circle cx="9" cy="-4" r="4.5" fill="#557b91"/><path d="M2 13c.5-5.5 3-9 6.5-9s6.5 3.5 7.5 9z" fill="#557b91"/>
+</g>
+<g transform="translate(1016 56)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-10 16V-16" stroke="#557b91" stroke-width="2.5"/><path d="M-10 -15h20l-4.5 6.5 4.5 6.5h-20z" fill="#557b91"/><circle cx="-10" cy="16" r="2.8" fill="#d97952"/>
+</g>
+
+<g class="tl-packet">
+<circle r="6" fill="#d97952"><animateMotion dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"><mpath href="#tlPath"/></animateMotion></circle>
+</g>
+</svg>
+
+<div class="tl-steps">
+<!-- 1. Kickoff illustration: course modules + option selection -->
+<div class="tl-tile">
+<div class="tl-head"><span class="tl-num" style="background:var(--deck-coral)">1</span><div class="tl-name">Kickoff</div></div>
+<div class="tl-art"><svg viewBox="0 0 232 184" aria-label="Course modules shared and option selected">
+<rect x="14" y="22" width="90" height="140" rx="13" fill="#fff" stroke="#dfe6e4" stroke-width="1.5"/>
+<rect x="14" y="22" width="90" height="24" rx="13" fill="#d97952"/><rect x="14" y="34" width="90" height="12" fill="#d97952"/>
+<circle cx="27" cy="34" r="3" fill="#fff" opacity=".8"/><circle cx="37" cy="34" r="3" fill="#fff" opacity=".8"/>
+<g transform="translate(24 58)">
+<rect width="70" height="24" rx="7" fill="#edf4f1"/><circle cx="12" cy="12" r="6" fill="#16786e"/><path d="M10 9l5 3-5 3z" fill="#fff"/><rect x="24" y="9" width="36" height="6" rx="3" fill="#557b91" opacity=".55"/>
+</g>
+<g transform="translate(24 90)">
+<rect width="70" height="24" rx="7" fill="#edf4f1"/><circle cx="12" cy="12" r="6" fill="#16786e"/><path d="M10 9l5 3-5 3z" fill="#fff"/><rect x="24" y="9" width="30" height="6" rx="3" fill="#557b91" opacity=".55"/>
+</g>
+<g transform="translate(24 122)">
+<rect width="70" height="24" rx="7" fill="#fff" stroke="#dfe6e4" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="6" fill="#dfe6e4"/><rect x="24" y="9" width="34" height="6" rx="3" fill="#dfe6e4"/>
+</g>
+<path d="M110 92h18m-5-5 6 5-6 5" fill="none" stroke="#d97952" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="136" y="34" width="82" height="50" rx="12" fill="#fff" stroke="#dfe6e4" stroke-width="1.5"/>
+<circle cx="154" cy="59" r="8" fill="#edf4f1" stroke="#dfe6e4" stroke-width="1.5"/>
+<rect x="170" y="52" width="36" height="6" rx="3" fill="#dfe6e4"/><rect x="170" y="63" width="24" height="5" rx="2.5" fill="#edf4f1"/>
+<rect x="136" y="98" width="82" height="54" rx="12" fill="#fff6f1" stroke="#d97952" stroke-width="2"/>
+<circle cx="155" cy="125" r="10" fill="#d97952"/><path d="M150.5 125l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="172" y="117" width="36" height="6" rx="3" fill="#d97952"/><rect x="172" y="129" width="26" height="5" rx="2.5" fill="#d97952" opacity=".45"/>
+</svg></div>
+</div>
+
+<!-- 2. Build illustration: HSK databases feeding flashcards + audio -->
+<div class="tl-tile tl-key">
+<div class="tl-head"><span class="tl-num" style="background:var(--deck-gold)">2</span><div class="tl-name">Build</div></div>
+<div class="tl-art"><svg viewBox="0 0 232 184" aria-label="Databases generating flashcards, grammar and audio">
+<g transform="translate(18 44)">
+<ellipse cx="26" cy="10" rx="24" ry="8" fill="#16786e"/><rect x="2" y="10" width="48" height="22" fill="#16786e"/><ellipse cx="26" cy="32" rx="24" ry="8" fill="#126158"/>
+<ellipse cx="26" cy="46" rx="24" ry="8" fill="#557b91"/><rect x="2" y="46" width="48" height="22" fill="#557b91"/><ellipse cx="26" cy="68" rx="24" ry="8" fill="#46677a"/>
+<ellipse cx="26" cy="82" rx="24" ry="8" fill="#bd8b36"/><rect x="2" y="82" width="48" height="22" fill="#bd8b36"/><ellipse cx="26" cy="104" rx="24" ry="8" fill="#a1752b"/>
+</g>
+<path d="M76 94h20m-5-5 6 5-6 5" fill="none" stroke="#bd8b36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="float-slow">
+<rect x="126" y="24" width="84" height="112" rx="13" fill="#edf4f1" stroke="#bd8b36" stroke-width="1.5" transform="rotate(8 168 80)"/>
+<rect x="110" y="26" width="88" height="116" rx="14" fill="#fff" stroke="#bd8b36" stroke-width="2"/>
+<text x="154" y="76" text-anchor="middle" font-size="40" font-weight="800" fill="#18323a">爱</text>
+<text x="154" y="97" text-anchor="middle" font-size="14" font-weight="800" fill="#16786e">ài</text>
+<g transform="translate(127 110)" fill="#16786e">
+<rect class="wave-bar" x="0" y="6" width="5" height="10" rx="2.5"/><rect class="wave-bar" x="10" y="1" width="5" height="20" rx="2.5"/><rect class="wave-bar" x="20" y="7" width="5" height="9" rx="2.5"/><rect class="wave-bar" x="30" y="3" width="5" height="16" rx="2.5"/><rect class="wave-bar" x="40" y="6" width="5" height="10" rx="2.5"/><rect class="wave-bar" x="50" y="2" width="5" height="18" rx="2.5"/>
+</g>
+</g>
+<circle cx="198" cy="138" r="16" fill="#16786e"/><path d="M194 131l11 7-11 7z" fill="#fff"/>
+</svg></div>
+</div>
+
+<!-- 3. Pilot illustration: small student group testing cards -->
+<div class="tl-tile">
+<div class="tl-head"><span class="tl-num" style="background:var(--deck-teal)">3</span><div class="tl-name">Pilot</div></div>
+<div class="tl-art"><svg viewBox="0 0 232 184" aria-label="Small pilot group of students testing the study tool">
+<rect x="52" y="18" width="128" height="84" rx="13" fill="#fff" stroke="#16786e" stroke-width="2"/>
+<rect x="64" y="30" width="44" height="58" rx="9" fill="#edf4f1"/>
+<text x="86" y="65" text-anchor="middle" font-size="26" font-weight="800" fill="#18323a">记</text>
+<rect x="118" y="38" width="50" height="18" rx="9" fill="#16786e"/>
+<path d="M138 47l3.5 3.5 7-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="118" y="64" width="50" height="16" rx="8" fill="#edf4f1"/>
+<rect x="160" y="10" width="54" height="24" rx="12" fill="#bd8b36"/>
+<text x="187" y="26" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">5–10</text>
+<g transform="translate(52 136)">
+<circle cx="0" cy="-10" r="11" fill="#d97952"/><path d="M-18 22c0-11 8-18 18-18s18 7 18 18z" fill="#d97952"/>
+</g>
+<g transform="translate(116 132)">
+<circle cx="0" cy="-11" r="12.5" fill="#16786e"/><path d="M-21 26c0-13 9-21 21-21s21 8 21 21z" fill="#16786e"/>
+</g>
+<g transform="translate(180 136)">
+<circle cx="0" cy="-10" r="11" fill="#557b91"/><path d="M-18 22c0-11 8-18 18-18s18 7 18 18z" fill="#557b91"/>
+</g>
+</svg></div>
+</div>
+
+<!-- 4. Review & launch illustration: feedback sliders + rollout to full course -->
+<div class="tl-tile">
+<div class="tl-head"><span class="tl-num" style="background:#557b91">4</span><div class="tl-name">Review &amp; launch</div></div>
+<div class="tl-art"><svg viewBox="0 0 232 184" aria-label="Refining from feedback and launching to all students">
+<rect x="24" y="20" width="184" height="122" rx="14" fill="#fff" stroke="#557b91" stroke-width="2"/>
+<rect x="24" y="20" width="184" height="24" rx="14" fill="#557b91"/><rect x="24" y="32" width="184" height="12" fill="#557b91"/>
+<circle cx="38" cy="32" r="3" fill="#fff" opacity=".8"/><circle cx="48" cy="32" r="3" fill="#fff" opacity=".8"/><circle cx="58" cy="32" r="3" fill="#fff" opacity=".8"/>
+<g transform="translate(42 58)">
+<circle cx="16" cy="14" r="12" fill="#edf4f1"/><circle cx="16" cy="11" r="5" fill="#16786e"/><path d="M8 22c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#16786e"/>
+<circle cx="54" cy="14" r="12" fill="#edf4f1"/><circle cx="54" cy="11" r="5" fill="#d97952"/><path d="M46 22c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#d97952"/>
+<circle cx="92" cy="14" r="12" fill="#edf4f1"/><circle cx="92" cy="11" r="5" fill="#bd8b36"/><path d="M84 22c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#bd8b36"/>
+<circle cx="130" cy="14" r="12" fill="#edf4f1"/><circle cx="130" cy="11" r="5" fill="#557b91"/><path d="M122 22c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#557b91"/>
+<circle cx="16" cy="50" r="12" fill="#edf4f1"/><circle cx="16" cy="47" r="5" fill="#557b91"/><path d="M8 58c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#557b91"/>
+<circle cx="54" cy="50" r="12" fill="#edf4f1"/><circle cx="54" cy="47" r="5" fill="#16786e"/><path d="M46 58c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#16786e"/>
+<circle cx="92" cy="50" r="12" fill="#edf4f1"/><circle cx="92" cy="47" r="5" fill="#d97952"/><path d="M84 58c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#d97952"/>
+<circle cx="130" cy="50" r="12" fill="#edf4f1"/><circle cx="130" cy="47" r="5" fill="#16786e"/><path d="M122 58c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7" fill="#16786e"/>
+</g>
+<circle cx="192" cy="136" r="20" fill="#16786e" class="pulse-soft"/><path d="M184 136l5.5 5.5 11-11.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="34" y="152" width="112" height="10" rx="5" fill="#edf4f1"/><rect x="34" y="152" width="112" height="10" rx="5" fill="#16786e"/>
+</svg></div>
+</div>
+</div>
+</div>
+
+<div class="tl-note">
+<span class="tl-note-label">PILOT FIRST</span>
+<div class="tl-chip" data-step="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#16786e"/><path d="M7 12.3l3.2 3.2L17 8.7" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Validate with a small group first, then scale to the full course</div>
+</div>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+This is a proposed sequence, not a fixed schedule. We will agree on timing once the scope and chosen option are clear.
+The pilot tests the materials and study flow with a small group before a wider rollout.
+-->

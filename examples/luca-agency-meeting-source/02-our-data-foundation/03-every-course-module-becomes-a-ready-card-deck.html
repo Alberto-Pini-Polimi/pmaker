@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>From Course Modules to Study Materials</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.mc-grid{display:block;margin-top:16px;height:476px;position:relative}
+.mc-chart{height:100%;box-sizing:border-box;position:relative;background:#fff;border:1px solid var(--deck-line);border-radius:22px;box-shadow:0 16px 34px rgba(24,50,58,.08);padding:16px 24px 12px}
+.mc-chart svg{width:100%;height:100%;display:block}
+.mc-flow{fill:none;stroke:#16786e;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:2 12;animation:mcFlow 5s linear infinite}
+.mc-flow.out{stroke:#bd8b36}
+.mc-flow.slow{animation-duration:7s;opacity:.5}
+@keyframes mcFlow{to{stroke-dashoffset:-140}}
+@media (prefers-reduced-motion: reduce){.mc-flow{animation:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">OUR DATA FOUNDATION · FROM COURSE TO CARDS</p>
+<h1 class="slide-title">From course modules to study materials</h1>
+<p class="slide-subtitle">We map each module to the New HSK, then turn that match into student-ready materials.</p>
+<div class="mc-grid">
+<div class="mc-chart">
+<svg viewBox="0 0 1100 435" role="img" aria-label="Flow: Luca's modules are matched against our three databases to produce ready-to-use study materials">
+<defs>
+<marker id="mcArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#557b91"/></marker>
+<filter id="mcShadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="6"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- column headers -->
+<text x="142" y="30" text-anchor="middle" font-size="13.5" font-weight="800" letter-spacing="2" fill="#557b91">LUCA'S MODULES</text>
+<text x="542" y="30" text-anchor="middle" font-size="13.5" font-weight="800" letter-spacing="2" fill="#557b91">OUR 3 DATABASES</text>
+<text x="946" y="30" text-anchor="middle" font-size="13.5" font-weight="800" letter-spacing="2" fill="#557b91">STUDY MATERIALS</text>
+<!-- connector base lines -->
+<g fill="none" stroke="#dfe6e4" stroke-width="2.5">
+<path d="M254 99 C322 99 328 202 394 202" marker-end="url(#mcArrow)"/>
+<path d="M254 211 C322 211 328 222 394 222" marker-end="url(#mcArrow)"/>
+<path d="M254 323 C322 323 328 242 394 242" marker-end="url(#mcArrow)"/>
+<path d="M688 202 C756 202 762 99 826 99" marker-end="url(#mcArrow)"/>
+<path d="M688 222 C756 222 762 211 826 211" marker-end="url(#mcArrow)"/>
+<path d="M688 242 C756 242 762 323 826 323" marker-end="url(#mcArrow)"/>
+</g>
+<!-- signature loop: data flowing along arrows -->
+<path class="mc-flow" d="M254 99 C322 99 328 202 394 202"/>
+<path class="mc-flow" d="M254 211 C322 211 328 222 394 222"/>
+<path class="mc-flow slow" d="M254 323 C322 323 328 242 394 242"/>
+<path class="mc-flow out" d="M688 202 C756 202 762 99 826 99"/>
+<path class="mc-flow out" d="M688 222 C756 222 762 211 826 211"/>
+<path class="mc-flow out" d="M688 242 C756 242 762 323 826 323"/>
+<!-- left: modules -->
+<g filter="url(#mcShadow)">
+<rect x="30" y="62" width="224" height="74" rx="15" fill="#fff" stroke="#dfe6e4"/>
+<rect x="30" y="174" width="224" height="74" rx="15" fill="#fff" stroke="#dfe6e4"/>
+<rect x="30" y="286" width="224" height="74" rx="15" fill="#edf4f1" stroke="#16786e" stroke-dasharray="5 5"/>
+</g>
+<g>
+<circle cx="58" cy="99" r="14" fill="#16786e"/><path d="M54 92l11 7-11 7z" fill="#fff"/>
+<text x="84" y="94" font-size="18" font-weight="800" fill="#18323a">Module 1</text><text x="84" y="116" font-size="15" font-weight="700" fill="#557b91">its words</text>
+<circle cx="58" cy="211" r="14" fill="#16786e"/><path d="M54 204l11 7-11 7z" fill="#fff"/>
+<text x="84" y="206" font-size="18" font-weight="800" fill="#18323a">Module 2</text><text x="84" y="228" font-size="15" font-weight="700" fill="#557b91">its words</text>
+<circle cx="58" cy="323" r="14" fill="#fff" stroke="#16786e" stroke-width="2"/><path d="M54 316l11 7-11 7z" fill="#16786e"/>
+<text x="84" y="318" font-size="16.5" font-weight="800" fill="#16786e">[module name]</text><text x="84" y="340" font-size="15" font-weight="700" fill="#557b91">its words</text>
+</g>
+<!-- middle: databases -->
+<rect x="396" y="56" width="292" height="330" rx="22" fill="#edf4f1" stroke="#dfe6e4" filter="url(#mcShadow)"/>
+<g>
+<rect x="414" y="75" width="256" height="90" rx="15" fill="#fff" stroke="#dfe6e4"/>
+<g transform="translate(432 101)" fill="#16786e"><ellipse cx="13" cy="5" rx="13" ry="5"/><rect x="0" y="5" width="26" height="26"/><ellipse cx="13" cy="31" rx="13" ry="5"/><path d="M0 18a13 5 0 0 0 26 0" fill="none" stroke="#fff" stroke-width="2"/></g>
+<text x="474" y="114" font-size="17.5" font-weight="800" fill="#18323a">Words &amp; examples</text><text x="474" y="138" font-size="15" font-weight="700" fill="#557b91">pinyin · IT · audio</text>
+<rect x="414" y="176" width="256" height="90" rx="15" fill="#fff" stroke="#dfe6e4"/>
+<g transform="translate(432 202)" fill="#557b91"><ellipse cx="13" cy="5" rx="13" ry="5"/><rect x="0" y="5" width="26" height="26"/><ellipse cx="13" cy="31" rx="13" ry="5"/><path d="M0 18a13 5 0 0 0 26 0" fill="none" stroke="#fff" stroke-width="2"/></g>
+<text x="474" y="215" font-size="17.5" font-weight="800" fill="#18323a">Grammar</text><text x="474" y="239" font-size="15" font-weight="700" fill="#557b91">linked points</text>
+<rect x="414" y="277" width="256" height="90" rx="15" fill="#fff" stroke="#bd8b36"/>
+<g transform="translate(432 303)" fill="#bd8b36"><ellipse cx="13" cy="5" rx="13" ry="5"/><rect x="0" y="5" width="26" height="26"/><ellipse cx="13" cy="31" rx="13" ry="5"/><path d="M0 18a13 5 0 0 0 26 0" fill="none" stroke="#fff" stroke-width="2"/></g>
+<text x="474" y="316" font-size="17.5" font-weight="800" fill="#18323a">Old vs. new HSK</text><text x="474" y="340" font-size="15" font-weight="700" fill="#bd8b36">level check</text>
+</g>
+<!-- right: ready-to-use study materials -->
+<g filter="url(#mcShadow)">
+<rect x="840" y="54" width="224" height="74" rx="14" fill="#edf4f1" stroke="#dfe6e4" transform="rotate(4 952 91)"/>
+<rect x="828" y="62" width="236" height="74" rx="14" fill="#fff" stroke="#16786e"/>
+<rect x="840" y="166" width="224" height="74" rx="14" fill="#edf4f1" stroke="#dfe6e4" transform="rotate(4 952 203)"/>
+<rect x="828" y="174" width="236" height="74" rx="14" fill="#fff" stroke="#16786e"/>
+<rect x="840" y="278" width="224" height="74" rx="14" fill="#edf4f1" stroke="#dfe6e4" transform="rotate(4 952 315)"/>
+<rect x="828" y="286" width="236" height="74" rx="14" fill="#fff" stroke="#16786e"/>
+</g>
+<text x="848" y="93" font-size="17.5" font-weight="800" fill="#18323a">Vocabulary</text>
+<circle cx="855" cy="115" r="7.5" fill="#16786e"/><path d="M851.5 115l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><text x="869" y="120" font-size="15" font-weight="700" fill="#16786e">ready</text>
+<text x="848" y="205" font-size="17.5" font-weight="800" fill="#18323a">Grammar + examples</text>
+<circle cx="855" cy="227" r="7.5" fill="#16786e"/><path d="M851.5 227l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><text x="869" y="232" font-size="15" font-weight="700" fill="#16786e">ready</text>
+<text x="848" y="317" font-size="17.5" font-weight="800" fill="#18323a">Audio + lesson links</text>
+<circle cx="855" cy="339" r="7.5" fill="#16786e"/><path d="M851.5 339l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><text x="869" y="344" font-size="15" font-weight="700" fill="#16786e">ready</text>
+<!-- captions -->
+<text x="142" y="414" text-anchor="middle" font-size="15.5" font-weight="700" fill="#557b91">Luca's course plan</text>
+<text x="542" y="414" text-anchor="middle" font-size="15.5" font-weight="700" fill="#557b91">Matched and level-checked</text>
+<text x="946" y="414" text-anchor="middle" font-size="15.5" font-weight="700" fill="#557b91">Ready for students</text>
+</svg>
+</div>
+</div>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+Your future course is a series of modules, each with its own words. We start from there.
+For each module, we match the course content to our databases and prepare vocabulary, examples, audio, grammar explanations and lesson links.
+We check what changed in the New HSK and turn the results into study materials that follow the course.
+These are real examples; we'll swap in one of your modules.
+-->

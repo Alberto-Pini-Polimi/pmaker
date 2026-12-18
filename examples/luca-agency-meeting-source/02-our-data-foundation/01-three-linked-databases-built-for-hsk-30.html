@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Three Linked HSK Databases</title><link rel="stylesheet" href="slideui.css"><script src="slideui.js" defer></script>
+<style>
+.db-stage{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:24px}
+.db-card{--c:var(--deck-teal);--t:rgba(22,120,110,.12);position:relative;background:#fff;border:1px solid var(--deck-line);border-radius:20px;padding:22px 22px 20px;height:446px;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(24,50,58,.10);overflow:hidden}
+.db-card.db-gold{--c:var(--deck-gold);--t:rgba(189,139,54,.14)}
+.db-card.db-coral{--c:var(--deck-coral);--t:rgba(217,121,82,.14)}
+.db-card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
+.db-head{display:flex;align-items:center;gap:12px}
+.db-icon{width:44px;height:44px;border-radius:13px;background:var(--t);display:flex;align-items:center;justify-content:center;flex:none}
+.db-kicker{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--c)}
+.db-name{font-size:19px;font-weight:800;color:var(--deck-ink);line-height:1.15}
+.db-figure{margin-top:14px;font-size:42px;font-weight:800;color:var(--deck-ink);line-height:1;letter-spacing:-1px}
+.db-figure small{font-size:15px;font-weight:600;color:var(--deck-muted);letter-spacing:0;margin-left:6px}
+.db-feats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;margin-bottom:18px}
+.db-feat{font-size:13px;font-weight:600;color:var(--deck-ink);background:#edf4f1;border-radius:999px;padding:4px 10px}
+.db-feat i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c);vertical-align:1px}
+.db-zoom{position:relative;margin-top:auto;border:1.5px dashed var(--c);border-radius:14px;background:#fff;padding:16px 14px 12px;box-shadow:0 10px 24px rgba(24,50,58,.08)}
+.db-zoom-tag{position:absolute;top:-11px;left:14px;background:var(--c);color:#fff;font-size:10px;font-weight:800;letter-spacing:1.6px;padding:3px 9px;border-radius:999px}
+.db-row{display:flex;align-items:center;gap:12px}
+.db-hanzi{font-size:38px;font-weight:800;color:var(--deck-ink);line-height:1}
+.db-py{font-size:16px;font-weight:700;color:var(--c)}
+.db-tr{font-size:15px;color:var(--deck-muted)}
+.db-sent{font-size:19px;font-weight:700;color:var(--deck-ink);margin-top:8px}
+.db-it{font-size:14px;font-style:italic;color:var(--deck-muted);margin-top:2px}
+.db-meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.db-pill{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--t);color:var(--deck-ink)}
+.db-pill.solid{background:var(--c);color:#fff}
+.db-pill.old{background:#edf4f1;color:var(--deck-muted);text-decoration:line-through}
+.db-rule{font-size:16px;font-weight:800;color:var(--deck-ink)}
+.db-shift{display:flex;align-items:center;gap:8px;margin-top:12px}
+.db-rail{margin-top:6px;height:50px}
+.db-rail svg{width:100%;height:50px;display:block}
+.db-flow{animation:dbFlow 4s linear infinite}
+@keyframes dbFlow{to{stroke-dashoffset:-48}}
+@media (prefers-reduced-motion: reduce){.db-flow{animation:none}.db-packet{display:none}}
+</style></head><body>
+<div class="slide-layout"><section class="slide"><p class="eyebrow">03 / OUR DATA FOUNDATION</p>
+<h1 class="slide-title">Three linked databases built for HSK 3.0</h1>
+
+<div class="db-stage">
+  <div class="db-card">
+    <div class="db-head"><div class="db-icon"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="3" y="4" width="20" height="18" rx="4" fill="none" stroke="#16786e" stroke-width="2.2"/><path d="M8 10h10M8 14h10M8 18h6" stroke="#16786e" stroke-width="2.2" stroke-linecap="round"/></svg></div><div><div class="db-kicker">DATABASE 01</div><div class="db-name">Words &amp; examples</div></div></div>
+    <div class="db-figure">11,000<small>words · HSK 1 → 7-9</small></div>
+    <div class="db-feats"><span class="db-feat"><i></i>Pinyin</span><span class="db-feat"><i></i>IT · FR · EN · RU</span><span class="db-feat"><i></i>Example sentence</span><span class="db-feat"><i></i>Word + sentence audio</span><span class="db-feat"><i></i>From New HSK 1 to HSK 7-9</span></div>
+    <div class="db-zoom" data-step="1"><span class="db-zoom-tag">REAL ROW</span>
+      <div class="db-row"><span class="db-hanzi">爱</span><div><div class="db-py">ài</div><div class="db-tr">amare</div></div>
+        <svg width="62" height="28" viewBox="0 0 62 28" style="margin-left:auto" aria-hidden="true"><g fill="#16786e"><rect class="wave-bar" x="0" y="9" width="6" height="12" rx="3"/><rect class="wave-bar" x="11" y="3" width="6" height="22" rx="3"/><rect class="wave-bar" x="22" y="7" width="6" height="15" rx="3"/><rect class="wave-bar" x="33" y="1" width="6" height="26" rx="3"/><rect class="wave-bar" x="44" y="8" width="6" height="13" rx="3"/></g></svg></div>
+      <div class="db-sent">我爱我的妈妈。</div><div class="db-it">Amo la mia mamma.</div>
+      <div class="db-meta"><span class="db-pill">HSK 1 · Lesson 15</span><span class="db-pill solid">♪ audio</span></div>
+    </div>
+  </div>
+
+  <div class="db-card db-gold">
+    <div class="db-head"><div class="db-icon"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="2" y="9" width="6" height="8" rx="2" fill="#bd8b36"/><rect x="10" y="9" width="6" height="8" rx="2" fill="none" stroke="#bd8b36" stroke-width="2"/><rect x="18" y="9" width="6" height="8" rx="2" fill="#bd8b36" opacity=".55"/></svg></div><div><div class="db-kicker">DATABASE 02</div><div class="db-name">Grammar points</div></div></div>
+    <div class="db-figure">226<small>points · HSK 1-4</small></div>
+    <div class="db-feats"><span class="db-feat"><i></i>3–4 examples each</span><span class="db-feat"><i></i>Chinese + English explanations</span><span class="db-feat"><i></i>Organised by level &amp; lesson</span></div>
+    <div class="db-zoom" data-step="2"><span class="db-zoom-tag">REAL ROW</span>
+      <div class="db-rule">Subject + verb + object</div>
+      <div class="db-row" style="margin-top:10px;gap:6px"><span class="db-pill">我</span><span class="db-pill solid">是</span><span class="db-pill">学生</span><span class="db-tr" style="margin-left:4px">S · V · O</span></div>
+      <div class="db-sent">我是学生。</div><div class="db-it">Sono uno studente.</div>
+      <div class="db-meta"><span class="db-pill">Basic word order</span><span class="db-tr" style="font-size:13px">+ FR · EN · RU</span></div>
+    </div>
+  </div>
+
+  <div class="db-card db-coral">
+    <div class="db-head"><div class="db-icon"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 9h16l-4-4M22 17H6l4 4" fill="none" stroke="#d97952" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="db-kicker">DATABASE 03</div><div class="db-name">Old vs. new HSK</div></div></div>
+    <div class="db-figure">HSK 1-6<small>→ New HSK 3.0, word by word</small></div>
+    <div class="db-feats"><span class="db-feat"><i></i>Changed level</span><span class="db-feat"><i style="background:#16786e"></i>New</span><span class="db-feat"><i style="background:#557b91"></i>Removed</span><span class="db-feat"><i style="background:#bd8b36"></i>Unchanged</span></div>
+    <div class="db-zoom" data-step="3"><span class="db-zoom-tag">REAL ROW</span>
+      <div class="db-row"><span class="db-hanzi">便宜</span><div><div class="db-py">piányi</div><div class="db-tr">cheap · economico</div></div></div>
+      <div class="db-shift"><span class="db-pill old">HSK 2</span><svg width="44" height="14" viewBox="0 0 44 14" aria-hidden="true"><path d="M2 7h36m-6-5 6 5-6 5" fill="none" stroke="#d97952" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="db-pill solid">New HSK 1</span></div>
+      <div class="db-meta"><span class="db-pill">Status: changed level</span><span class="db-tr" style="font-size:13px">earlier in the course</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="db-rail"><svg viewBox="0 0 1168 50" role="img" aria-label="The three databases are linked and filterable">
+  <path d="M195 0V30H973V0M584 0V30" fill="none" stroke="#dfe6e4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path id="dbLink" d="M195 0V30H973V0" fill="none" stroke="#16786e" stroke-width="2" stroke-dasharray="6 10" class="db-flow" opacity=".7"/>
+  <rect x="300" y="19" width="182" height="22" rx="11" fill="#fff"/><text x="391" y="35" text-anchor="middle" font-size="15" font-weight="700" fill="#557b91">linked by word</text>
+  <rect x="664" y="19" width="234" height="22" rx="11" fill="#fff"/><text x="781" y="35" text-anchor="middle" font-size="15" font-weight="700" fill="#557b91">filter: level · lesson · language</text>
+  <circle cx="584" cy="30" r="6" fill="#bd8b36" class="pulse-soft"/>
+  <circle class="db-packet" r="5" fill="#16786e"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#dbLink"/></animateMotion></circle>
+  <circle class="db-packet" r="5" fill="#d97952"><animateMotion dur="6s" begin="-3s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#dbLink"/></animateMotion></circle>
+</svg></div>
+<p class="footer-note">Rows shown are real entries from our databases.</p>
+</section></div></body></html>
+<!-- SPEAKER NOTES:
+No clean New HSK list existed online, so we built it ourselves.
+These are three linked databases: words with examples and audio, grammar points, and the old-vs-new comparison.
+Click through the real rows: 爱, subject + verb + object, and 便宜 moving from HSK 2 to new HSK 1.
+Everything can be filtered by level, lesson and language. It's the raw material for everything that follows.
+-->
