@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/build_luca_agency_example.py"
       - ".github/workflows/build-luca-agency-example.yml"
+      - "examples/luca-agency-meeting-source/**"
   workflow_dispatch:
 
 permissions:

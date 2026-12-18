@@ -8,19 +8,12 @@ import json
 import posixpath
 import re
 import urllib.parse
-import urllib.request
 import zipfile
 from pathlib import Path
 
 SOURCE_REPOSITORY = "Alberto-Pini-Polimi/MeMo"
 SOURCE_COMMIT = "ff2f1d970452fafde9a40dd34e12be689c4d5f58"
-SOURCE_ROOT = (
-    "https://raw.githubusercontent.com/"
-    + SOURCE_REPOSITORY
-    + "/"
-    + SOURCE_COMMIT
-    + "/docs/history/luca/presentation/luca-agency-meeting/"
-)
+SOURCE_BASE = Path("examples/luca-agency-meeting-source")
 OUTPUT = Path("examples/luca-agency-meeting.pmaker")
 
 SECTIONS = [
@@ -77,14 +70,12 @@ PORTRAITS = [
 LOCAL_REF_RE = re.compile(r"""(?:src|href)\s*=\s*["']([^"']+)["']""", re.I)
 
 
-def fetch_source(relative_path: str) -> bytes:
-    url = SOURCE_ROOT + urllib.parse.quote(relative_path, safe="/")
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "PMaker example importer"},
-    )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+def read_source(relative_path: str) -> bytes:
+    """Read an imported source asset from the checked-in, pinned fixture."""
+    source_path = SOURCE_BASE / relative_path
+    if not source_path.is_file():
+        raise FileNotFoundError(f"Missing imported source asset: {source_path}")
+    return source_path.read_bytes()
 
 
 def slide_title(source: bytes, fallback: str) -> str:
@@ -150,8 +141,8 @@ def main() -> None:
     slide_number = 0
 
     # These shared runtime files have identical content across the source folders.
-    shared_css = fetch_source("01-introduction/slideui.css")
-    shared_js = fetch_source("01-introduction/slideui.js")
+    shared_css = read_source("01-introduction/slideui.css")
+    shared_js = read_source("01-introduction/slideui.js")
 
     for section_id, section_title, slide_names in SECTIONS:
         section_dir = "slides/" + section_id
@@ -162,7 +153,7 @@ def main() -> None:
         for filename in slide_names:
             slide_number += 1
             source_relative = section_id + "/" + filename
-            source_bytes = fetch_source(source_relative)
+            source_bytes = read_source(source_relative)
             archive_path = section_dir + "/" + filename
             files[archive_path] = source_bytes
             section_slides.append(
@@ -183,9 +174,9 @@ def main() -> None:
 
     # Keep portrait paths relative to the second introduction slide.
     for source_relative in PORTRAITS:
-        files["slides/" + source_relative] = fetch_source(source_relative)
+        files["slides/" + source_relative] = read_source(source_relative)
 
-    files["theme.json"] = fetch_source("deck-theme.json")
+    files["theme.json"] = read_source("deck-theme.json")
     files["SOURCE.md"] = (
         "# Source\n\n"
         "Imported from the historical Luca agency meeting presentation in "

@@ -12,6 +12,7 @@ archive uses the current .pmaker format (deck.json plus slide/resource files);
 theme.json is retained as source metadata because native theme editing is not
 implemented yet.
 
-Open it from PMaker with Open. The build script is
-[scripts/build_luca_agency_example.py](../scripts/build_luca_agency_example.py)
-and the pinned source commit is recorded inside the archive's SOURCE.md.
+Open it from PMaker with Open. The exact source files are also kept under
+[examples/luca-agency-meeting-source](luca-agency-meeting-source/), pinned to
+the MeMo commit recorded in the archive's SOURCE.md. The reproducible build
+script is [scripts/build_luca_agency_example.py](../scripts/build_luca_agency_example.py).
