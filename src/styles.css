@@ -1621,3 +1621,28 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
   .file-action-button kbd { display: none; }
   .file-action-save { margin-left: 1px; }
 }
+
+/* Welcome actions need explicit dark surfaces: the light default button
+   otherwise flips to a dark surface on hover while keeping dark text. */
+.app-shell[data-theme="dark"] .button:not(.button-primary) {
+  border-color: var(--line-strong);
+  background: #222938;
+  color: #e6eaf2;
+}
+
+.app-shell[data-theme="dark"] .button:not(.button-primary):hover:not(:disabled) {
+  border-color: #596276;
+  background: #2b3242;
+  color: #fff;
+}
+
+.app-shell[data-theme="dark"] .button-primary {
+  border-color: #6558eb;
+  background: #5548d8;
+  color: #fff;
+}
+
+.app-shell[data-theme="dark"] .button-primary:hover:not(:disabled) {
+  border-color: #7b70f1;
+  background: #6558e9;
+}
