@@ -68,3 +68,11 @@ added independently later.
 - [Document format](docs/DECK_FORMAT.md)
 - [Development setup](docs/DEVELOPMENT.md)
 - [Static deployment](docs/DEPLOYMENT.md)
+
+
+## Workspace appearance
+
+The code/preview divider can be dragged to change the split. **Preview only**
+hides the source pane for a slide-focused view. Use the appearance selector to
+choose System (follows the operating system), Light, or Dark. The choice is an
+application preference and is not written into the presentation document.

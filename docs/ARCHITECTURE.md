@@ -127,3 +127,17 @@ same-origin storage.
 - The editor and preview occupy the remaining workspace height. The slide title
   is shown in the explorer and is renamed there, rather than in a separate
   title toolbar above the editor.
+
+
+## Workspace controls
+
+- The HTML editor and slide preview share the available workspace height.
+- Their divider can be dragged or adjusted with the keyboard; double-click
+  restores the default split.
+- A preview-only toggle hides the code pane and divider for a larger slide view.
+- The editor's scrollbars use white thumbs for visibility against the dark source
+  canvas.
+- Appearance can be set to **System**, **Light**, or **Dark**. System follows
+  the operating system's `prefers-color-scheme` and updates when it changes.
+  The selected appearance is stored as an application preference, separately
+  from the `.pmaker` document.

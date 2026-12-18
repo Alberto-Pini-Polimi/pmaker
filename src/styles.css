@@ -1132,3 +1132,371 @@ body.is-resizing-sidebar * {
     border-radius: 6px;
   }
 }
+
+
+/* Minimal editor/preview split: no panel labels, just the two working surfaces. */
+.editor-split {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns:
+    minmax(min(260px, 30vw), var(--editor-pane-width, 52%))
+    6px
+    minmax(min(260px, 30vw), 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.editor-panel,
+.preview-panel {
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.editor-panel {
+  border-right: 1px solid var(--line);
+}
+
+.preview-panel {
+  border-left: 1px solid var(--line);
+}
+
+.editor-preview-resizer {
+  position: relative;
+  z-index: 8;
+  width: 6px;
+  min-width: 6px;
+  height: 100%;
+  background: #f0f1f4;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  transition: background-color 100ms ease;
+}
+.editor-preview-resizer::before {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
+}
+.editor-preview-resizer::after {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 2px;
+  height: 34px;
+  border-radius: 2px;
+  background: #c7cbd4;
+  content: "";
+  transform: translateY(-50%);
+}
+.editor-preview-resizer:hover,
+.editor-preview-resizer:focus-visible {
+  background: #e9e7ff;
+  outline: none;
+}
+.editor-preview-resizer:hover::after,
+.editor-preview-resizer:focus-visible::after {
+  background: var(--accent);
+}
+
+.workspace.preview-only .editor-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.preview-only .editor-panel,
+.workspace.preview-only .editor-preview-resizer {
+  display: none;
+}
+.workspace.preview-only .preview-panel {
+  grid-column: 1;
+  border: 0;
+}
+
+.preview-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 14px;
+}
+.preview-stage {
+  width: 100%;
+  max-height: 100%;
+}
+
+/* The source editor keeps its dark canvas but uses clean white scroll thumbs. */
+.html-editor {
+  scrollbar-color: #ffffff #252a38;
+  scrollbar-width: thin;
+}
+.html-editor::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+  background: #252a38;
+}
+.html-editor::-webkit-scrollbar-track {
+  background: #252a38;
+}
+.html-editor::-webkit-scrollbar-thumb {
+  border: 3px solid #252a38;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.html-editor::-webkit-scrollbar-corner {
+  background: #252a38;
+}
+
+.theme-select {
+  height: 32px;
+  min-width: 88px;
+  padding: 0 25px 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: #4a505d;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* Dark palette. The slide itself is not recolored: it remains the author's HTML. */
+.app-shell[data-theme="dark"] {
+  --ink: #edf0f7;
+  --muted: #a4acbb;
+  --subtle: #828b9c;
+  --line: #303746;
+  --line-strong: #424a5b;
+  --surface: #1b202c;
+  --surface-soft: #242a38;
+  --surface-alt: #2a3040;
+  --accent: #958bff;
+  --accent-strong: #a99fff;
+  --accent-soft: #302d50;
+  --success: #64c99f;
+  --danger: #f18b94;
+  color: var(--ink);
+  color-scheme: dark;
+  background: #121620;
+}
+
+body[data-pmaker-theme="dark"] {
+  background: #121620;
+  color-scheme: dark;
+}
+
+.app-shell[data-theme="dark"] .studio-header,
+.app-shell[data-theme="dark"] .studio-sidebar,
+.app-shell[data-theme="dark"] .explorer-toolbar,
+.app-shell[data-theme="dark"] .presenter-panel,
+.app-shell[data-theme="dark"] .studio-main,
+.app-shell[data-theme="dark"] .editor-panel,
+.app-shell[data-theme="dark"] .preview-panel {
+  border-color: var(--line);
+  background: #171c27;
+}
+
+.app-shell[data-theme="dark"] .studio-main {
+  background: #121620;
+}
+
+.app-shell[data-theme="dark"] .studio-sidebar,
+.app-shell[data-theme="dark"] .explorer-toolbar,
+.app-shell[data-theme="dark"] .presenter-panel {
+  background: #171c27;
+}
+
+.app-shell[data-theme="dark"] .brand-name,
+.app-shell[data-theme="dark"] .deck-title-display,
+.app-shell[data-theme="dark"] .chapter-name,
+.app-shell[data-theme="dark"] .slide-row-main,
+.app-shell[data-theme="dark"] .panel-heading-title,
+.app-shell[data-theme="dark"] .dialog-header h2 {
+  color: #e5e9f2;
+}
+
+.app-shell[data-theme="dark"] .deck-title-display:hover:not(:disabled),
+.app-shell[data-theme="dark"] .slide-row:hover,
+.app-shell[data-theme="dark"] .row-icon-button:hover:not(:disabled) {
+  border-color: #3a4253;
+  background: #252c3a;
+  color: #f0f2f8;
+}
+
+.app-shell[data-theme="dark"] .slide-row.is-active {
+  border-color: #4c477d;
+  background: #302d50;
+}
+.app-shell[data-theme="dark"] .slide-row.is-active .slide-row-main,
+.app-shell[data-theme="dark"] .slide-row.is-active .slide-number {
+  color: #c5beff;
+}
+.app-shell[data-theme="dark"] .chapter-slides {
+  border-left-color: #373e4e;
+}
+.app-shell[data-theme="dark"] .chapter-row.drop-target,
+.app-shell[data-theme="dark"] .chapter-slides.drop-target,
+.app-shell[data-theme="dark"] .slide-row.drop-target {
+  background: #302d50;
+}
+
+.app-shell[data-theme="dark"] .header-divider,
+.app-shell[data-theme="dark"] .presenter-panel,
+.app-shell[data-theme="dark"] .explorer-toolbar,
+.app-shell[data-theme="dark"] .editor-statusbar {
+  border-color: var(--line);
+}
+
+.app-shell[data-theme="dark"] .header-button,
+.app-shell[data-theme="dark"] .theme-select,
+.app-shell[data-theme="dark"] .explorer-add-button,
+.app-shell[data-theme="dark"] .presenter-select,
+.app-shell[data-theme="dark"] .inline-rename-input,
+.app-shell[data-theme="dark"] .deck-title-input,
+.app-shell[data-theme="dark"] .dialog-name-input,
+.app-shell[data-theme="dark"] .dialog-icon-input {
+  border-color: var(--line-strong);
+  background: #222938;
+  color: #e6eaf2;
+}
+.app-shell[data-theme="dark"] .header-button:hover:not(:disabled),
+.app-shell[data-theme="dark"] .explorer-add-button:hover {
+  background: #2b3242;
+}
+.app-shell[data-theme="dark"] .header-button-primary {
+  border-color: #6558eb;
+  background: #5548d8;
+  color: #fff;
+}
+.app-shell[data-theme="dark"] .header-button-primary:hover:not(:disabled) {
+  background: #6558e9;
+}
+.app-shell[data-theme="dark"] .document-status,
+.app-shell[data-theme="dark"] .editor-meta,
+.app-shell[data-theme="dark"] .panel-heading-meta,
+.app-shell[data-theme="dark"] .chapter-count,
+.app-shell[data-theme="dark"] .slide-number,
+.app-shell[data-theme="dark"] .drag-handle,
+.app-shell[data-theme="dark"] .active-slide-path {
+  color: #8d97a9;
+}
+
+.app-shell[data-theme="dark"] .preview-content {
+  background:
+    radial-gradient(circle at 1px 1px, #343b4a 1px, transparent 0) 0 0 / 17px 17px,
+    #1b202c;
+}
+.app-shell[data-theme="dark"] .preview-stage {
+  border-color: #404858;
+  background: #fff;
+}
+.app-shell[data-theme="dark"] .editor-panel,
+.app-shell[data-theme="dark"] .preview-panel {
+  border-color: #303746;
+}
+.app-shell[data-theme="dark"] .editor-wrap {
+  background: #111621;
+}
+.app-shell[data-theme="dark"] .editor-gutter {
+  background: #111621;
+}
+.app-shell[data-theme="dark"] .editor-statusbar {
+  background: #1d2432;
+  color: #aeb6c5;
+}
+
+.app-shell[data-theme="dark"] .welcome-panel {
+  background:
+    radial-gradient(circle at 1px 1px, #343b4a 1px, transparent 0) 0 0 / 20px 20px,
+    #121620;
+}
+.app-shell[data-theme="dark"] .welcome-card,
+.app-shell[data-theme="dark"] .presenter-dialog {
+  border-color: var(--line);
+  background: #1b202c;
+  color: var(--ink);
+}
+.app-shell[data-theme="dark"] .welcome-card h1 {
+  color: #f0f2f8;
+}
+.app-shell[data-theme="dark"] .welcome-card p,
+.app-shell[data-theme="dark"] .dialog-description {
+  color: #a4acbb;
+}
+.app-shell[data-theme="dark"] .presenter-editor-row {
+  border-color: var(--line);
+  background: #222938;
+}
+.app-shell[data-theme="dark"] .dialog-close:hover {
+  background: #2b3242;
+  color: #f2f4f8;
+}
+.app-shell[data-theme="dark"] .dialog-actions {
+  border-color: var(--line);
+}
+
+.app-shell[data-theme="dark"] .sidebar-resizer,
+.app-shell[data-theme="dark"] .editor-preview-resizer {
+  background: #232a37;
+}
+.app-shell[data-theme="dark"] .sidebar-resizer::after,
+.app-shell[data-theme="dark"] .editor-preview-resizer::after {
+  background: #5c6577;
+}
+.app-shell[data-theme="dark"] .sidebar-resizer:hover,
+.app-shell[data-theme="dark"] .editor-preview-resizer:hover {
+  background: #39345d;
+}
+.app-shell[data-theme="dark"] .sidebar-resizer:hover::after,
+.app-shell[data-theme="dark"] .editor-preview-resizer:hover::after {
+  background: #a79fff;
+}
+
+.app-shell[data-theme="dark"] .browser-warning {
+  border-color: #6b542d;
+  background: #302719;
+  color: #efd39c;
+}
+.app-shell[data-theme="dark"] .message {
+  border-color: #315a4c;
+  background: #1a3028;
+  color: #8de0b8;
+}
+.app-shell[data-theme="dark"] .message-error {
+  border-color: #75434b;
+  background: #351f25;
+  color: #ffabb2;
+}
+
+/* The context menu is attached to body, so theme it from the body flag. */
+body[data-pmaker-theme="dark"] .slide-context-menu,
+body[data-pmaker-theme="dark"] .context-submenu {
+  border-color: #41495a;
+  background: #202735;
+  color: #edf0f7;
+}
+body[data-pmaker-theme="dark"] .context-menu-item:hover:not(:disabled),
+body[data-pmaker-theme="dark"] .context-menu-item:focus-visible {
+  background: #343051;
+  color: #c5beff;
+}
+body[data-pmaker-theme="dark"] .context-menu-item.danger {
+  color: #ff9aa3;
+}
+body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
+  background: #452a32;
+  color: #ffc0c5;
+}
+
+/* On narrow screens the two surfaces stack; splitters become non-interactive. */
+@media (max-width: 760px) {
+  .editor-preview-resizer { display: none; }
+  .editor-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(280px, 1fr) minmax(280px, 1fr);
+  }
+  .workspace.preview-only .editor-split {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .studio-main { min-height: 0; }
+}

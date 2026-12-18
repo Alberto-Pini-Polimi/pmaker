@@ -59,6 +59,12 @@ export function mountApp(root: HTMLElement): void {
         <button class="header-button" id="new-presentation" type="button">New</button>
         <button class="header-button" id="open-presentation" type="button">Open</button>
         <button class="header-button" id="export-copy" type="button" disabled>Export copy</button>
+        <button class="header-button" id="toggle-code-view" type="button" disabled aria-pressed="false">Preview only</button>
+        <select id="theme-select" class="theme-select" aria-label="Color theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
         <button class="header-button header-button-primary" id="save-document" type="button" disabled>Save <kbd>Ctrl S</kbd></button>
       </header>
 
@@ -100,12 +106,6 @@ export function mountApp(root: HTMLElement): void {
         <main class="studio-main">
           <div class="editor-split">
             <section class="editor-panel" aria-label="HTML source editor">
-              <div class="panel-heading">
-                <div class="panel-heading-title">
-                  <span class="panel-dot panel-dot-html"></span>
-                  <strong>HTML</strong>
-                </div>
-              </div>
               <div class="editor-wrap">
                 <pre id="editor-gutter" class="editor-gutter" aria-hidden="true">1</pre>
                 <textarea
@@ -124,14 +124,19 @@ export function mountApp(root: HTMLElement): void {
               </div>
             </section>
 
-            <section class="preview-panel" aria-label="Live slide preview">
-              <div class="panel-heading">
-                <div class="panel-heading-title">
-                  <span class="panel-dot panel-dot-preview"></span>
-                  <strong>Preview</strong>
-                </div>
-                <span class="preview-live-indicator"><i></i> LIVE</span>
-              </div>
+            <div
+              id="editor-preview-resizer"
+              class="editor-preview-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize code and preview"
+              aria-valuemin="260"
+              aria-valuemax="1200"
+              aria-valuenow="700"
+              tabindex="0"
+            ></div>
+
+            <section class="preview-panel" aria-label="Slide preview">
               <div class="preview-content">
                 <div class="preview-stage" id="preview-stage">
                   <iframe
@@ -159,6 +164,11 @@ export function mountApp(root: HTMLElement): void {
   const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
   const workspace = requireElement<HTMLElement>(root, "#workspace");
+  const editorSplit = requireElement<HTMLElement>(root, ".editor-split");
+  const editorPreviewResizer = requireElement<HTMLElement>(root, "#editor-preview-resizer");
+  const toggleCodeViewButton = requireElement<HTMLButtonElement>(root, "#toggle-code-view");
+  const themeSelect = requireElement<HTMLSelectElement>(root, "#theme-select");
+  const appShell = requireElement<HTMLElement>(root, ".app-shell");
   const documentStatus = requireElement<HTMLElement>(root, "#document-status");
   const browserWarning = requireElement<HTMLElement>(root, "#browser-warning");
   const browserWarningText = requireElement<HTMLElement>(root, "#browser-warning-text");
@@ -174,6 +184,49 @@ export function mountApp(root: HTMLElement): void {
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
+
+  type ThemePreference = "system" | "light" | "dark";
+  const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function readThemePreference(): ThemePreference {
+    try {
+      const stored = localStorage.getItem("pmaker-theme");
+      if (stored === "light" || stored === "dark" || stored === "system") return stored;
+    } catch {
+      // The app still works when browser storage is unavailable.
+    }
+    return "system";
+  }
+
+  let themePreference: ThemePreference = readThemePreference();
+
+  function applyTheme(): void {
+    const resolved = themePreference === "system"
+      ? (systemColorScheme.matches ? "dark" : "light")
+      : themePreference;
+
+    appShell.dataset.theme = resolved;
+    document.body.dataset.pmakerTheme = resolved;
+    themeSelect.value = themePreference;
+  }
+
+  themeSelect.addEventListener("change", () => {
+    const next = themeSelect.value;
+    if (next !== "system" && next !== "light" && next !== "dark") return;
+    themePreference = next;
+    try {
+      localStorage.setItem("pmaker-theme", themePreference);
+    } catch {
+      // Theme selection remains active for the current page session.
+    }
+    applyTheme();
+  });
+
+  systemColorScheme.addEventListener("change", () => {
+    if (themePreference === "system") applyTheme();
+  });
+
+  applyTheme();
 
   if (!support.supported) {
     browserWarning.hidden = false;
@@ -245,6 +298,87 @@ export function mountApp(root: HTMLElement): void {
     ) || defaultSidebarWidth;
     if (event.key === "Home") setSidebarWidth(defaultSidebarWidth);
     else setSidebarWidth(current + (event.key === "ArrowRight" ? 16 : -16));
+  });
+
+  let resizingEditorPreview = false;
+  let editorPreviewPointerId: number | undefined;
+  const defaultEditorPaneRatio = 0.52;
+  const minEditorPaneWidth = 260;
+  const minPreviewPaneWidth = 260;
+
+  function setEditorPaneWidth(width: number): void {
+    const available = editorSplit.clientWidth - 6;
+    const paneMinimum = Math.min(minEditorPaneWidth, window.innerWidth * 0.3);
+    const maximum = Math.max(paneMinimum, available - Math.min(minPreviewPaneWidth, paneMinimum));
+    const nextWidth = Math.max(paneMinimum, Math.min(maximum, width));
+    editorSplit.style.setProperty("--editor-pane-width", `${nextWidth}px`);
+    editorPreviewResizer.setAttribute("aria-valuenow", String(Math.round(nextWidth)));
+    updatePreviewScale();
+  }
+
+  function resetEditorPaneWidth(): void {
+    const width = editorSplit.clientWidth * defaultEditorPaneRatio;
+    setEditorPaneWidth(width);
+  }
+
+  editorPreviewResizer.addEventListener("pointerdown", (event: PointerEvent) => {
+    if (event.button !== 0 || workspace.classList.contains("preview-only")) return;
+    resizingEditorPreview = true;
+    editorPreviewPointerId = event.pointerId;
+    editorPreviewResizer.setPointerCapture(event.pointerId);
+    document.body.classList.add("is-resizing-sidebar");
+    event.preventDefault();
+  });
+
+  editorPreviewResizer.addEventListener("pointermove", (event: PointerEvent) => {
+    if (!resizingEditorPreview || event.pointerId !== editorPreviewPointerId) return;
+    const splitLeft = editorSplit.getBoundingClientRect().left;
+    setEditorPaneWidth(event.clientX - splitLeft);
+  });
+
+  const finishEditorPreviewResize = (event: PointerEvent): void => {
+    if (!resizingEditorPreview || event.pointerId !== editorPreviewPointerId) return;
+    resizingEditorPreview = false;
+    editorPreviewPointerId = undefined;
+    document.body.classList.remove("is-resizing-sidebar");
+    if (editorPreviewResizer.hasPointerCapture(event.pointerId)) {
+      editorPreviewResizer.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  editorPreviewResizer.addEventListener("pointerup", finishEditorPreviewResize);
+  editorPreviewResizer.addEventListener("pointercancel", finishEditorPreviewResize);
+  editorPreviewResizer.addEventListener("lostpointercapture", () => {
+    resizingEditorPreview = false;
+    editorPreviewPointerId = undefined;
+    document.body.classList.remove("is-resizing-sidebar");
+  });
+  editorPreviewResizer.addEventListener("dblclick", resetEditorPaneWidth);
+  editorPreviewResizer.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home") return;
+    event.preventDefault();
+
+    if (event.key === "Home") {
+      resetEditorPaneWidth();
+      return;
+    }
+
+    const current = Number.parseFloat(
+      getComputedStyle(editorSplit).getPropertyValue("--editor-pane-width")
+    ) || editorSplit.clientWidth * defaultEditorPaneRatio;
+    setEditorPaneWidth(current + (event.key === "ArrowRight" ? 16 : -16));
+  });
+
+  function setPreviewOnly(enabled: boolean): void {
+    workspace.classList.toggle("preview-only", enabled);
+    toggleCodeViewButton.textContent = enabled ? "Show code" : "Preview only";
+    toggleCodeViewButton.setAttribute("aria-pressed", String(enabled));
+    toggleCodeViewButton.title = enabled ? "Show HTML editor" : "Hide HTML editor";
+    requestAnimationFrame(updatePreviewScale);
+  }
+
+  toggleCodeViewButton.addEventListener("click", () => {
+    setPreviewOnly(!workspace.classList.contains("preview-only"));
   });
 
   const createNew = (): void => {
@@ -351,6 +485,8 @@ export function mountApp(root: HTMLElement): void {
 
     saveButton.disabled = false;
     exportButton.disabled = false;
+    toggleCodeViewButton.disabled = false;
+    setPreviewOnly(false);
     pageTitleUpdate();
     renderExplorer();
 
@@ -565,6 +701,7 @@ export function mountApp(root: HTMLElement): void {
     editorGutter.textContent = "";
     cursorPosition.textContent = "Ln 1, Col 1";
     previewFrame.srcdoc = "";
+    updatePreviewScale();
   }
 
   function highlightSelectedSlide(): void {
@@ -663,6 +800,7 @@ export function mountApp(root: HTMLElement): void {
     welcomeOpenButton.disabled = busy || !support.supported;
     saveButton.disabled = busy || !session || !support.supported;
     exportButton.disabled = busy || !session || !support.supported;
+    toggleCodeViewButton.disabled = busy || !session;
     if (busy) documentStatus.textContent = "Working…";
     else refreshDocumentStatus();
   }
@@ -764,6 +902,3 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
-function fileName(path: string): string {
-  return path.split("/").at(-1) ?? path;
-}
