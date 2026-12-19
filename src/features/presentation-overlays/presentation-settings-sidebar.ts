@@ -283,7 +283,7 @@ export function mountPresentationSettingsSidebar(
     if (editor.hidden) updateEditorControls();
     editor.hidden = !editor.hidden;
     appearanceButton.setAttribute("aria-expanded", String(!editor.hidden));
-    appearanceButton.querySelector<HTMLElement>(".appearance-trigger-chevron")!.textContent = editor.hidden ? "⌄" : "⌃";
+    appearanceButton.querySelector<HTMLElement>(".appearance-trigger-chevron")!.textContent = "⌄";
     actions.onContentChange?.();
   });
   function closeStyleEditor(): void {
