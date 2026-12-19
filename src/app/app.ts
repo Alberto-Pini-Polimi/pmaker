@@ -26,7 +26,7 @@ import {
 } from "../core/use-cases/deck-structure";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { getPresentationLayoutConstraints } from "../core/use-cases/presentation-overlays";
-import { openPresentationSettingsDialog } from "../features/presentation-overlays/presentation-settings-dialog";
+import { mountPresentationSettingsSidebar, type PresentationSettingsSidebarHandle } from "../features/presentation-overlays/presentation-settings-sidebar";
 import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
 import {
   exportPmakerCopy,
@@ -194,16 +194,26 @@ export function mountApp(root: HTMLElement): void {
                   <div id="presentation-overlay-layer" class="presentation-overlay-layer" aria-label="Presentation overlays"></div>
                 </div>
               </div>
-              <div id="overlay-edit-controls" class="overlay-edit-controls" hidden>
-                <span>Move or resize the selected overlay</span>
-                <button id="finish-overlay-editing" type="button" class="button button-primary">Done</button>
-              </div>
               <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden>
                 Press Esc to return to the editor
               </div>
             </section>
           </div>
         </main>
+        <aside id="presentation-settings-sidebar" class="presentation-settings-sidebar" aria-label="Presentation settings" hidden>
+          <header class="presentation-settings-header">
+            <div><span class="settings-eyebrow">SETTINGS</span><h2>Presentation</h2></div>
+            <button type="button" class="presentation-settings-close" aria-label="Close presentation settings">×</button>
+          </header>
+          <div id="presentation-settings-scroll" class="presentation-settings-scroll">
+            <div id="presentation-settings-content"></div>
+          </div>
+          <footer class="presentation-settings-footer">
+            <span id="overlay-position-hint">Drag the indicator on the slide to move it.</span>
+            <button type="button" id="overlay-edit-position-link-footer" class="button button-secondary">Adjust position</button>
+            <button type="button" id="finish-overlay-editing" class="button button-primary" hidden>Done</button>
+          </footer>
+        </aside>
       </div>
     </div>
   `;
@@ -216,6 +226,12 @@ export function mountApp(root: HTMLElement): void {
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
   const presentButton = requireElement<HTMLButtonElement>(root, "#present-slides");
   const presentationSettingsButton = requireElement<HTMLButtonElement>(root, "#presentation-settings");
+  const presentationSettingsSidebar = requireElement<HTMLElement>(root, "#presentation-settings-sidebar");
+  const presentationSettingsScroll = requireElement<HTMLElement>(root, "#presentation-settings-scroll");
+  const presentationSettingsContent = requireElement<HTMLElement>(root, "#presentation-settings-content");
+  const finishOverlayEditingButton = requireElement<HTMLButtonElement>(root, "#finish-overlay-editing");
+  const overlayEditPositionFooterButton = requireElement<HTMLButtonElement>(root, "#overlay-edit-position-link-footer");
+  const overlayPositionHint = requireElement<HTMLElement>(root, "#overlay-position-hint");
   const titleDisplay = requireElement<HTMLButtonElement>(root, "#deck-title-display");
   const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
@@ -240,7 +256,6 @@ export function mountApp(root: HTMLElement): void {
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
   const presentationOverlayLayer = requireElement<HTMLElement>(root, "#presentation-overlay-layer");
   const overlayEditControls = requireElement<HTMLElement>(root, "#overlay-edit-controls");
-  const finishOverlayEditingButton = requireElement<HTMLButtonElement>(root, "#finish-overlay-editing");
   const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
@@ -254,6 +269,8 @@ export function mountApp(root: HTMLElement): void {
   });
 
   let explorerScrollbar: PillScrollbar | undefined;
+  let settingsScrollbar: PillScrollbar | undefined;
+  let settingsSidebarHandle: PresentationSettingsSidebarHandle | undefined;
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
@@ -502,19 +519,47 @@ export function mountApp(root: HTMLElement): void {
   presentButton.addEventListener("click", () => void enterPresentationMode());
   presentationSettingsButton.addEventListener("click", () => {
     if (!session) return;
-    if (overlayEditing) setOverlayEditing(false);
-    openPresentationSettingsDialog(getPresentationSettings(session.document.manifest), {
-      onSave: savePresentationSettings,
-      onEditPosition: (settings) => {
-        savePresentationSettings(settings, false);
-        setOverlayEditing(true);
-      }
-    });
+    if (presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
+    else closePresentationSettingsSidebar();
   });
+  overlayEditPositionFooterButton.addEventListener("click", () => setOverlayEditing(true));
   finishOverlayEditingButton.addEventListener("click", () => {
     setOverlayEditing(false);
     showMessage("Overlay position saved in the open document.", "success");
   });
+
+  function openPresentationSettingsSidebar(): void {
+    if (!session) return;
+    presentationSettingsSidebar.hidden = false;
+    presentationSettingsButton.setAttribute("aria-expanded", "true");
+    presentationSettingsButton.classList.add("is-active");
+    settingsSidebarHandle?.destroy();
+    settingsSidebarHandle = mountPresentationSettingsSidebar(
+      presentationSettingsContent,
+      getPresentationSettings(session.document.manifest),
+      {
+        onChange: (settings) => savePresentationSettings(settings, false),
+        onEditPosition: (settings) => {
+          savePresentationSettings(settings, false);
+          setOverlayEditing(true);
+        },
+        onClose: closePresentationSettingsSidebar
+      }
+    );
+    settingsScrollbar?.destroy();
+    settingsScrollbar = new PillScrollbar(presentationSettingsScroll, presentationSettingsSidebar, { axis: "vertical" });
+  }
+
+  function closePresentationSettingsSidebar(): void {
+    if (overlayEditing) setOverlayEditing(false);
+    presentationSettingsSidebar.hidden = true;
+    presentationSettingsButton.setAttribute("aria-expanded", "false");
+    presentationSettingsButton.classList.remove("is-active");
+    settingsScrollbar?.destroy();
+    settingsScrollbar = undefined;
+    settingsSidebarHandle?.destroy();
+    settingsSidebarHandle = undefined;
+  }
 
   function savePresentationSettings(settings: PresentationSettings, notify = true): void {
     if (!session) return;
@@ -526,17 +571,23 @@ export function mountApp(root: HTMLElement): void {
 
   function setOverlayEditing(enabled: boolean): void {
     if (!session || presentationMode) return;
+    if (enabled && presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
     overlayEditing = enabled;
     overlayDragState = undefined;
     previewPanel.classList.toggle("overlay-editing", enabled);
     presentationOverlayLayer.classList.toggle("is-editing", enabled);
-    overlayEditControls.hidden = !enabled;
+    finishOverlayEditingButton.hidden = !enabled;
+    overlayEditPositionFooterButton.hidden = enabled;
+    overlayPositionHint.textContent = enabled
+      ? "Drag the indicator to move · use its corner to resize."
+      : "Drag the indicator on the slide to move it.";
     previewFrame.contentWindow?.postMessage({
       type: "pmaker:set-overlay-edit-mode",
       enabled
     }, "*");
     renderPresentationOverlays();
     if (enabled) finishOverlayEditingButton.focus({ preventScroll: true });
+    else overlayEditPositionFooterButton.focus({ preventScroll: true });
   }
 
   function renderPresentationOverlays(): void {
@@ -1225,7 +1276,8 @@ export function mountApp(root: HTMLElement): void {
       overlayEditing = false;
       previewPanel.classList.remove("overlay-editing");
       presentationOverlayLayer.classList.remove("is-editing");
-      overlayEditControls.hidden = true;
+      finishOverlayEditingButton.hidden = true;
+      overlayEditPositionFooterButton.hidden = false;
       previewFrame.contentWindow?.postMessage({
         type: "pmaker:set-overlay-edit-mode",
         enabled: false
