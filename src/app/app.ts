@@ -803,7 +803,7 @@ export function mountApp(root: HTMLElement): void {
             "This action cannot be undone: Ctrl+Z will not restore the chapter or its slides.",
             "",
             "The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain."
-          ].join("\\n");
+          ].join("\n");
           if (!window.confirm(confirmation)) return;
 
           const previousOrder = session!.document.manifest.chapters
