@@ -663,7 +663,7 @@ export function mountApp(root: HTMLElement): void {
       }
 
       if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001) {
-        overlayDragState.changed = true;
+        state.changed = true;
       }
       applyOverlayAppearance(element, overlay);
       event.preventDefault();
