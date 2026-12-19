@@ -198,7 +198,8 @@ function injectPreviewTextEditing(
     "[data-pmaker-text-index] { cursor: text; }",
     "[data-pmaker-text-index]:hover:not([data-pmaker-editing]) { outline: 1px dashed rgba(25, 126, 80, .72); outline-offset: 3px; }",
     "[data-pmaker-editing] { cursor: text !important; outline: 2px solid rgba(15, 122, 85, .96) !important; outline-offset: 3px; }",
-    "body[data-pmaker-presentation] [data-pmaker-text-index] { cursor: default !important; outline: none !important; }"
+    "body[data-pmaker-presentation] [data-pmaker-text-index] { cursor: default !important; outline: none !important; }",
+    "body[data-pmaker-overlay-editing] [data-pmaker-text-index] { cursor: default !important; outline: none !important; }"
   ].join("\n");
   parsed.head.append(style);
 
