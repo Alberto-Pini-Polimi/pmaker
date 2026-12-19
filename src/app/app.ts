@@ -516,7 +516,6 @@ export function mountApp(root: HTMLElement): void {
     showMessage("Overlay position saved in the open document.", "success");
   });
 
-  function setPresentationMode(enabled: boolean): void {
   function savePresentationSettings(settings: PresentationSettings, notify = true): void {
     if (!session) return;
     session.document.manifest.presentation = settings;
@@ -693,6 +692,7 @@ export function mountApp(root: HTMLElement): void {
     }, "*");
   }
 
+  function setPresentationMode(enabled: boolean): void {
     if (presentationMode === enabled) return;
     presentationMode = enabled;
     appShell.classList.toggle(
