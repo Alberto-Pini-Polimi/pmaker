@@ -232,6 +232,7 @@ export function mountApp(root: HTMLElement): void {
   const finishOverlayEditingButton = requireElement<HTMLButtonElement>(root, "#finish-overlay-editing");
   const overlayEditPositionFooterButton = requireElement<HTMLButtonElement>(root, "#overlay-edit-position-link-footer");
   const overlayPositionHint = requireElement<HTMLElement>(root, "#overlay-position-hint");
+  const presentationSettingsFooter = requireElement<HTMLElement>(root, ".presentation-settings-footer");
   const titleDisplay = requireElement<HTMLButtonElement>(root, "#deck-title-display");
   const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
@@ -541,10 +542,14 @@ export function mountApp(root: HTMLElement): void {
       presentationSettingsContent,
       getPresentationSettings(session.document.manifest),
       {
-        onChange: (settings) => savePresentationSettings(settings, false),
+        onChange: (settings) => {
+          savePresentationSettings(settings, false);
+          syncOverlayPositionFooter();
+        },
         onContentChange: () => settingsScrollbar?.refresh()
       }
     );
+    syncOverlayPositionFooter();
     settingsScrollbar?.destroy();
     settingsScrollbar = new PillScrollbar(presentationSettingsScroll, presentationSettingsSidebar, { axis: "vertical" });
   }
@@ -570,6 +575,17 @@ export function mountApp(root: HTMLElement): void {
     if (notify) showMessage("Presentation settings updated.", "success");
   }
 
+  function syncOverlayPositionFooter(): void {
+    const indicatorEnabled = Boolean(session &&
+      getPresentationSettings(session.document.manifest).overlays.some(
+        (overlay) => overlay.type === "slide-counter" && overlay.enabled
+      ));
+    overlayEditPositionFooterButton.hidden = !indicatorEnabled || overlayEditing;
+    finishOverlayEditingButton.hidden = !overlayEditing;
+    overlayPositionHint.hidden = !indicatorEnabled && !overlayEditing;
+    presentationSettingsFooter.hidden = !indicatorEnabled && !overlayEditing;
+  }
+
   function setOverlayEditing(enabled: boolean): void {
     if (!session || presentationMode) return;
     if (enabled && presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
@@ -577,11 +593,10 @@ export function mountApp(root: HTMLElement): void {
     overlayDragState = undefined;
     previewPanel.classList.toggle("overlay-editing", enabled);
     presentationOverlayLayer.classList.toggle("is-editing", enabled);
-    finishOverlayEditingButton.hidden = !enabled;
-    overlayEditPositionFooterButton.hidden = enabled;
     overlayPositionHint.textContent = enabled
       ? "Drag the indicator to move · use its corner to resize."
       : "Drag the indicator on the slide to move it.";
+    syncOverlayPositionFooter();
     previewFrame.contentWindow?.postMessage({
       type: "pmaker:set-overlay-edit-mode",
       enabled
@@ -613,9 +628,23 @@ export function mountApp(root: HTMLElement): void {
       const element = document.createElement("div");
       element.className = "presentation-overlay slide-counter-overlay";
       element.dataset.overlayId = overlay.id;
-      element.textContent = overlay.format === "current"
-        ? String(slideIndex + 1).padStart(2, "0")
-        : `${String(slideIndex + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      const currentNumber = String(slideIndex + 1).padStart(2, "0");
+      const currentPart = document.createElement("span");
+      currentPart.className = "slide-counter-current";
+      currentPart.textContent = currentNumber;
+      element.append(currentPart);
+      if (overlay.format === "current-total") {
+        const separator = document.createElement("span");
+        separator.className = "slide-counter-separator";
+        separator.textContent = "/";
+        const totalPart = document.createElement("span");
+        totalPart.className = "slide-counter-total";
+        totalPart.textContent = String(slides.length).padStart(2, "0");
+        element.append(separator, totalPart);
+        element.setAttribute("aria-label", "Slide " + currentNumber + " of " + slides.length);
+      } else {
+        element.setAttribute("aria-label", "Slide " + currentNumber);
+      }
       applyOverlayAppearance(element, overlay);
       if (overlayEditing) {
         element.classList.add("is-editing");
