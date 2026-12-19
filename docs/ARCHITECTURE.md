@@ -141,3 +141,27 @@ same-origin storage.
   the operating system's `prefers-color-scheme` and updates when it changes.
   The selected appearance is stored as an application preference, separately
   from the `.pmaker` document.
+
+
+## Document-level presentation overlays
+
+Presentation UI is stored in the optional `deck.json` `presentation` property.
+It is independent from slide HTML and is rendered in a sibling layer above the
+sandboxed slide iframe. The layer shares the slide's authoring coordinate space
+and is scaled together with the iframe, both in the editor preview and in
+presentation mode.
+
+- Overlays are semantic document components (currently `slide-counter`), not
+  duplicated HTML snippets.
+- Geometry is normalized relative to the slide canvas; style values are
+  structured and validated by the manifest parser.
+- The presentation settings dialog edits appearance. Its placement mode allows
+  direct dragging and bottom-right resizing on the preview; it temporarily
+  disables inline slide-text editing to avoid pointer conflicts.
+- Every enabled overlay produces a reserved safe area. The core
+  `getPresentationLayoutConstraints(manifest)` use case returns slide-pixel
+  bounds and exclusion rectangles. PMaker sends this payload to the preview
+  iframe using `pmaker:presentation-layout-constraints`; future AI prompt
+  builders must include the same data in their slide-generation contract.
+- Early format-version-1 documents without `presentation` continue to open and
+  receive default runtime settings without becoming dirty merely by opening.

@@ -296,15 +296,20 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
       throw new DeckFormatError("slide-counter.bounds must be an object.");
     }
     const bounds = overlayValue.bounds;
-    for (const key of ["x", "y", "width", "height"] as const) {
-      if (!isFiniteNumber(bounds[key])) {
-        throw new DeckFormatError(`slide-counter.bounds.${key} must be a finite number.`);
-      }
+    const x = bounds.x;
+    const y = bounds.y;
+    const width = bounds.width;
+    const height = bounds.height;
+    if (
+      !isFiniteNumber(x) || !isFiniteNumber(y) ||
+      !isFiniteNumber(width) || !isFiniteNumber(height)
+    ) {
+      throw new DeckFormatError("slide-counter.bounds values must be finite numbers.");
     }
     if (
-      bounds.x < 0 || bounds.y < 0 ||
-      bounds.width <= 0 || bounds.height <= 0 ||
-      bounds.x + bounds.width > 1 || bounds.y + bounds.height > 1
+      x < 0 || y < 0 ||
+      width <= 0 || height <= 0 ||
+      x + width > 1 || y + height > 1
     ) {
       throw new DeckFormatError("slide-counter.bounds must stay inside the normalized slide area.");
     }

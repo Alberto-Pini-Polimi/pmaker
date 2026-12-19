@@ -3,7 +3,6 @@ import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-
 import { applyPreviewTextEdit, createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
-  createDefaultPresentationSettings,
   getPresentationSettings,
   type DeckManifest,
   type OverlayBounds,

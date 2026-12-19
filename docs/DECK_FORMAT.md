@@ -124,3 +124,34 @@ The complete archive is decoded into memory while the document is being edited.
 Save overwrites the currently opened `.pmaker` file. Export copy writes the
 current document to another `.pmaker` file without changing the open document.
 There is no folder-based project mode or autosave.
+
+
+## Presentation overlays
+
+The optional `presentation` property stores document-level UI overlays. These
+are rendered by the PMaker presentation runtime above the isolated slide iframe;
+they are not copied into individual slide HTML files.
+
+The first semantic component is `slide-counter`:
+
+- `enabled` toggles its visibility.
+- `format` selects `current-total` (for example `03 / 18`) or `current`.
+- `bounds` stores its rectangle as normalized `x`, `y`, `width` and
+  `height` values relative to the slide canvas. The origin is the top-left.
+- `safeMargin` expands the visible rectangle into an exclusion area, measured
+  in slide authoring pixels.
+- `style` stores constrained visual properties such as typography, colors,
+  opacity, border, padding and shadow.
+
+A missing `presentation` property in an early version-1 document is interpreted
+using PMaker's default presentation settings. New documents persist those
+defaults. Opening an existing document does not mark it dirty just because the
+default settings are being supplied at runtime; they are written when the user
+saves explicit presentation settings.
+
+The runtime exposes the current layout constraints to the slide iframe through
+a `pmaker:presentation-layout-constraints` message. The payload includes slide
+dimensions and, for each enabled overlay, its visible bounds and expanded
+`safeArea`. AI slide-generation features should consume the same
+`getPresentationLayoutConstraints(manifest)` core use case instead of
+re-deriving or guessing the reserved regions.
