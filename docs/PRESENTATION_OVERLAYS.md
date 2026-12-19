@@ -53,3 +53,18 @@ The **Adjust position on slide** action enters an explicit placement mode:
 drag the overlay to move it and use its bottom-right handle to resize it. The
 mode provides a visual safe-area outline and snapping to canvas edges and
 center lines. It temporarily disables inline editing in the slide iframe.
+
+
+## Settings and visual presets
+
+The presentation inspector is a right-side sidebar rather than a modal dialog.
+It uses the same auto-hiding pill scrollbar as the deck explorer. The panel
+provides five starting styles (Dark pill, Paper, Glass, Outline and Accent),
+nine anchor positions arranged as a 3×3 grid, and a compact appearance editor
+for text/surface/border colors, font, size, weight, opacity, radius, padding,
+border width and shadow. Presets update the existing semantic component's style;
+they do not introduce preset-specific rendering behavior.
+
+The placement-mode completion control belongs to the sidebar footer, not the
+slide canvas. This keeps all four slide corners available while positioning an
+overlay. The same footer shows a short drag/resize hint.

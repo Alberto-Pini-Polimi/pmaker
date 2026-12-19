@@ -522,6 +522,8 @@ export function mountApp(root: HTMLElement): void {
     if (presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
     else closePresentationSettingsSidebar();
   });
+  presentationSettingsSidebar.querySelector<HTMLButtonElement>(".presentation-settings-close")!
+    .addEventListener("click", closePresentationSettingsSidebar);
   overlayEditPositionFooterButton.addEventListener("click", () => setOverlayEditing(true));
   finishOverlayEditingButton.addEventListener("click", () => {
     setOverlayEditing(false);
@@ -532,8 +534,10 @@ export function mountApp(root: HTMLElement): void {
     if (!session) return;
     presentationSettingsSidebar.hidden = false;
     presentationSettingsButton.setAttribute("aria-expanded", "true");
+    presentationSettingsButton.setAttribute("aria-label", "Close presentation settings");
     presentationSettingsButton.classList.add("is-active");
     settingsSidebarHandle?.destroy();
+    presentationSettingsContent.replaceChildren();
     settingsSidebarHandle = mountPresentationSettingsSidebar(
       presentationSettingsContent,
       getPresentationSettings(session.document.manifest),
@@ -554,6 +558,7 @@ export function mountApp(root: HTMLElement): void {
     if (overlayEditing) setOverlayEditing(false);
     presentationSettingsSidebar.hidden = true;
     presentationSettingsButton.setAttribute("aria-expanded", "false");
+    presentationSettingsButton.setAttribute("aria-label", "Presentation settings");
     presentationSettingsButton.classList.remove("is-active");
     settingsScrollbar?.destroy();
     settingsScrollbar = undefined;

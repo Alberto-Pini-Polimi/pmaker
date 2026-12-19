@@ -165,3 +165,10 @@ presentation mode.
   builders must include the same data in their slide-generation contract.
 - Early format-version-1 documents without `presentation` continue to open and
   receive default runtime settings without becoming dirty merely by opening.
+
+
+The document-level overlay inspector is a right-hand workspace sidebar with
+presets, anchor positions and a compact appearance editor. It reuses the
+application's auto-hiding pill scrollbar. Placement-mode completion is kept in
+the sidebar footer, outside the slide canvas, so the slide's corners remain
+unobstructed.

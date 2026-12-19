@@ -54,7 +54,7 @@ const PRESETS: StylePreset[] = [
     name: "Outline",
     description: "No filled background",
     style: {
-      fontFamily: "system", fontSize: 15, fontWeight: 650 as 600, textAlign: "center",
+      fontFamily: "system", fontSize: 15, fontWeight: 600, textAlign: "center",
       textColor: "#202020", backgroundColor: "#FFFFFF", backgroundOpacity: 0,
       borderColor: "#202020", borderWidth: 1.5, borderRadius: 8, padding: 8, shadow: false
     }
@@ -119,7 +119,6 @@ export function mountPresentationSettingsSidebar(
     '<section class="settings-section">',
     '  <div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag on the slide</p></div></div>',
     '  <div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined overlay positions"></div>',
-    '  <button type="button" class="settings-action-link" id="overlay-edit-position-link"><span class="settings-action-icon">↗</span> Fine-tune on the slide</button>',
     '</section>',
     '<section class="settings-section settings-appearance-section">',
     '  <div class="settings-section-heading"><div><h3>Appearance</h3><p>Customize the selected preset</p></div></div>',
@@ -167,7 +166,6 @@ export function mountPresentationSettingsSidebar(
   const presetGrid = get<HTMLElement>("#overlay-preset-grid");
   const positionGrid = get<HTMLElement>("#overlay-position-grid");
   const triggerPreview = get<HTMLElement>("#appearance-trigger-preview");
-  const editPositionButton = get<HTMLButtonElement>("#overlay-edit-position-link");
   const appearanceButton = get<HTMLButtonElement>("#overlay-open-appearance");
   const appearanceClose = popover.querySelector<HTMLButtonElement>(".appearance-popover-close")!;
 
@@ -348,10 +346,6 @@ export function mountPresentationSettingsSidebar(
     appearanceButton.setAttribute("aria-expanded", "true");
   });
   appearanceClose.addEventListener("click", closeAppearanceEditor);
-  editPositionButton.addEventListener("click", () => {
-    closeAppearanceEditor();
-    actions.onEditPosition(cloneSettings(settings));
-  });
   get<HTMLButtonElement>(".presentation-settings-close").addEventListener("click", actions.onClose);
 
   function closeAppearanceEditor(): void {
