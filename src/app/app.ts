@@ -12,7 +12,7 @@ import {
   assignSlidePresenter,
   createChapter,
   createSlide,
-  deleteEmptyChapter,
+  deleteChapter,
   deleteSlide,
   duplicateSlide,
   moveSlide,
@@ -787,15 +787,59 @@ export function mountApp(root: HTMLElement): void {
           renderExplorer();
           showMessage(`Created ${chapter.title}.`, "success");
         },
-        onDeleteEmptyChapter: (chapterId) => {
-          try {
-            deleteEmptyChapter(session!.document.manifest, chapterId);
-            markDirty();
+        onDeleteChapter: (chapterId) => {
+          const chapter = session!.document.manifest.chapters
+            .find((item) => item.id === chapterId);
+          if (!chapter) return;
+
+          const slideCount = chapter.slides.length;
+          const confirmation = [
+            `Delete "${chapter.title}"?`,
+            "",
+            slideCount > 0
+              ? `This will also delete all ${slideCount} slide${slideCount === 1 ? "" : "s"} in this chapter and remove their HTML source files from the open document.`
+              : "This chapter is empty and will be removed.",
+            "",
+            "This action cannot be undone: Ctrl+Z will not restore the chapter or its slides.",
+            "",
+            "The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain."
+          ].join("\\n");
+          if (!window.confirm(confirmation)) return;
+
+          const previousOrder = session!.document.manifest.chapters
+            .flatMap((item) => item.slides);
+          const selectedIndex = previousOrder.findIndex(
+            (slide) => slide.id === session!.selectedSlideId
+          );
+          const selectionWillBeDeleted = chapter.slides.some(
+            (slide) => slide.id === session!.selectedSlideId
+          );
+
+          deleteChapter(session!.document, chapterId);
+          markDirty();
+
+          if (selectionWillBeDeleted) {
+            const remaining = session!.document.manifest.chapters
+              .flatMap((item) => item.slides);
+            const next = remaining[
+              Math.min(Math.max(0, selectedIndex), remaining.length - 1)
+            ];
+            if (next) {
+              selectSlide(next.id);
+            } else {
+              renderExplorer();
+              showEmptyEditor();
+            }
+          } else {
             renderExplorer();
-            showMessage("Chapter deleted.", "success");
-          } catch (error) {
-            showError(error);
           }
+
+          showMessage(
+            slideCount > 0
+              ? `Chapter and ${slideCount} slide${slideCount === 1 ? "" : "s"} deleted.`
+              : "Chapter deleted.",
+            "success"
+          );
         },
         onSelectSlide: (slideId) => selectSlide(slideId),
         onRenameSlide: (slideId, title) => {

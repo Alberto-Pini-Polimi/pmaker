@@ -9,7 +9,7 @@ import {
 export interface DeckExplorerActions {
   onCreateSlide(chapterId: string): void;
   onCreateChapter(): void;
-  onDeleteEmptyChapter(chapterId: string): void;
+  onDeleteChapter(chapterId: string): void;
   onSelectSlide(slideId: string): void;
   onRenameSlide(slideId: string, title: string): void;
   onRenameChapter(chapterId: string, title: string): void;
@@ -85,11 +85,7 @@ export function renderDeckExplorer(
     const addToChapter = createIconButton("+", "Add slide to chapter");
     addToChapter.addEventListener("click", () => actions.onCreateSlide(chapter.id));
 
-    const deleteChapter = createIconButton("×", "Delete empty chapter");
-    deleteChapter.disabled = chapter.slides.length > 0;
-    deleteChapter.addEventListener("click", () => actions.onDeleteEmptyChapter(chapter.id));
-
-    chapterHeader.append(dragHandle, chapterName, chapterCount, addToChapter, deleteChapter);
+    chapterHeader.append(dragHandle, chapterName, chapterCount, addToChapter);
     section.append(chapterHeader);
 
     chapterName.addEventListener("dblclick", () => {
@@ -113,10 +109,10 @@ export function renderDeckExplorer(
           action: () => actions.onCreateSlide(chapter.id)
         },
         {
-          label: "Delete empty chapter",
-          disabled: chapter.slides.length > 0,
+          label: "Delete chapter",
+          icon: "trash",
           danger: true,
-          action: () => actions.onDeleteEmptyChapter(chapter.id)
+          action: () => actions.onDeleteChapter(chapter.id)
         }
       ]);
     });
@@ -384,7 +380,8 @@ function createSlideRow(
           }))
       },
       {
-        label: "Delete",
+        label: "Delete slide",
+        icon: "trash",
         danger: true,
         action: () => actions.onDeleteSlide(slide.id)
       }
@@ -461,6 +458,7 @@ interface ContextMenuItem {
   action?: () => void;
   danger?: boolean;
   disabled?: boolean;
+  icon?: "trash";
   submenu?: ContextMenuItem[];
 }
 
@@ -508,7 +506,23 @@ function showContextMenu(
 
     const label = document.createElement("span");
     label.textContent = item.label;
-    button.append(label);
+
+    if (item.icon === "trash") {
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.classList.add("context-menu-icon");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      const iconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      iconPath.setAttribute(
+        "d",
+        "M3 6h18M8 6V4h8v2m2 0-1 14H7L6 6m4 4v6m4-6v6"
+      );
+      icon.append(iconPath);
+      button.classList.add("has-icon");
+      button.append(icon, label);
+    } else {
+      button.append(label);
+    }
 
     if (item.submenu) {
       button.classList.add("has-submenu");

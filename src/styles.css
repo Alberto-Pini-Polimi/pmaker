@@ -1923,3 +1923,20 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
   }
   .presentation-action-label { display: none; }
 }
+
+
+/* Context-menu actions use compact line icons, including destructive actions. */
+.context-menu-item.has-icon {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.context-menu-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

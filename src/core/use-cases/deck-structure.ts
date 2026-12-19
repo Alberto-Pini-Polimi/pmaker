@@ -12,15 +12,13 @@ export function createChapter(manifest: DeckManifest): DeckChapter {
   return chapter;
 }
 
-export function deleteEmptyChapter(manifest: DeckManifest, chapterId: string): void {
-  const index = manifest.chapters.findIndex((chapter) => chapter.id === chapterId);
+export function deleteChapter(document: PmakerDocument, chapterId: string): void {
+  const index = document.manifest.chapters.findIndex((chapter) => chapter.id === chapterId);
   if (index < 0) return;
 
-  if (manifest.chapters[index].slides.length > 0) {
-    throw new Error("Move or delete the chapter's slides before deleting this chapter.");
-  }
-
-  manifest.chapters.splice(index, 1);
+  const [chapter] = document.manifest.chapters.splice(index, 1);
+  const removedSlideFiles = new Set(chapter.slides.map((slide) => slide.file));
+  document.files = document.files.filter((file) => !removedSlideFiles.has(file.path));
 }
 
 export function renameChapter(
