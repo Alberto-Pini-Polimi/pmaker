@@ -19,53 +19,33 @@ interface StylePreset {
 
 const PRESETS: StylePreset[] = [
   {
+    id: "minimal",
+    name: "Minimal",
+    description: "Large number, quiet total",
+    style: {
+      fontFamily: "system", fontSize: 26, fontWeight: 700, textAlign: "center",
+      textColor: "#303640", backgroundColor: "#FFFFFF", backgroundOpacity: 0,
+      borderColor: "#FFFFFF", borderWidth: 0, borderRadius: 0, padding: 0, shadow: false
+    }
+  },
+  {
     id: "dark",
     name: "Dark pill",
-    description: "High contrast, compact",
+    description: "A compact, high-contrast capsule",
     style: {
-      fontFamily: "system", fontSize: 16, fontWeight: 600, textAlign: "center",
-      textColor: "#FFFFFF", backgroundColor: "#202020", backgroundOpacity: 0.84,
-      borderColor: "#202020", borderWidth: 0, borderRadius: 16, padding: 8, shadow: true
+      fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "center",
+      textColor: "#F8FAFC", backgroundColor: "#171D28", backgroundOpacity: 0.94,
+      borderColor: "#171D28", borderWidth: 0, borderRadius: 18, padding: 8, shadow: true
     }
   },
   {
-    id: "light",
+    id: "paper",
     name: "Paper",
-    description: "Clean and understated",
+    description: "Light surface with a fine border",
     style: {
-      fontFamily: "system", fontSize: 15, fontWeight: 600, textAlign: "center",
-      textColor: "#252833", backgroundColor: "#FFFFFF", backgroundOpacity: 0.94,
-      borderColor: "#DDE1E8", borderWidth: 1, borderRadius: 8, padding: 8, shadow: false
-    }
-  },
-  {
-    id: "glass",
-    name: "Glass",
-    description: "Soft translucent surface",
-    style: {
-      fontFamily: "system", fontSize: 15, fontWeight: 600, textAlign: "center",
-      textColor: "#FFFFFF", backgroundColor: "#18202C", backgroundOpacity: 0.48,
-      borderColor: "#FFFFFF", borderWidth: 1, borderRadius: 12, padding: 8, shadow: true
-    }
-  },
-  {
-    id: "outline",
-    name: "Outline",
-    description: "No filled background",
-    style: {
-      fontFamily: "system", fontSize: 15, fontWeight: 600, textAlign: "center",
-      textColor: "#202020", backgroundColor: "#FFFFFF", backgroundOpacity: 0,
-      borderColor: "#202020", borderWidth: 1.5, borderRadius: 8, padding: 8, shadow: false
-    }
-  },
-  {
-    id: "accent",
-    name: "Accent",
-    description: "A bold color marker",
-    style: {
-      fontFamily: "system", fontSize: 15, fontWeight: 700, textAlign: "center",
-      textColor: "#FFFFFF", backgroundColor: "#0F7A55", backgroundOpacity: 1,
-      borderColor: "#0F7A55", borderWidth: 0, borderRadius: 8, padding: 9, shadow: false
+      fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "center",
+      textColor: "#252B34", backgroundColor: "#FAFBFC", backgroundOpacity: 0.97,
+      borderColor: "#DCE1E8", borderWidth: 1, borderRadius: 8, padding: 8, shadow: false
     }
   }
 ];
@@ -75,7 +55,6 @@ const POSITIONS = [
   { id: "top-center", label: "Top center", row: 0, column: 1 },
   { id: "top-right", label: "Top right", row: 0, column: 2 },
   { id: "middle-left", label: "Middle left", row: 1, column: 0 },
-  { id: "center", label: "Center", row: 1, column: 1 },
   { id: "middle-right", label: "Middle right", row: 1, column: 2 },
   { id: "bottom-left", label: "Bottom left", row: 2, column: 0 },
   { id: "bottom-center", label: "Bottom center", row: 2, column: 1 },
@@ -104,53 +83,61 @@ export function mountPresentationSettingsSidebar(
     '<div class="presentation-settings-intro">',
     '  <span class="settings-eyebrow">DOCUMENT UI</span>',
     '  <h2>Slide indicator</h2>',
-    '  <p>Elements shared by every slide.</p>',
+    '  <p>A small detail shared by every slide.</p>',
     '</div>',
     '<section class="settings-section settings-counter-section">',
-    '  <div class="settings-section-heading"><div><h3>Slide indicator</h3><p>Automatically follows slide order</p></div></div>',
-    '  <label class="settings-switch-row"><span>Show indicator</span><input id="overlay-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
-    '  <label class="settings-field"><span>Number format</span><select id="overlay-format"><option value="current-total">03 / 18 · Current and total</option><option value="current">03 · Current only</option></select></label>',
+    '  <label class="settings-switch-row"><span>Show slide indicator</span><input id="overlay-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '</section>',
-    '<section class="settings-section">',
-    '  <div class="settings-section-heading"><div><h3>Style presets</h3><p>Start with a visual direction</p></div></div>',
-    '  <div class="overlay-preset-grid" id="overlay-preset-grid"></div>',
-    '</section>',
-    '<section class="settings-section">',
-    '  <div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag on the slide</p></div></div>',
-    '  <div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined overlay positions"></div>',
-    '</section>',
-    '<section class="settings-section settings-appearance-section">',
-    '  <div class="settings-section-heading"><div><h3>Appearance</h3><p>Customize the selected preset</p></div></div>',
-    '  <button type="button" class="appearance-editor-trigger" id="overlay-open-appearance">',
-    '    <span class="appearance-trigger-preview" id="appearance-trigger-preview">03 / 18</span>',
-    '    <span class="appearance-trigger-copy"><strong>Customize appearance</strong><small>Colors, typography, surface and shape</small></span>',
-    '    <span class="appearance-trigger-chevron">↗</span>',
-    '  </button>',
-    '  <label class="settings-field settings-safe-margin"><span>Reserved space around indicator</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label>',
-    '</section>'
+    '<div class="settings-counter-options" id="overlay-settings-options">',
+    '  <section class="settings-section settings-format-section">',
+    '    <div class="settings-section-heading"><div><h3>Number format</h3><p>Show the current slide, with or without the total</p></div></div>',
+    '    <div class="settings-format-picker" id="overlay-format-picker" role="group" aria-label="Number format">',
+    '      <button type="button" class="settings-format-option" data-format="current" aria-label="Current slide only" title="Current slide only"><span class="format-icon format-current-only"><b>03</b></span></button>',
+    '      <button type="button" class="settings-format-option" data-format="current-total" aria-label="Current slide and total" title="Current slide and total"><span class="format-icon format-current-total"><b>03</b><i>/ 18</i></span></button>',
+    '    </div>',
+    '  </section>',
+    '  <section class="settings-section">',
+    '    <div class="settings-section-heading"><div><h3>Style</h3><p>Choose a starting point</p></div></div>',
+    '    <div class="overlay-preset-grid" id="overlay-preset-grid"></div>',
+    '  </section>',
+    '  <section class="settings-section">',
+    '    <div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div>',
+    '    <div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined indicator positions"></div>',
+    '  </section>',
+    '  <section class="settings-section settings-appearance-section">',
+    '    <div class="settings-section-heading"><div><h3>Appearance</h3><p>Fine-tune the selected style</p></div></div>',
+    '    <button type="button" class="appearance-editor-trigger" id="overlay-open-appearance" aria-expanded="false">',
+    '      <span class="appearance-trigger-preview" id="appearance-trigger-preview"></span>',
+    '      <span class="appearance-trigger-copy"><strong>Customize style</strong><small>Colors, typography, surface and shape</small></span>',
+    '      <span class="appearance-trigger-chevron" aria-hidden="true">⌄</span>',
+    '    </button>',
+    '    <label class="settings-field settings-safe-margin"><span>Reserved space around indicator</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label>',
+    '  </section>',
+    '</div>'
   ].join("");
 
-  const popover = document.createElement("section");
-  popover.className = "overlay-appearance-popover";
-  popover.hidden = true;
-  popover.setAttribute("aria-label", "Customize slide indicator appearance");
-  popover.innerHTML = [
-    '<header class="appearance-popover-header"><div><span class="settings-eyebrow">STYLE EDITOR</span><h3>Indicator appearance</h3></div><button type="button" class="appearance-popover-close" aria-label="Close appearance editor">×</button></header>',
-    '<div class="appearance-popover-preview"><span id="appearance-live-preview">03 / 18</span></div>',
+  const editor = document.createElement("section");
+  editor.className = "overlay-appearance-popover";
+  editor.hidden = true;
+  editor.setAttribute("aria-label", "Customize slide indicator appearance");
+  editor.innerHTML = [
+    '<header class="appearance-popover-header"><div><span class="settings-eyebrow">STYLE EDITOR</span><h3>Customize appearance</h3></div><button type="button" class="appearance-popover-close" aria-label="Close appearance editor">×</button></header>',
+    '<div class="appearance-popover-preview"><span id="appearance-live-preview"></span></div>',
     '<div class="appearance-editor-fields">',
     '  <label class="appearance-control"><span>Text color</span><input id="appearance-text-color" type="color"></label>',
-    '  <label class="appearance-control"><span>Surface</span><input id="appearance-background" type="color"></label>',
-    '  <label class="appearance-control"><span>Border</span><input id="appearance-border" type="color"></label>',
+    '  <label class="appearance-control"><span>Surface color</span><input id="appearance-background" type="color"></label>',
+    '  <label class="appearance-control"><span>Border color</span><input id="appearance-border" type="color"></label>',
     '  <label class="appearance-control"><span>Font</span><select id="appearance-font"><option value="system">System</option><option value="serif">Serif</option><option value="monospace">Monospace</option></select></label>',
-    '  <label class="appearance-control appearance-range"><span>Size <output id="appearance-size-value"></output></span><input id="appearance-size" type="range" min="8" max="36" step="1"></label>',
-    '  <label class="appearance-control appearance-range"><span>Surface opacity <output id="appearance-opacity-value"></output></span><input id="appearance-opacity" type="range" min="0" max="1" step="0.05"></label>',
-    '  <label class="appearance-control appearance-range"><span>Corner radius <output id="appearance-radius-value"></output></span><input id="appearance-radius" type="range" min="0" max="28" step="1"></label>',
-    '  <label class="appearance-control appearance-range"><span>Inner padding <output id="appearance-padding-value"></output></span><input id="appearance-padding" type="range" min="0" max="20" step="1"></label>',
+    '  <label class="appearance-control"><span>Text size (px)</span><input id="appearance-size" type="number" min="8" max="36" step="1"></label>',
     '  <label class="appearance-control"><span>Weight</span><select id="appearance-weight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option></select></label>',
-    '  <label class="appearance-control"><span>Border width</span><input id="appearance-border-width" type="number" min="0" max="8" step="0.5"></label>',
+    '  <label class="appearance-control"><span>Surface opacity (%)</span><input id="appearance-opacity" type="number" min="0" max="100" step="5"></label>',
+    '  <label class="appearance-control"><span>Corner radius (px)</span><input id="appearance-radius" type="number" min="0" max="28" step="1"></label>',
+    '  <label class="appearance-control"><span>Inner padding (px)</span><input id="appearance-padding" type="number" min="0" max="20" step="1"></label>',
+    '  <label class="appearance-control"><span>Border width (px)</span><input id="appearance-border-width" type="number" min="0" max="8" step="0.5"></label>',
     '  <label class="appearance-shadow-toggle"><input id="appearance-shadow" type="checkbox"><span>Soft shadow</span></label>',
     '</div>'
   ].join("");
+
   const get = <T extends HTMLElement>(selector: string): T => {
     const element = container.querySelector<T>(selector);
     if (!element) throw new Error("Missing presentation setting control: " + selector);
@@ -158,17 +145,18 @@ export function mountPresentationSettingsSidebar(
   };
 
   const enabled = get<HTMLInputElement>("#overlay-enabled");
-  const format = get<HTMLSelectElement>("#overlay-format");
+  const options = get<HTMLDivElement>("#overlay-settings-options");
   const safeMargin = get<HTMLInputElement>("#overlay-safe-margin");
   const presetGrid = get<HTMLElement>("#overlay-preset-grid");
   const positionGrid = get<HTMLElement>("#overlay-position-grid");
+  const formatPicker = get<HTMLElement>("#overlay-format-picker");
   const triggerPreview = get<HTMLElement>("#appearance-trigger-preview");
   const appearanceButton = get<HTMLButtonElement>("#overlay-open-appearance");
-  const appearanceClose = popover.querySelector<HTMLButtonElement>(".appearance-popover-close")!;
-  appearanceButton.insertAdjacentElement("afterend", popover);
+  const editorClose = editor.querySelector<HTMLButtonElement>(".appearance-popover-close")!;
+  appearanceButton.insertAdjacentElement("afterend", editor);
 
   enabled.checked = counter.enabled;
-  format.value = counter.format;
+  options.hidden = !counter.enabled;
   safeMargin.value = String(counter.safeMargin);
 
   PRESETS.forEach((preset) => {
@@ -176,16 +164,16 @@ export function mountPresentationSettingsSidebar(
     button.type = "button";
     button.className = "overlay-preset-card";
     button.dataset.preset = preset.id;
-    button.innerHTML = '<span class="overlay-preset-sample"></span><strong>' +
-      preset.name + '</strong><small>' + preset.description + '</small>';
+    button.innerHTML = '<span class="overlay-preset-sample"></span><span class="overlay-preset-copy"><strong>' +
+      preset.name + '</strong><small>' + preset.description + '</small></span>';
     const sample = button.querySelector<HTMLElement>(".overlay-preset-sample")!;
+    renderCounterPreview(sample, "current-total");
     applyPreviewStyle(sample, preset.style);
-    sample.textContent = "03 / 18";
     button.addEventListener("click", () => {
       counter!.style = { ...preset.style };
       renderPresetSelection();
       updateAppearancePreview();
-      if (!popover.hidden) updatePopoverControls();
+      if (!editor.hidden) updateEditorControls();
       notify();
     });
     presetGrid.append(button);
@@ -223,48 +211,38 @@ export function mountPresentationSettingsSidebar(
   });
 
   const appearance = {
-    textColor: popover.querySelector<HTMLInputElement>("#appearance-text-color")!,
-    background: popover.querySelector<HTMLInputElement>("#appearance-background")!,
-    border: popover.querySelector<HTMLInputElement>("#appearance-border")!,
-    font: popover.querySelector<HTMLSelectElement>("#appearance-font")!,
-    size: popover.querySelector<HTMLInputElement>("#appearance-size")!,
-    opacity: popover.querySelector<HTMLInputElement>("#appearance-opacity")!,
-    radius: popover.querySelector<HTMLInputElement>("#appearance-radius")!,
-    padding: popover.querySelector<HTMLInputElement>("#appearance-padding")!,
-    weight: popover.querySelector<HTMLSelectElement>("#appearance-weight")!,
-    borderWidth: popover.querySelector<HTMLInputElement>("#appearance-border-width")!,
-    shadow: popover.querySelector<HTMLInputElement>("#appearance-shadow")!
+    textColor: editor.querySelector<HTMLInputElement>("#appearance-text-color")!,
+    background: editor.querySelector<HTMLInputElement>("#appearance-background")!,
+    border: editor.querySelector<HTMLInputElement>("#appearance-border")!,
+    font: editor.querySelector<HTMLSelectElement>("#appearance-font")!,
+    size: editor.querySelector<HTMLInputElement>("#appearance-size")!,
+    opacity: editor.querySelector<HTMLInputElement>("#appearance-opacity")!,
+    radius: editor.querySelector<HTMLInputElement>("#appearance-radius")!,
+    padding: editor.querySelector<HTMLInputElement>("#appearance-padding")!,
+    weight: editor.querySelector<HTMLSelectElement>("#appearance-weight")!,
+    borderWidth: editor.querySelector<HTMLInputElement>("#appearance-border-width")!,
+    shadow: editor.querySelector<HTMLInputElement>("#appearance-shadow")!
   };
 
-  function updatePopoverControls(): void {
+  function updateEditorControls(): void {
     appearance.textColor.value = counter!.style.textColor;
     appearance.background.value = counter!.style.backgroundColor;
     appearance.border.value = counter!.style.borderColor;
     appearance.font.value = counter!.style.fontFamily;
     appearance.size.value = String(counter!.style.fontSize);
-    appearance.opacity.value = String(counter!.style.backgroundOpacity);
+    appearance.opacity.value = String(Math.round(counter!.style.backgroundOpacity * 100));
     appearance.radius.value = String(counter!.style.borderRadius);
     appearance.padding.value = String(counter!.style.padding);
     appearance.weight.value = String(counter!.style.fontWeight);
     appearance.borderWidth.value = String(counter!.style.borderWidth);
     appearance.shadow.checked = counter!.style.shadow;
-    updateRangeLabels();
-  }
-
-  function updateRangeLabels(): void {
-    get<HTMLOutputElement>("#appearance-size-value").textContent = counter!.style.fontSize + " px";
-    get<HTMLOutputElement>("#appearance-opacity-value").textContent =
-      Math.round(counter!.style.backgroundOpacity * 100) + "%";
-    get<HTMLOutputElement>("#appearance-radius-value").textContent = counter!.style.borderRadius + " px";
-    get<HTMLOutputElement>("#appearance-padding-value").textContent = counter!.style.padding + " px";
   }
 
   function updateAppearancePreview(): void {
-    const text = counter!.format === "current" ? "03" : "03 / 18";
-    triggerPreview.textContent = text;
+    renderCounterPreview(triggerPreview, counter!.format);
     applyPreviewStyle(triggerPreview, counter!.style);
-    const livePreview = popover.querySelector<HTMLElement>("#appearance-live-preview")!;
-    livePreview.textContent = text;
+    const livePreview = editor.querySelector<HTMLElement>("#appearance-live-preview")!;
+    renderCounterPreview(livePreview, counter!.format);
     applyPreviewStyle(livePreview, counter!.style);
   }
 
@@ -272,6 +250,14 @@ export function mountPresentationSettingsSidebar(
     presetGrid.querySelectorAll<HTMLButtonElement>(".overlay-preset-card").forEach((button) => {
       const preset = PRESETS.find((item) => item.id === button.dataset.preset);
       button.classList.toggle("is-selected", Boolean(preset && stylesEqual(counter!.style, preset.style)));
+    });
+  }
+
+  function renderFormatSelection(): void {
+    formatPicker.querySelectorAll<HTMLButtonElement>("[data-format]").forEach((button) => {
+      const selected = button.dataset.format === counter!.format;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
     });
   }
 
@@ -299,8 +285,15 @@ export function mountPresentationSettingsSidebar(
   function notify(): void {
     renderPositionSelection();
     renderPresetSelection();
+    renderFormatSelection();
     updateAppearancePreview();
     actions.onChange(cloneSettings(settings));
+  }
+
+  function numberValue(input: HTMLInputElement, min: number, max: number, fallback: number): number {
+    if (input.value.trim() === "") return fallback;
+    const parsed = Number(input.value);
+    return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback;
   }
 
   function readAppearanceControls(): void {
@@ -308,26 +301,32 @@ export function mountPresentationSettingsSidebar(
     counter!.style.backgroundColor = appearance.background.value;
     counter!.style.borderColor = appearance.border.value;
     counter!.style.fontFamily = appearance.font.value as SlideCounterOverlayStyle["fontFamily"];
-    counter!.style.fontSize = clampNumber(appearance.size.value, 8, 36, counter!.style.fontSize);
-    counter!.style.backgroundOpacity = clampNumber(appearance.opacity.value, 0, 1, counter!.style.backgroundOpacity);
-    counter!.style.borderRadius = clampNumber(appearance.radius.value, 0, 28, counter!.style.borderRadius);
-    counter!.style.padding = clampNumber(appearance.padding.value, 0, 20, counter!.style.padding);
+    counter!.style.fontSize = numberValue(appearance.size, 8, 36, counter!.style.fontSize);
+    counter!.style.backgroundOpacity = numberValue(appearance.opacity, 0, 100,
+      Math.round(counter!.style.backgroundOpacity * 100)) / 100;
+    counter!.style.borderRadius = numberValue(appearance.radius, 0, 28, counter!.style.borderRadius);
+    counter!.style.padding = numberValue(appearance.padding, 0, 20, counter!.style.padding);
     counter!.style.fontWeight = Number(appearance.weight.value) as SlideCounterOverlayStyle["fontWeight"];
-    counter!.style.borderWidth = clampNumber(appearance.borderWidth.value, 0, 8, counter!.style.borderWidth);
+    counter!.style.borderWidth = numberValue(appearance.borderWidth, 0, 8, counter!.style.borderWidth);
     counter!.style.shadow = appearance.shadow.checked;
-    updateRangeLabels();
     notify();
   }
 
   enabled.addEventListener("change", () => {
     counter!.enabled = enabled.checked;
+    options.hidden = !counter!.enabled;
+    if (!counter!.enabled) closeAppearanceEditor();
+    actions.onContentChange?.();
     notify();
   });
-  format.addEventListener("change", () => {
-    counter!.format = format.value === "current" ? "current" : "current-total";
-    updateAppearancePreview();
-    notify();
+
+  formatPicker.querySelectorAll<HTMLButtonElement>("[data-format]").forEach((button) => {
+    button.addEventListener("click", () => {
+      counter!.format = button.dataset.format === "current" ? "current" : "current-total";
+      notify();
+    });
   });
+
   safeMargin.addEventListener("change", () => {
     counter!.safeMargin = clampNumber(safeMargin.value, 0, 256, counter!.safeMargin);
     safeMargin.value = String(counter!.safeMargin);
@@ -336,21 +335,27 @@ export function mountPresentationSettingsSidebar(
 
   Object.values(appearance).forEach((control) => {
     control.addEventListener("input", readAppearanceControls);
-    control.addEventListener("change", readAppearanceControls);
+    control.addEventListener("change", () => {
+      readAppearanceControls();
+      updateEditorControls();
+    });
   });
 
   appearanceButton.addEventListener("click", () => {
-    updatePopoverControls();
-    popover.hidden = !popover.hidden;
-    appearanceButton.setAttribute("aria-expanded", String(!popover.hidden));
+    if (editor.hidden) updateEditorControls();
+    editor.hidden = !editor.hidden;
+    appearanceButton.setAttribute("aria-expanded", String(!editor.hidden));
+    appearanceButton.querySelector<HTMLElement>(".appearance-trigger-chevron")!.textContent =
+      editor.hidden ? "⌄" : "⌃";
     actions.onContentChange?.();
-    if (!popover.hidden) popover.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (!editor.hidden) editor.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
-  appearanceClose.addEventListener("click", closeAppearanceEditor);
+  editorClose.addEventListener("click", closeAppearanceEditor);
 
   function closeAppearanceEditor(): void {
-    popover.hidden = true;
+    editor.hidden = true;
     appearanceButton.setAttribute("aria-expanded", "false");
+    appearanceButton.querySelector<HTMLElement>(".appearance-trigger-chevron")!.textContent = "⌄";
     actions.onContentChange?.();
   }
 
@@ -359,6 +364,7 @@ export function mountPresentationSettingsSidebar(
   }
 
   renderPresetSelection();
+  renderFormatSelection();
   renderPositionSelection();
   updateAppearancePreview();
 
@@ -375,6 +381,24 @@ function cloneSettings(settings: PresentationSettings): PresentationSettings {
   };
 }
 
+function renderCounterPreview(element: HTMLElement, format: SlideCounterOverlay["format"]): void {
+  element.replaceChildren();
+  element.setAttribute("aria-hidden", "true");
+  const current = document.createElement("span");
+  current.className = "slide-counter-current";
+  current.textContent = "03";
+  element.append(current);
+  if (format === "current-total") {
+    const separator = document.createElement("span");
+    separator.className = "slide-counter-separator";
+    separator.textContent = "/";
+    const total = document.createElement("span");
+    total.className = "slide-counter-total";
+    total.textContent = "18";
+    element.append(separator, total);
+  }
+}
+
 function applyPreviewStyle(element: HTMLElement, style: SlideCounterOverlayStyle): void {
   element.style.color = style.textColor;
   element.style.backgroundColor = "rgba(" + hexToRgb(style.backgroundColor) + ", " + style.backgroundOpacity + ")";
@@ -383,11 +407,11 @@ function applyPreviewStyle(element: HTMLElement, style: SlideCounterOverlayStyle
     : style.fontFamily === "monospace"
       ? "ui-monospace, SFMono-Regular, Menlo, monospace"
       : "Inter, ui-sans-serif, system-ui, sans-serif";
-  element.style.fontSize = Math.min(16, style.fontSize) + "px";
+  element.style.fontSize = Math.min(22, style.fontSize) + "px";
   element.style.fontWeight = String(style.fontWeight);
-  element.style.padding = Math.min(7, style.padding) + "px 10px";
+  element.style.padding = style.padding + "px";
   element.style.border = style.borderWidth + "px solid " + style.borderColor;
-  element.style.borderRadius = Math.min(16, style.borderRadius) + "px";
+  element.style.borderRadius = style.borderRadius + "px";
   element.style.boxShadow = style.shadow ? "0 3px 10px rgba(0,0,0,.2)" : "none";
 }
 
