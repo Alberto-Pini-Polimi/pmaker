@@ -184,6 +184,8 @@ export function mountPresentationSettingsSidebar(
     button.type = "button";
     button.className = "overlay-position-option";
     button.dataset.position = position.id;
+    button.style.gridColumn = String(position.column + 1);
+    button.style.gridRow = String(position.row + 1);
     button.title = position.label;
     button.setAttribute("aria-label", position.label);
     button.innerHTML = '<span class="position-map"><i></i></span>';

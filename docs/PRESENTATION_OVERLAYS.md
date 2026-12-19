@@ -16,10 +16,10 @@ muted.
 
 Each overlay stores a normalized rectangle relative to the slide canvas:
 
-- \`x\`, \`y\`: top-left corner, where 0 is the left/top edge and 1 is the
+- `x`, `y`: top-left corner, where 0 is the left/top edge and 1 is the
   right/bottom edge.
-- \`width\`, \`height\`: fractions of the slide width and height.
-- \`safeMargin\`: extra distance around the visible overlay, in slide authoring
+- `width`, `height`: fractions of the slide width and height.
+- `safeMargin`: extra distance around the visible overlay, in slide authoring
   pixels.
 
 The rectangle is scaled together with the slide, so its placement is identical
@@ -27,16 +27,16 @@ in the editor preview and presentation mode.
 
 ## Safe-area contract
 
-The core use case \`getPresentationLayoutConstraints(manifest)\` returns:
+The core use case `getPresentationLayoutConstraints(manifest)` returns:
 
-- \`schemaVersion\`: version of the constraints payload.
-- \`slideSize\`: the slide canvas dimensions in authoring pixels.
-- \`reservedAreas[]\`: enabled overlays, each with its visible \`bounds\` and
-  expanded \`safeArea\`.
+- `schemaVersion`: version of the constraints payload.
+- `slideSize`: the slide canvas dimensions in authoring pixels.
+- `reservedAreas[]`: enabled overlays, each with its visible `bounds` and
+  expanded `safeArea`.
 
 The preview receives the same structure in the
-\`pmaker:presentation-layout-constraints\` message. Consumers should avoid
-placing important foreground content inside \`safeArea\`, while backgrounds and
+`pmaker:presentation-layout-constraints` message. Consumers should avoid
+placing important foreground content inside `safeArea`, while backgrounds and
 full-bleed decorative elements may extend behind overlays.
 
 AI generation and editing prompts should include these constraints verbatim or
