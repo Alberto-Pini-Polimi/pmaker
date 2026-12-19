@@ -155,9 +155,15 @@ presentation mode.
   duplicated HTML snippets.
 - Geometry is normalized relative to the slide canvas; style values are
   structured and validated by the manifest parser.
-- The presentation settings dialog edits appearance. Its placement mode allows
-  direct dragging and bottom-right resizing on the preview; it temporarily
-  disables inline slide-text editing to avoid pointer conflicts.
+- The right-hand presentation inspector controls visibility, number format,
+  style presets and eight edge/corner anchor positions. Its inline style editor
+  uses direct controls rather than sliders; disabling the indicator hides the
+  remaining settings and inspector footer.
+- The three built-in styles are Minimal, Dark pill and Paper. The current slide
+  number is rendered larger than the muted total, when the total is enabled.
+- Placement mode allows direct dragging and bottom-right resizing on the
+  preview; it temporarily disables inline slide-text editing to avoid pointer
+  conflicts.
 - Every enabled overlay produces a reserved safe area. The core
   `getPresentationLayoutConstraints(manifest)` use case returns slide-pixel
   bounds and exclusion rectangles. PMaker sends this payload to the preview
