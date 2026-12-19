@@ -132,6 +132,38 @@ def build_manifest(slides_by_section: list[dict]) -> dict:
             }
             for section in slides_by_section
         ],
+        # Preserve the indicator configuration used by the checked-in sample.
+        "presentation": {
+            "overlays": [
+                {
+                    "id": "slide-counter",
+                    "type": "slide-counter",
+                    "enabled": True,
+                    "bounds": {
+                        "x": 0.895,
+                        "y": 0.04,
+                        "width": 0.07,
+                        "height": 0.05,
+                    },
+                    "safeMargin": 20,
+                    "format": "current-total",
+                    "style": {
+                        "fontFamily": "system",
+                        "fontSize": 26,
+                        "fontWeight": 700,
+                        "textAlign": "center",
+                        "textColor": "#303640",
+                        "backgroundColor": "#FFFFFF",
+                        "backgroundOpacity": 0,
+                        "borderColor": "#FFFFFF",
+                        "borderWidth": 0,
+                        "borderRadius": 0,
+                        "padding": 0,
+                        "shadow": False,
+                    },
+                }
+            ]
+        },
     }
 
 
@@ -189,6 +221,17 @@ def main() -> None:
         "the legacy SlideUI deck-level navigation protocol or apply theme.json "
         "as a native PMaker theme editor.\n"
     ).encode("utf-8")
+
+    # Protect the cover illustration from accidental loss in the generated archive.
+    cover_path = "slides/01-introduction/01-preparing-cinese-con-luca-for-the-new-hsk.html"
+    cover_html = files[cover_path].decode("utf-8")
+    cover_scene = re.search(
+        r'<div class="cover-scene"[^>]*>(.*?)</div>',
+        cover_html,
+        re.I | re.S,
+    )
+    if not cover_scene or "<svg" not in cover_scene.group(1):
+        raise RuntimeError("The first-slide cover illustration is missing.")
 
     validate_local_references(files)
     manifest = build_manifest(slides_by_section)
