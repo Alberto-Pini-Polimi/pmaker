@@ -3,7 +3,12 @@ import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-
 import { applyPreviewTextEdit, createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
+  createDefaultPresentationSettings,
+  getPresentationSettings,
   type DeckManifest,
+  type OverlayBounds,
+  type PresentationSettings,
+  type SlideCounterOverlay,
   type SlideReference
 } from "../core/model/deck-manifest";
 import type { PmakerFileHandle } from "../core/ports/pmaker-file-access";
@@ -21,6 +26,8 @@ import {
   reorderChapter
 } from "../core/use-cases/deck-structure";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
+import { getPresentationLayoutConstraints } from "../core/use-cases/presentation-overlays";
+import { openPresentationSettingsDialog } from "../features/presentation-overlays/presentation-settings-dialog";
 import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
 import {
   exportPmakerCopy,
@@ -77,6 +84,9 @@ export function mountApp(root: HTMLElement): void {
             <kbd>Ctrl S</kbd>
           </button>
         </div>
+        <button class="header-icon-button presentation-settings-button" id="presentation-settings" type="button" disabled aria-label="Presentation settings" title="Presentation settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
+        </button>
         <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" title="Present current slide">
           <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.8"></rect><path d="M12 17v4M8 21h8M8 9l2.5 2.5L16 7"></path></svg>
           <span class="presentation-action-label">Present</span>
@@ -182,7 +192,12 @@ export function mountApp(root: HTMLElement): void {
                     sandbox="allow-scripts"
                     referrerpolicy="no-referrer"
                   ></iframe>
+                  <div id="presentation-overlay-layer" class="presentation-overlay-layer" aria-label="Presentation overlays"></div>
                 </div>
+              </div>
+              <div id="overlay-edit-controls" class="overlay-edit-controls" hidden>
+                <span>Move or resize the selected overlay</span>
+                <button id="finish-overlay-editing" type="button" class="button button-primary">Done</button>
               </div>
               <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden>
                 Press Esc to return to the editor
@@ -201,6 +216,7 @@ export function mountApp(root: HTMLElement): void {
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
   const presentButton = requireElement<HTMLButtonElement>(root, "#present-slides");
+  const presentationSettingsButton = requireElement<HTMLButtonElement>(root, "#presentation-settings");
   const titleDisplay = requireElement<HTMLButtonElement>(root, "#deck-title-display");
   const titleInput = requireElement<HTMLInputElement>(root, "#deck-title-input");
   const welcomePanel = requireElement<HTMLElement>(root, "#welcome-panel");
@@ -223,6 +239,9 @@ export function mountApp(root: HTMLElement): void {
   const previewPanel = requireElement<HTMLElement>(root, ".preview-panel");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
+  const presentationOverlayLayer = requireElement<HTMLElement>(root, "#presentation-overlay-layer");
+  const overlayEditControls = requireElement<HTMLElement>(root, "#overlay-edit-controls");
+  const finishOverlayEditingButton = requireElement<HTMLButtonElement>(root, "#finish-overlay-editing");
   const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
@@ -246,6 +265,18 @@ export function mountApp(root: HTMLElement): void {
   let previewStateReady = false;
   let pendingPreviewBuild: "end" | undefined;
   let presentationMode = false;
+  let overlayEditing = false;
+  let overlayDragState: {
+    pointerId: number;
+    overlay: SlideCounterOverlay;
+    element: HTMLElement;
+    mode: "move" | "resize";
+    startX: number;
+    startY: number;
+    layerWidth: number;
+    layerHeight: number;
+    startBounds: OverlayBounds;
+  } | undefined;
   let presentationHintTimer: number | undefined;
 
   type ThemePreference = "system" | "light" | "dark";
@@ -469,8 +500,193 @@ export function mountApp(root: HTMLElement): void {
   previewPreviousButton.addEventListener("click", () => navigatePreview("previous"));
   previewNextButton.addEventListener("click", () => navigatePreview("next"));
   presentButton.addEventListener("click", () => void enterPresentationMode());
+  presentationSettingsButton.addEventListener("click", () => {
+    if (!session) return;
+    if (overlayEditing) setOverlayEditing(false);
+    openPresentationSettingsDialog(getPresentationSettings(session.document.manifest), {
+      onSave: savePresentationSettings,
+      onEditPosition: (settings) => {
+        savePresentationSettings(settings, false);
+        setOverlayEditing(true);
+      }
+    });
+  });
+  finishOverlayEditingButton.addEventListener("click", () => {
+    setOverlayEditing(false);
+    showMessage("Overlay position saved in the open document.", "success");
+  });
 
   function setPresentationMode(enabled: boolean): void {
+  function savePresentationSettings(settings: PresentationSettings, notify = true): void {
+    if (!session) return;
+    session.document.manifest.presentation = settings;
+    markDirty();
+    renderPresentationOverlays();
+    if (notify) showMessage("Presentation settings updated.", "success");
+  }
+
+  function setOverlayEditing(enabled: boolean): void {
+    if (!session || presentationMode) return;
+    overlayEditing = enabled;
+    overlayDragState = undefined;
+    previewPanel.classList.toggle("overlay-editing", enabled);
+    presentationOverlayLayer.classList.toggle("is-editing", enabled);
+    overlayEditControls.hidden = !enabled;
+    previewFrame.contentWindow?.postMessage({
+      type: "pmaker:set-overlay-edit-mode",
+      enabled
+    }, "*");
+    renderPresentationOverlays();
+    if (enabled) finishOverlayEditingButton.focus({ preventScroll: true });
+  }
+
+  function renderPresentationOverlays(): void {
+    presentationOverlayLayer.replaceChildren();
+    if (!session?.selectedSlideId) {
+      sendPresentationLayoutConstraints();
+      return;
+    }
+
+    const slides = getSlides();
+    const slideIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+    if (slideIndex < 0) {
+      sendPresentationLayoutConstraints();
+      return;
+    }
+
+    const overlays = getPresentationSettings(session.document.manifest).overlays;
+    for (const overlay of overlays) {
+      if (!overlay.enabled && !overlayEditing) continue;
+      if (overlay.type !== "slide-counter") continue;
+
+      const element = document.createElement("div");
+      element.className = "presentation-overlay slide-counter-overlay";
+      element.dataset.overlayId = overlay.id;
+      element.textContent = overlay.format === "current"
+        ? String(slideIndex + 1).padStart(2, "0")
+        : `${String(slideIndex + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      applyOverlayAppearance(element, overlay);
+      if (overlayEditing) {
+        element.classList.add("is-editing");
+        element.setAttribute("role", "group");
+        element.setAttribute("aria-label", "Slide counter. Drag to move; drag the bottom-right handle to resize.");
+        const safeArea = document.createElement("span");
+        safeArea.className = "overlay-safe-boundary";
+        safeArea.style.inset = `${-overlay.safeMargin}px`;
+        safeArea.setAttribute("aria-hidden", "true");
+        const resizeHandle = document.createElement("span");
+        resizeHandle.className = "overlay-resize-handle";
+        resizeHandle.title = "Resize overlay";
+        resizeHandle.setAttribute("aria-hidden", "true");
+        element.append(safeArea, resizeHandle);
+        bindOverlayPointerEditing(element, overlay);
+        if (!overlay.enabled) element.classList.add("is-disabled");
+      }
+      presentationOverlayLayer.append(element);
+    }
+
+    sendPresentationLayoutConstraints();
+  }
+
+  function applyOverlayAppearance(element: HTMLElement, overlay: SlideCounterOverlay): void {
+    const { bounds, style } = overlay;
+    element.style.left = `${bounds.x * 100}%`;
+    element.style.top = `${bounds.y * 100}%`;
+    element.style.width = `${bounds.width * 100}%`;
+    element.style.height = `${bounds.height * 100}%`;
+    element.style.color = style.textColor;
+    element.style.backgroundColor = hexToRgba(style.backgroundColor, style.backgroundOpacity);
+    element.style.fontFamily = style.fontFamily === "serif"
+      ? "Georgia, serif"
+      : style.fontFamily === "monospace"
+        ? "ui-monospace, SFMono-Regular, Menlo, monospace"
+        : "Inter, ui-sans-serif, system-ui, sans-serif";
+    element.style.fontSize = `${style.fontSize}px`;
+    element.style.fontWeight = String(style.fontWeight);
+    element.style.textAlign = style.textAlign;
+    element.style.justifyContent = style.textAlign === "left"
+      ? "start"
+      : style.textAlign === "right"
+        ? "end"
+        : "center";
+    element.style.padding = `${style.padding}px`;
+    element.style.border = `${style.borderWidth}px solid ${style.borderColor}`;
+    element.style.borderRadius = `${style.borderRadius}px`;
+    element.style.boxShadow = style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
+  }
+
+  function bindOverlayPointerEditing(element: HTMLElement, overlay: SlideCounterOverlay): void {
+    element.addEventListener("pointerdown", (event: PointerEvent) => {
+      if (!overlayEditing || event.button !== 0 || !event.isPrimary) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const mode = target?.closest(".overlay-resize-handle") ? "resize" : "move";
+      const layerRect = presentationOverlayLayer.getBoundingClientRect();
+      if (layerRect.width <= 0 || layerRect.height <= 0) return;
+
+      overlayDragState = {
+        pointerId: event.pointerId,
+        overlay,
+        element,
+        mode,
+        startX: event.clientX,
+        startY: event.clientY,
+        layerWidth: layerRect.width,
+        layerHeight: layerRect.height,
+        startBounds: { ...overlay.bounds }
+      };
+      element.setPointerCapture(event.pointerId);
+      element.classList.add("is-dragging");
+      event.preventDefault();
+      event.stopPropagation();
+    });
+
+    element.addEventListener("pointermove", (event: PointerEvent) => {
+      const state = overlayDragState;
+      if (!state || state.pointerId !== event.pointerId || state.element !== element) return;
+
+      const deltaX = (event.clientX - state.startX) / state.layerWidth;
+      const deltaY = (event.clientY - state.startY) / state.layerHeight;
+      const start = state.startBounds;
+      const minimumWidth = 52 / session!.document.manifest.slideSize.width;
+      const minimumHeight = 30 / session!.document.manifest.slideSize.height;
+
+      if (state.mode === "move") {
+        let x = clampUnit(start.x + deltaX, 0, 1 - start.width);
+        let y = clampUnit(start.y + deltaY, 0, 1 - start.height);
+        x = snapToAnchor(x, [0, (1 - start.width) / 2, 1 - start.width], 10 / state.layerWidth);
+        y = snapToAnchor(y, [0, (1 - start.height) / 2, 1 - start.height], 10 / state.layerHeight);
+        overlay.bounds.x = clampUnit(x, 0, 1 - start.width);
+        overlay.bounds.y = clampUnit(y, 0, 1 - start.height);
+      } else {
+        overlay.bounds.width = clampUnit(start.width + deltaX, minimumWidth, 1 - start.x);
+        overlay.bounds.height = clampUnit(start.height + deltaY, minimumHeight, 1 - start.y);
+      }
+
+      applyOverlayAppearance(element, overlay);
+      event.preventDefault();
+    });
+
+    const finish = (event: PointerEvent): void => {
+      const state = overlayDragState;
+      if (!state || state.pointerId !== event.pointerId || state.element !== element) return;
+      overlayDragState = undefined;
+      element.classList.remove("is-dragging");
+      markDirty();
+      sendPresentationLayoutConstraints();
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    };
+    element.addEventListener("pointerup", finish);
+    element.addEventListener("pointercancel", finish);
+  }
+
+  function sendPresentationLayoutConstraints(): void {
+    if (!session) return;
+    previewFrame.contentWindow?.postMessage({
+      type: "pmaker:presentation-layout-constraints",
+      constraints: getPresentationLayoutConstraints(session.document.manifest)
+    }, "*");
+  }
+
     if (presentationMode === enabled) return;
     presentationMode = enabled;
     appShell.classList.toggle(
@@ -506,6 +722,7 @@ export function mountApp(root: HTMLElement): void {
 
   async function enterPresentationMode(): Promise<void> {
     if (!session?.selectedSlideId || presentationMode) return;
+    if (overlayEditing) setOverlayEditing(false);
 
     if (typeof previewPanel.requestFullscreen === "function") {
       try {
@@ -715,6 +932,7 @@ export function mountApp(root: HTMLElement): void {
     saveButton.disabled = false;
     exportButton.disabled = false;
     toggleCodeViewButton.disabled = false;
+    presentationSettingsButton.disabled = false;
     setPreviewOnly(true);
     pageTitleUpdate();
     renderExplorer();
@@ -958,6 +1176,7 @@ export function mountApp(root: HTMLElement): void {
       updatedList.scrollLeft = previousScrollLeft;
       explorerScrollbar = new PillScrollbar(updatedList, explorer, { axis: "vertical" });
     }
+    renderPresentationOverlays();
   }
 
   function selectSlide(slideId: string, revealFinal = false): void {
@@ -996,6 +1215,16 @@ export function mountApp(root: HTMLElement): void {
 
   function showEmptyEditor(): void {
     if (!session) return;
+    if (overlayEditing) {
+      overlayEditing = false;
+      previewPanel.classList.remove("overlay-editing");
+      presentationOverlayLayer.classList.remove("is-editing");
+      overlayEditControls.hidden = true;
+      previewFrame.contentWindow?.postMessage({
+        type: "pmaker:set-overlay-edit-mode",
+        enabled: false
+      }, "*");
+    }
 
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewStateTimer = undefined;
@@ -1011,6 +1240,7 @@ export function mountApp(root: HTMLElement): void {
     cursorPosition.textContent = "Ln 1, Col 1";
     previewRevision += 1;
     previewFrame.srcdoc = "";
+    renderPresentationOverlays();
     updatePreviewScale();
     updatePreviewNavigation();
   }
@@ -1186,14 +1416,22 @@ export function mountApp(root: HTMLElement): void {
   }
 
   function updatePreviewScale(): void {
+    const slideWidth = session?.document.manifest.slideSize.width ?? 1280;
+    const slideHeight = session?.document.manifest.slideSize.height ?? 720;
+    previewStage.style.aspectRatio = `${slideWidth} / ${slideHeight}`;
+    previewStage.style.setProperty("--slide-aspect-ratio", String(slideWidth / slideHeight));
+
     const availableWidth = previewStage.clientWidth;
     const availableHeight = previewStage.clientHeight;
     if (availableWidth <= 0 || availableHeight <= 0) return;
 
-    const scale = Math.min(availableWidth / 1280, availableHeight / 720);
+    const scale = Math.min(availableWidth / slideWidth, availableHeight / slideHeight);
     previewFrame.style.transform = `scale(${scale})`;
-    previewFrame.style.width = "1280px";
-    previewFrame.style.height = "720px";
+    previewFrame.style.width = `${slideWidth}px`;
+    previewFrame.style.height = `${slideHeight}px`;
+    presentationOverlayLayer.style.transform = `scale(${scale})`;
+    presentationOverlayLayer.style.width = `${slideWidth}px`;
+    presentationOverlayLayer.style.height = `${slideHeight}px`;
   }
 
   function setBusy(busy: boolean): void {
@@ -1205,6 +1443,7 @@ export function mountApp(root: HTMLElement): void {
     exportButton.disabled = busy || !session || !support.supported;
     toggleCodeViewButton.disabled = busy || !session;
     presentButton.disabled = busy || !session?.selectedSlideId;
+    presentationSettingsButton.disabled = busy || !session;
     if (busy) documentStatus.textContent = "Working…";
     else refreshDocumentStatus();
   }
@@ -1270,6 +1509,13 @@ export function mountApp(root: HTMLElement): void {
         enabled: true
       }, "*");
     }
+    if (overlayEditing) {
+      previewFrame.contentWindow?.postMessage({
+        type: "pmaker:set-overlay-edit-mode",
+        enabled: true
+      }, "*");
+    }
+    sendPresentationLayoutConstraints();
     previewStateTimer = window.setTimeout(() => {
       if (previewStateReady) return;
       previewStateReady = true;
@@ -1281,13 +1527,18 @@ export function mountApp(root: HTMLElement): void {
   });
 
   window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key === "Escape" && overlayEditing) {
+      event.preventDefault();
+      setOverlayEditing(false);
+      return;
+    }
     if (event.key === "Escape" && presentationMode) {
       event.preventDefault();
       exitPresentationMode();
       return;
     }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    if (!session) return;
+    if (!session || overlayEditing) return;
 
     const target = event.target;
     if (
@@ -1345,6 +1596,23 @@ export function mountApp(root: HTMLElement): void {
     event.preventDefault();
     event.returnValue = "";
   });
+}
+
+function hexToRgba(hex: string, opacity: number): string {
+  const value = hex.replace("#", "");
+  const red = Number.parseInt(value.slice(0, 2), 16);
+  const green = Number.parseInt(value.slice(2, 4), 16);
+  const blue = Number.parseInt(value.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${Math.max(0, Math.min(1, opacity))})`;
+}
+
+function clampUnit(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function snapToAnchor(value: number, anchors: number[], threshold: number): number {
+  const match = anchors.find((anchor) => Math.abs(anchor - value) <= threshold);
+  return match ?? value;
 }
 
 function formatDuration(durationMs: number): string {
