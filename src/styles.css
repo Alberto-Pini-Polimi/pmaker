@@ -1983,7 +1983,7 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
 }
 .overlay-safe-boundary {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   border: 1px dashed rgba(15, 122, 85, .72);
   border-radius: 3px;
   background: rgba(15, 122, 85, .055);
@@ -2037,6 +2037,7 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
 }
 .presentation-settings-form {
   gap: 2px;
+  overflow-y: auto;
 }
 .overlay-setting-toggle {
   display: flex;
@@ -2145,4 +2146,23 @@ body[data-pmaker-theme="dark"] .overlay-edit-controls {
   border-color: #3a7657;
   background: rgba(29,38,34,.94);
   color: #d7e9dd;
+}
+
+body[data-pmaker-theme="dark"] .presentation-settings-dialog {
+  border-color: #303746;
+  background: #1b202c;
+  color: #edf0f7;
+}
+body[data-pmaker-theme="dark"] .presentation-settings-dialog .dialog-description {
+  color: #a4acbb;
+}
+body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-field input:not([type="color"]):not([type="range"]),
+body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-field select {
+  border-color: #424a5b;
+  background: #222938;
+  color: #e6eaf2;
+}
+body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-field input[type="color"] {
+  border-color: #424a5b;
+  background: #222938;
 }

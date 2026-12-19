@@ -275,6 +275,7 @@ export function mountApp(root: HTMLElement): void {
     layerWidth: number;
     layerHeight: number;
     startBounds: OverlayBounds;
+    changed: boolean;
   } | undefined;
   let presentationHintTimer: number | undefined;
 
@@ -631,7 +632,8 @@ export function mountApp(root: HTMLElement): void {
         startY: event.clientY,
         layerWidth: layerRect.width,
         layerHeight: layerRect.height,
-        startBounds: { ...overlay.bounds }
+        startBounds: { ...overlay.bounds },
+        changed: false
       };
       element.setPointerCapture(event.pointerId);
       element.classList.add("is-dragging");
@@ -661,6 +663,9 @@ export function mountApp(root: HTMLElement): void {
         overlay.bounds.height = clampUnit(start.height + deltaY, minimumHeight, 1 - start.y);
       }
 
+      if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001) {
+        overlayDragState.changed = true;
+      }
       applyOverlayAppearance(element, overlay);
       event.preventDefault();
     });
@@ -670,8 +675,10 @@ export function mountApp(root: HTMLElement): void {
       if (!state || state.pointerId !== event.pointerId || state.element !== element) return;
       overlayDragState = undefined;
       element.classList.remove("is-dragging");
-      markDirty();
-      sendPresentationLayoutConstraints();
+      if (state.changed) {
+        markDirty();
+        sendPresentationLayoutConstraints();
+      }
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     };
     element.addEventListener("pointerup", finish);
