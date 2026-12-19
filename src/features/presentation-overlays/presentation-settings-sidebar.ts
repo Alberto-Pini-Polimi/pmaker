@@ -7,8 +7,7 @@ import {
 
 export interface PresentationSettingsSidebarActions {
   onChange(settings: PresentationSettings): void;
-  onEditPosition(settings: PresentationSettings): void;
-  onClose(): void;
+  onContentChange?(): void;
 }
 
 interface StylePreset {
@@ -152,8 +151,6 @@ export function mountPresentationSettingsSidebar(
     '  <label class="appearance-shadow-toggle"><input id="appearance-shadow" type="checkbox"><span>Soft shadow</span></label>',
     '</div>'
   ].join("");
-  container.append(popover);
-
   const get = <T extends HTMLElement>(selector: string): T => {
     const element = container.querySelector<T>(selector);
     if (!element) throw new Error("Missing presentation setting control: " + selector);
@@ -168,6 +165,7 @@ export function mountPresentationSettingsSidebar(
   const triggerPreview = get<HTMLElement>("#appearance-trigger-preview");
   const appearanceButton = get<HTMLButtonElement>("#overlay-open-appearance");
   const appearanceClose = popover.querySelector<HTMLButtonElement>(".appearance-popover-close")!;
+  appearanceButton.insertAdjacentElement("afterend", popover);
 
   enabled.checked = counter.enabled;
   format.value = counter.format;
@@ -342,15 +340,17 @@ export function mountPresentationSettingsSidebar(
 
   appearanceButton.addEventListener("click", () => {
     updatePopoverControls();
-    popover.hidden = false;
-    appearanceButton.setAttribute("aria-expanded", "true");
+    popover.hidden = !popover.hidden;
+    appearanceButton.setAttribute("aria-expanded", String(!popover.hidden));
+    actions.onContentChange?.();
+    if (!popover.hidden) popover.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   appearanceClose.addEventListener("click", closeAppearanceEditor);
-  get<HTMLButtonElement>(".presentation-settings-close").addEventListener("click", actions.onClose);
 
   function closeAppearanceEditor(): void {
     popover.hidden = true;
     appearanceButton.setAttribute("aria-expanded", "false");
+    actions.onContentChange?.();
   }
 
   function destroy(): void {

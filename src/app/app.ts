@@ -255,7 +255,6 @@ export function mountApp(root: HTMLElement): void {
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
   const presentationOverlayLayer = requireElement<HTMLElement>(root, "#presentation-overlay-layer");
-  const overlayEditControls = requireElement<HTMLElement>(root, "#overlay-edit-controls");
   const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
@@ -543,11 +542,7 @@ export function mountApp(root: HTMLElement): void {
       getPresentationSettings(session.document.manifest),
       {
         onChange: (settings) => savePresentationSettings(settings, false),
-        onEditPosition: (settings) => {
-          savePresentationSettings(settings, false);
-          setOverlayEditing(true);
-        },
-        onClose: closePresentationSettingsSidebar
+        onContentChange: () => settingsScrollbar?.refresh()
       }
     );
     settingsScrollbar?.destroy();
