@@ -28,6 +28,49 @@ export interface DeckChapter {
   slides: SlideReference[];
 }
 
+export interface OverlayBounds {
+  /** Normalized horizontal position of the top-left corner (0..1). */
+  x: number;
+  /** Normalized vertical position of the top-left corner (0..1). */
+  y: number;
+  /** Normalized width relative to the slide width (0..1). */
+  width: number;
+  /** Normalized height relative to the slide height (0..1). */
+  height: number;
+}
+
+export interface SlideCounterOverlayStyle {
+  fontFamily: "system" | "serif" | "monospace";
+  fontSize: number;
+  fontWeight: 400 | 500 | 600 | 700;
+  textAlign: "left" | "center" | "right";
+  textColor: string;
+  backgroundColor: string;
+  backgroundOpacity: number;
+  borderColor: string;
+  borderWidth: number;
+  borderRadius: number;
+  padding: number;
+  shadow: boolean;
+}
+
+export interface SlideCounterOverlay {
+  id: string;
+  type: "slide-counter";
+  enabled: boolean;
+  bounds: OverlayBounds;
+  /** Extra exclusion margin around the visible overlay, in slide pixels. */
+  safeMargin: number;
+  format: "current-total" | "current";
+  style: SlideCounterOverlayStyle;
+}
+
+export type PresentationOverlay = SlideCounterOverlay;
+
+export interface PresentationSettings {
+  overlays: PresentationOverlay[];
+}
+
 export interface DeckManifest {
   formatVersion: typeof DECK_FORMAT_VERSION;
   id: string;
@@ -39,6 +82,47 @@ export interface DeckManifest {
   chapters: DeckChapter[];
   presenters?: Presenter[];
   theme?: string;
+  presentation?: PresentationSettings;
+}
+
+export function createDefaultPresentationSettings(): PresentationSettings {
+  return {
+    overlays: [
+      {
+        id: "slide-counter",
+        type: "slide-counter",
+        enabled: true,
+        bounds: {
+          x: 0.91,
+          y: 0.92,
+          width: 0.07,
+          height: 0.05
+        },
+        safeMargin: 16,
+        format: "current-total",
+        style: {
+          fontFamily: "system",
+          fontSize: 16,
+          fontWeight: 600,
+          textAlign: "center",
+          textColor: "#FFFFFF",
+          backgroundColor: "#202020",
+          backgroundOpacity: 0.82,
+          borderColor: "#FFFFFF",
+          borderWidth: 0,
+          borderRadius: 12,
+          padding: 8,
+          shadow: false
+        }
+      }
+    ]
+  };
+}
+
+export function getPresentationSettings(
+  manifest: Pick<DeckManifest, "presentation">
+): PresentationSettings {
+  return manifest.presentation ?? createDefaultPresentationSettings();
 }
 
 export class DeckFormatError extends Error {
@@ -176,6 +260,100 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
       throw new DeckFormatError("theme must be a safe relative file path.");
     }
   }
+ 
+  if (value.presentation !== undefined) {
+    validatePresentationSettings(value.presentation);
+  }
+}
+
+function validatePresentationSettings(value: unknown): asserts value is PresentationSettings {
+  if (!isRecord(value) || !Array.isArray(value.overlays)) {
+    throw new DeckFormatError("presentation.overlays must be an array.");
+  }
+
+  const overlayIds = new Set<string>();
+  for (const overlayValue of value.overlays) {
+    if (!isRecord(overlayValue)) {
+      throw new DeckFormatError("Each presentation overlay must be an object.");
+    }
+    requireNonEmptyString(overlayValue.id, "overlay id");
+    if (overlayIds.has(overlayValue.id)) {
+      throw new DeckFormatError(`Duplicate presentation overlay id: ${overlayValue.id}.`);
+    }
+    overlayIds.add(overlayValue.id);
+
+    if (overlayValue.type !== "slide-counter") {
+      throw new DeckFormatError(`Unsupported presentation overlay type: ${String(overlayValue.type)}.`);
+    }
+    if (typeof overlayValue.enabled !== "boolean") {
+      throw new DeckFormatError("slide-counter.enabled must be a boolean.");
+    }
+    if (overlayValue.format !== "current-total" && overlayValue.format !== "current") {
+      throw new DeckFormatError("slide-counter.format is not supported.");
+    }
+
+    if (!isRecord(overlayValue.bounds)) {
+      throw new DeckFormatError("slide-counter.bounds must be an object.");
+    }
+    const bounds = overlayValue.bounds;
+    for (const key of ["x", "y", "width", "height"] as const) {
+      if (!isFiniteNumber(bounds[key])) {
+        throw new DeckFormatError(`slide-counter.bounds.${key} must be a finite number.`);
+      }
+    }
+    if (
+      bounds.x < 0 || bounds.y < 0 ||
+      bounds.width <= 0 || bounds.height <= 0 ||
+      bounds.x + bounds.width > 1 || bounds.y + bounds.height > 1
+    ) {
+      throw new DeckFormatError("slide-counter.bounds must stay inside the normalized slide area.");
+    }
+
+    if (!isFiniteNumber(overlayValue.safeMargin) || overlayValue.safeMargin < 0 || overlayValue.safeMargin > 256) {
+      throw new DeckFormatError("slide-counter.safeMargin must be between 0 and 256 pixels.");
+    }
+
+    if (!isRecord(overlayValue.style)) {
+      throw new DeckFormatError("slide-counter.style must be an object.");
+    }
+    const style = overlayValue.style;
+    if (!["system", "serif", "monospace"].includes(String(style.fontFamily))) {
+      throw new DeckFormatError("slide-counter.style.fontFamily is not supported.");
+    }
+    if (!isFiniteNumber(style.fontSize) || style.fontSize < 6 || style.fontSize > 128) {
+      throw new DeckFormatError("slide-counter.style.fontSize must be between 6 and 128.");
+    }
+    if (![400, 500, 600, 700].includes(Number(style.fontWeight))) {
+      throw new DeckFormatError("slide-counter.style.fontWeight is not supported.");
+    }
+    if (!["left", "center", "right"].includes(String(style.textAlign))) {
+      throw new DeckFormatError("slide-counter.style.textAlign is not supported.");
+    }
+    for (const key of ["textColor", "backgroundColor", "borderColor"] as const) {
+      if (typeof style[key] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(style[key] as string)) {
+        throw new DeckFormatError(`slide-counter.style.${key} must be a six-digit hex color.`);
+      }
+    }
+    if (!isFiniteNumber(style.backgroundOpacity) || style.backgroundOpacity < 0 || style.backgroundOpacity > 1) {
+      throw new DeckFormatError("slide-counter.style.backgroundOpacity must be between 0 and 1.");
+    }
+    if (!isFiniteNumber(style.borderWidth) || style.borderWidth < 0 || style.borderWidth > 8) {
+      throw new DeckFormatError("slide-counter.style.borderWidth must be between 0 and 8.");
+    }
+    if (!isFiniteNumber(style.borderRadius) || style.borderRadius < 0 || style.borderRadius > 128) {
+      throw new DeckFormatError("slide-counter.style.borderRadius must be between 0 and 128.");
+    }
+    if (!isFiniteNumber(style.padding) || style.padding < 0 || style.padding > 48) {
+      throw new DeckFormatError("slide-counter.style.padding must be between 0 and 48.");
+    }
+    if (typeof style.shadow !== "boolean") {
+      throw new DeckFormatError("slide-counter.style.shadow must be a boolean.");
+    }
+  }
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 export function isSafeRelativePath(path: string): boolean {

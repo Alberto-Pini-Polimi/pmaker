@@ -1,6 +1,7 @@
 import type { PmakerDocument } from "../model/pmaker-document";
 import {
   DECK_FORMAT_VERSION,
+  createDefaultPresentationSettings,
   type DeckManifest
 } from "../model/deck-manifest";
 
@@ -20,6 +21,7 @@ export function createEmptyPmakerDocument(
       height: 720
     },
     presenters: [],
+    presentation: createDefaultPresentationSettings(),
     chapters: [
       {
         id: chapterId,
