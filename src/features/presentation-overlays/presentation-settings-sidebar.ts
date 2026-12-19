@@ -103,7 +103,7 @@ export function mountPresentationSettingsSidebar(
   container.innerHTML = [
     '<div class="presentation-settings-intro">',
     '  <span class="settings-eyebrow">DOCUMENT UI</span>',
-    '  <h2>Presentation</h2>',
+    '  <h2>Slide indicator</h2>',
     '  <p>Elements shared by every slide.</p>',
     '</div>',
     '<section class="settings-section settings-counter-section">',
@@ -185,6 +185,7 @@ export function mountPresentationSettingsSidebar(
       counter!.style = { ...preset.style };
       renderPresetSelection();
       updateAppearancePreview();
+      if (!popover.hidden) updatePopoverControls();
       notify();
     });
     presetGrid.append(button);

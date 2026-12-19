@@ -552,6 +552,7 @@ export function mountApp(root: HTMLElement): void {
   function closePresentationSettingsSidebar(): void {
     if (overlayEditing) setOverlayEditing(false);
     presentationSettingsSidebar.hidden = true;
+    presentationSettingsButton.focus({ preventScroll: true });
     presentationSettingsButton.setAttribute("aria-expanded", "false");
     presentationSettingsButton.setAttribute("aria-label", "Presentation settings");
     presentationSettingsButton.classList.remove("is-active");
