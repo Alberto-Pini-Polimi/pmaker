@@ -50,11 +50,11 @@ inspector. The user can turn the indicator on or off, choose whether to show
 only the current slide or both current and total, select a visual preset, and
 place the indicator at one of eight edge or corner anchors.
 
-The **Customize style** control expands a compact editor directly below the
-button. It is prefilled from the currently selected style, including any
-previous custom edits. Colors, typography, surface opacity, border, padding,
-corner radius and shadow use direct controls rather than sliders. Turning the
-indicator off hides all of these settings and the inspector footer actions.
+The **Customize** button expands a small inline editor directly below it.
+It uses compact color swatches and direct font/shape controls, with no separate
+preview or popup. Its values are populated from the active preset or the
+current custom style. Turning the indicator off hides the remaining settings
+and inspector footer.
 
 The three built-in presets are:
 

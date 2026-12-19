@@ -2833,3 +2833,60 @@ body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-fi
   .overlay-preset-card { min-height: 52px; }
   .overlay-preset-sample { width: 78px; min-width: 78px; flex-basis: 78px; }
 }
+
+
+/* Minimal inline style editor: compact controls directly below Customize. */
+.appearance-editor-trigger {
+  min-height: 36px;
+  justify-content: space-between;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: var(--surface-soft);
+}
+.appearance-editor-trigger strong { color: var(--ink); font-size: 11px; font-weight: 680; }
+.appearance-editor-trigger .appearance-trigger-chevron { font-size: 13px; transition: transform 120ms ease; }
+.appearance-editor-trigger[aria-expanded="true"] .appearance-trigger-chevron { transform: rotate(180deg); }
+.overlay-style-editor {
+  display: grid;
+  gap: 8px;
+  margin: 7px 0 2px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.overlay-style-editor[hidden] { display: none !important; }
+.style-editor-color-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.style-editor-color {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+.style-editor-color input[type="color"] {
+  width: 23px; height: 23px; flex: 0 0 23px; padding: 1px;
+  border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface);
+}
+.style-editor-control-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.style-editor-shape-row { grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; }
+.overlay-style-editor .appearance-control { gap: 3px; font-size: 9px; }
+.overlay-style-editor .appearance-control select,
+.overlay-style-editor .appearance-control input[type="number"] {
+  height: 28px; min-height: 28px; padding: 0 5px; font-size: 10px;
+}
+.overlay-style-editor .appearance-shadow-toggle {
+  align-self: end; min-height: 28px; gap: 4px; font-size: 9px;
+}
+.overlay-style-editor .appearance-shadow-toggle input { width: 13px; height: 13px; margin: 0; }
+.app-shell[data-theme="dark"] .appearance-editor-trigger { border-color: var(--line); background: #1d2432; }
+.app-shell[data-theme="dark"] .overlay-style-editor { border-color: var(--line); background: #1d2432; }
+.app-shell[data-theme="dark"] .style-editor-color { border-color: var(--line); background: #222938; color: #a4acbb; }
+@media (max-width: 540px) { .style-editor-shape-row { grid-template-columns: repeat(2,minmax(0,1fr)); } }

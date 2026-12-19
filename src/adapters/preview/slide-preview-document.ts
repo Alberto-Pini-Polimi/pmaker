@@ -176,6 +176,13 @@ function isEditableTextElement(element: Element): boolean {
     return false;
   }
 
+  // SVG <text> nodes make an illustration's textContent non-empty. Never let
+  // a wrapper containing visual/media content become contenteditable: the
+  // text-edit sanitizer intentionally strips SVG and embedded media elements.
+  if (element.querySelector("svg, img, picture, canvas, video, audio, object, embed, iframe")) {
+    return false;
+  }
+
   // Do not turn a whole slide/container into one editable text field.
   if (
     tagName === "div" &&
