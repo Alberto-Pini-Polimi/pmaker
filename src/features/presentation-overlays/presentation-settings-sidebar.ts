@@ -1,3 +1,4 @@
+import { createHeaderFooterHtmlPresets, type HeaderFooterPresetTarget } from "./header-footer-presets";
 import {
   createDefaultPresentationSettings,
   MAX_OVERLAY_HTML_LENGTH,
@@ -132,6 +133,7 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="header-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show header</span><input id="header-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="header-options" hidden>',
+    '<div class="overlay-html-presets" id="header-html-presets" aria-label="Header presets"></div>',
     '<textarea id="header-html-editor" class="overlay-html-editor" rows="1" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Header HTML" placeholder="AI-managed HTML"></textarea>',
     '</div></div></section>',
 
@@ -140,6 +142,7 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="footer-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show footer</span><input id="footer-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="footer-options" hidden>',
+    '<div class="overlay-html-presets" id="footer-html-presets" aria-label="Footer presets"></div>',
     '<textarea id="footer-html-editor" class="overlay-html-editor" rows="1" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Footer HTML" placeholder="AI-managed HTML"></textarea>',
     '</div></div></section>',
     '<section class="overlay-accordion">',
@@ -287,13 +290,35 @@ export function mountPresentationSettingsSidebar(
       delete overlay.layout;
     }
 
-    editor.addEventListener("change", () => {
+    function commitEditorValue(): void {
       if (editor.value.length > MAX_OVERLAY_HTML_LENGTH) return;
       overlay.contentHtml = editor.value;
       clearLegacyFields();
       changed();
       actions.onContentChange?.();
-    });
+    }
+
+    if (prefix !== "custom") {
+      const presetsTarget = get<HTMLElement>("#" + prefix + "-html-presets");
+      const htmlPresets = createHeaderFooterHtmlPresets(
+        prefix as HeaderFooterPresetTarget,
+        palette
+      );
+      for (const preset of htmlPresets) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "overlay-html-preset";
+        button.dataset.preset = preset.id;
+        button.textContent = preset.name;
+        button.addEventListener("click", () => {
+          editor.value = preset.html;
+          commitEditorValue();
+        });
+        presetsTarget.append(button);
+      }
+    }
+
+    editor.addEventListener("change", commitEditorValue);
   }
 
   function mountStylePresets(

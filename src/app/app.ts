@@ -695,7 +695,7 @@ export function mountApp(root: HTMLElement): void {
         resizeHandle.title = "Resize overlay";
         resizeHandle.setAttribute("aria-hidden", "true");
         element.append(safeArea, resizeHandle);
-        bindOverlayPointerEditing(element, overlay);
+        bindOverlayPointerEditing(element, resizeHandle, overlay);
       }
       presentationOverlayLayer.append(element);
     }
@@ -859,13 +859,19 @@ export function mountApp(root: HTMLElement): void {
       runtimeScript + markup + '</body></html>';
   }
 
-  function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {
-    element.addEventListener("pointerdown", (event: PointerEvent) => {
+  function bindOverlayPointerEditing(
+    element: HTMLElement,
+    resizeHandle: HTMLElement,
+    overlay: PresentationOverlay
+  ): void {
+    const begin = (event: PointerEvent, mode: "move" | "resize"): void => {
       if (!overlayEditing || event.button !== 0 || !event.isPrimary) return;
-      const target = event.target instanceof Element ? event.target : null;
-      const mode = target?.closest(".overlay-resize-handle") ? "resize" : "move";
       const layerRect = presentationOverlayLayer.getBoundingClientRect();
-      if (layerRect.width <= 0 || layerRect.height <= 0) return;
+      const slideWidth = session!.document.manifest.slideSize.width;
+      const slideHeight = session!.document.manifest.slideSize.height;
+      const scaleX = layerRect.width / slideWidth;
+      const scaleY = layerRect.height / slideHeight;
+      if (scaleX <= 0 || scaleY <= 0) return;
 
       overlayDragState = {
         pointerId: event.pointerId,
@@ -883,6 +889,15 @@ export function mountApp(root: HTMLElement): void {
       element.classList.add("is-dragging");
       event.preventDefault();
       event.stopPropagation();
+    };
+
+    element.addEventListener("pointerdown", (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".overlay-resize-handle")) return;
+      begin(event, "move");
+    });
+    resizeHandle.addEventListener("pointerdown", (event: PointerEvent) => {
+      begin(event, "resize");
     });
 
     element.addEventListener("pointermove", (event: PointerEvent) => {
@@ -892,8 +907,10 @@ export function mountApp(root: HTMLElement): void {
       const deltaX = (event.clientX - state.startX) / state.layerWidth;
       const deltaY = (event.clientY - state.startY) / state.layerHeight;
       const start = state.startBounds;
-      const minimumWidth = 52 / session!.document.manifest.slideSize.width;
-      const minimumHeight = 30 / session!.document.manifest.slideSize.height;
+      const slideWidth = session!.document.manifest.slideSize.width;
+      const slideHeight = session!.document.manifest.slideSize.height;
+      const minimumWidth = 52 / slideWidth;
+      const minimumHeight = 30 / slideHeight;
 
       if (state.mode === "move") {
         let x = clampUnit(start.x + deltaX, 0, 1 - start.width);
@@ -903,8 +920,18 @@ export function mountApp(root: HTMLElement): void {
         overlay.bounds.x = clampUnit(x, 0, 1 - start.width);
         overlay.bounds.y = clampUnit(y, 0, 1 - start.height);
       } else {
-        overlay.bounds.width = clampUnit(start.width + deltaX, minimumWidth, 1 - start.x);
-        overlay.bounds.height = clampUnit(start.height + deltaY, minimumHeight, 1 - start.y);
+        const maxWidth = 1 - start.x;
+        const maxHeight = 1 - start.y;
+        overlay.bounds.width = clampUnit(
+          start.width + deltaX,
+          Math.min(minimumWidth, maxWidth),
+          maxWidth
+        );
+        overlay.bounds.height = clampUnit(
+          start.height + deltaY,
+          Math.min(minimumHeight, maxHeight),
+          maxHeight
+        );
       }
 
       if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001) {
@@ -927,6 +954,7 @@ export function mountApp(root: HTMLElement): void {
     };
     element.addEventListener("pointerup", finish);
     element.addEventListener("pointercancel", finish);
+    element.addEventListener("lostpointercapture", finish);
   }
 
   function sendPresentationLayoutConstraints(): void {

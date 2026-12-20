@@ -19,11 +19,16 @@ isolated from the editor and the slide document.
 
 ## HTML content
 
-Header, footer and custom overlays have no visual preset gallery. Each section
-exposes only its enable toggle and, while enabled, a compact one-line HTML
-source field. New overlays start with empty HTML: the source is intended to be
-written by the AI rather than manually composed through a collection of UI
-presets. Existing saved HTML is preserved.
+Header and footer each provide a small set of ready-made HTML snippets.
+Choosing one only fills the existing AI-managed source field; that same HTML
+field remains the single source of truth and the normal overlay renderer shows
+the result. The snippets are not a separate renderer preset system. The custom
+overlay intentionally has no presets and exposes only its compact source field.
+
+Each section shows its enable toggle and, while enabled, a compact one-line
+HTML source field. New overlays start with empty HTML; the source is intended
+to be written by the AI or populated from one of the header/footer snippets.
+Existing saved HTML is preserved.
 
 HTML fragments are limited to 100,000 characters. Inline scripts are enabled
 inside the sandboxed iframe. Embedded third-party iframes are supported subject
@@ -50,9 +55,10 @@ shows the same information to avoid duplicates.
 
 All overlay types store a normalized rectangle relative to the slide canvas.
 When **Adjust position** is active, every enabled overlay can be dragged and
-resized from its bottom-right handle. Position and size are persisted in the
-document. Updating HTML changes only content; it never resets the saved
-rectangle.
+resized from its bottom-right handle. The grip belongs to the overlay's own
+rectangle and uses the slide's scaled coordinate space. Position and size are
+persisted in the document. Updating HTML changes only content; it never resets
+the saved rectangle.
 
 The layout-constraint contract reports each enabled overlay's actual saved
 rectangle and expands it by the configured safe margin. Slide content and AI
