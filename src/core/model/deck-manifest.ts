@@ -289,6 +289,13 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
   }
   value.overlays = retainedOverlays;
 
+  const counterCount = retainedOverlays.filter((entry) =>
+    isRecord(entry) && entry.type === "slide-counter"
+  ).length;
+  if (counterCount > 1) {
+    throw new DeckFormatError("Only one slide-counter overlay is supported.");
+  }
+
   const overlayIds = new Set<string>();
   for (const overlayValue of retainedOverlays) {
     if (!isRecord(overlayValue)) throw new DeckFormatError("Each presentation overlay must be an object.");

@@ -100,7 +100,7 @@ export function mountPresentationSettingsSidebar(
 
 
   container.innerHTML = [
-    '<div class="presentation-settings-intro"><span class="settings-eyebrow">DOCUMENT UI</span><h2>Overlays</h2><p>Shared elements rendered above every slide.</p></div>',
+    '<div class="presentation-settings-intro"><span class="settings-eyebrow">DOCUMENT UI</span><h2>Overlays</h2><p>One native slide counter shared by every slide.</p></div>',
 
     '<section class="overlay-accordion">',
     '<button type="button" class="overlay-accordion-trigger" id="counter-accordion-trigger" aria-expanded="false" aria-controls="counter-accordion-content"><span><strong>Slide counter</strong><small id="counter-status">Enabled</small></span><i aria-hidden="true">⌄</i></button>',
@@ -149,7 +149,7 @@ export function mountPresentationSettingsSidebar(
     get("#counter-customize-slot"), counter.style, notify
   );
   mountStylePresets(
-    counterPresetGrid, counter.style, palette, notify, "counter",
+    counterPresetGrid, counter.style, palette, notify,
     () => counterStyleEditor.update()
   );
 
@@ -205,7 +205,6 @@ export function mountPresentationSettingsSidebar(
     style: SlideCounterOverlayStyle,
     themePalette: DocumentOverlayPalette,
     changed: () => void,
-    previewType: "counter" | "text",
     onApplied?: () => void
   ): () => void {
     const localPresets = createStylePresets(themePalette);
@@ -220,20 +219,7 @@ export function mountPresentationSettingsSidebar(
       const sample = document.createElement("span");
       sample.className = "overlay-style-preview-surface";
       applyPreviewStyle(sample, preset.style);
-      if (previewType === "counter") {
-        renderCounterPreview(sample, "current-total");
-      } else {
-        const mark = document.createElement("i");
-        mark.className = "overlay-style-preview-mark";
-        const line = document.createElement("span");
-        line.className = "overlay-style-preview-line";
-        const accent = document.createElement("i");
-        accent.className = "overlay-style-preview-accent";
-        mark.style.backgroundColor = themePalette.accent2;
-        line.style.backgroundColor = preset.style.textColor;
-        accent.style.backgroundColor = themePalette.accent3;
-        sample.append(mark, line, accent);
-      }
+      renderCounterPreview(sample, "current-total");
       preview.append(sample);
       const copy = document.createElement("span");
       copy.className = "overlay-style-preset-copy";
