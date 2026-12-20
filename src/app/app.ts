@@ -697,10 +697,7 @@ export function mountApp(root: HTMLElement): void {
       if (overlayEditing && overlay.type === "slide-counter") {
         element.classList.add("is-editing");
         element.setAttribute("role", "group");
-        element.setAttribute("aria-label", (overlay.type === "slide-counter"
-          ? "Slide counter"
-          : overlay.type === "header" ? "Header overlay" : "Footer overlay") +
-          ". Drag to move; drag the bottom-right handle to resize.");
+        element.setAttribute("aria-label", "Slide counter. Drag to move; drag the bottom-right handle to resize.");
         const safeArea = document.createElement("span");
         safeArea.className = "overlay-safe-boundary";
         safeArea.style.inset = `${-overlay.safeMargin}px`;
