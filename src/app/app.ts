@@ -284,7 +284,7 @@ export function mountApp(root: HTMLElement): void {
   let overlayEditing = false;
   let overlayDragState: {
     pointerId: number;
-    overlay: SlideCounterOverlay;
+    overlay: PresentationOverlay;
     element: HTMLElement;
     mode: "move" | "resize";
     startX: number;
@@ -636,7 +636,6 @@ export function mountApp(root: HTMLElement): void {
     const overlays = getPresentationSettings(session.document.manifest).overlays;
     for (const overlay of overlays) {
       if (!overlay.enabled && !overlayEditing) continue;
-      if (overlay.type !== "slide-counter") continue;
 
       const element = document.createElement("div");
       element.dataset.overlayId = overlay.id;
