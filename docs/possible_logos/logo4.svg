@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 72" role="img" aria-labelledby="title">
+  <title id="title">pmaker — slide in movimento</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#54D69A"/>
+      <stop offset="1" stop-color="#128653"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="6" width="58" height="58" rx="19" fill="url(#g)"/>
+  <path d="M20 20h26a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="m21 39 8-8 6 5 7-7 5 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m38 49 5 5 11-12" fill="none" stroke="#D5FFE8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="78" y="48" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="700" letter-spacing="-1.2" fill="#17231D">pmaker</text>
+</svg>

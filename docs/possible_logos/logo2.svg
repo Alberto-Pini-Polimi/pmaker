@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" role="img" aria-labelledby="title">
+  <title id="title">pmaker</title>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#E8F5EE"/>
+  <rect x="14" y="15" width="36" height="25" rx="4" fill="#fff" stroke="#168653" stroke-width="3"/>
+  <path d="M20 33l8-8 6 5 5-4 5 7" fill="none" stroke="#168653" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 40v7m-8 0h16" stroke="#168653" stroke-width="3" stroke-linecap="round"/>
+  <text x="76" y="43" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="650" fill="#17231D">pmaker</text>
+</svg>
