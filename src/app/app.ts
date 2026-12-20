@@ -63,7 +63,7 @@ export function mountApp(root: HTMLElement): void {
           <span class="brand-name">pmaker</span>
         </a>
         <span class="header-divider"></span>
-        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click to change the presentation title" aria-label="Double-click to change the presentation title" disabled>
+        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click or press Enter to change the presentation title" aria-label="Double-click or press Enter to change the presentation title" disabled>
           Double click here to change title <span class="edit-pencil" aria-hidden="true">⌁</span>
         </button>
         <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
@@ -1605,6 +1605,11 @@ export function mountApp(root: HTMLElement): void {
   }
 
   titleDisplay.addEventListener("dblclick", beginDeckRename);
+  titleDisplay.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    beginDeckRename();
+  });
   titleInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
