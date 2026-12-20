@@ -21,6 +21,9 @@ script is [scripts/build_luca_agency_example.py](../scripts/build_luca_agency_ex
 ## PMaker guided tour
 
 The guided tour is part of the PMaker application source under
-[src/tutorial](../src/tutorial/). Its seven slides and shared stylesheet are
-imported into the static JavaScript bundle, so the tour works on GitHub Pages
-without requesting or opening a separate `.pmaker` archive.
+[src/tutorial](../src/tutorial/). Its ten slides, stylesheet, mini-game assets and UI walkthrough are imported
+into the static JavaScript bundle. The workspace demonstration uses the
+application's actual `src/styles.css`, keeping the example aligned with the
+real editor. The game is a working HTML/CSS/JavaScript interaction. The tour
+works on GitHub Pages without requesting or opening a separate `.pmaker`
+archive.

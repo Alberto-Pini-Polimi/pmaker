@@ -33,13 +33,17 @@ npm run preview
 
 ## Current editing workflow
 
-Create a new presentation or open an existing `.pmaker` file. Both actions
-enter the source editing workspace directly and automatically select the first
-slide. The editor updates an isolated live preview while typing.
+The **New** action in the top toolbar and **Start guided tour** on the welcome
+screen both open the same built-in tutorial. The guide is bundled into the
+static application as source HTML/CSS/JS; it does not fetch a separate archive.
 
-Editing does not write to the file. Use Save / Ctrl+S to overwrite the opened
-file, or Export copy to create a separate `.pmaker` document. There is no
-autosave or recovery store.
+To build your own deck, use **+ Chapter** and **+ Slide** in the sidebar. Each
+slide is an HTML file, and it can use local CSS, JavaScript and other assets.
+Use Open to load an existing `.pmaker` file.
+
+Editing does not write to the file automatically. Use Save / Ctrl+S to
+overwrite the opened file, or Export copy to create a separate `.pmaker`
+document. There is no autosave or recovery store.
 
 The source editor is currently a lightweight HTML textarea with line numbers,
 Tab indentation and cursor position feedback. Syntax highlighting and richer
