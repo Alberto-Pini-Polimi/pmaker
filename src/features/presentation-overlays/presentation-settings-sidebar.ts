@@ -182,7 +182,7 @@ export function mountPresentationSettingsSidebar(
 
   mountPositionGrid(counterPositionGrid, counter.bounds, renderCounterPosition);
   const counterStyleEditor = mountStyleEditor(
-    get("#counter-customize-slot"), "counter-style", counter.style, notify
+    get("#counter-customize-slot"), counter.style, notify
   );
 
   const headerEditor = mountHeaderFooterEditor(header, "header", notify);
@@ -368,7 +368,7 @@ export function mountPresentationSettingsSidebar(
 
     refresh();
     const styleEditor = mountStyleEditor(
-      get("#" + prefix + "-customize-slot"), prefix + "-style", overlay.style, changed
+      get("#" + prefix + "-customize-slot"), overlay.style, changed
     );
     return { refresh: () => { refresh(); styleEditor.update(); } };
   }
@@ -404,7 +404,6 @@ export function mountPresentationSettingsSidebar(
 
   function mountStyleEditor(
     target: HTMLElement,
-    prefix: string,
     style: SlideCounterOverlayStyle,
     changed: () => void
   ) {
