@@ -180,7 +180,18 @@ The AI prompt dialog is a local prompt-authoring tool. Its UI lifecycle lives in
 lives in `prompt-builder.ts`. The app supplies a snapshot of the selected slide,
 deck metadata and presentation-layout constraints.
 
-The feature only copies the generated prompt to the clipboard. It makes no
-network request, stores no provider credentials and never applies generated
-HTML to the open document. A future provider integration should be introduced
-behind a separate adapter rather than coupling provider access to the dialog.
+The prompt dialog separates operation selection, deterministic prompt
+construction, response validation and application. It samples up to two nearby
+slides from the same chapter (then the wider deck) to infer the shared visual
+system, including locally linked stylesheets that are part of the .pmaker file.
+A replacement prompt deliberately excludes the selected slide's old HTML when
+other style references exist, while retaining the document-level overlay safe
+areas from getPresentationLayoutConstraints(manifest).
+
+The workflow copies a prompt to the clipboard and then switches to an editable
+agent-response field. A dedicated parser accepts exactly one complete HTML
+document; multiple blocks, fragments and oversized responses are rejected.
+Only after validation does the app replace the selected slide's in-memory HTML.
+No network request or provider credential is involved, and saving remains
+explicit. A future provider integration should be introduced behind a separate
+adapter rather than coupling provider access to the dialog.

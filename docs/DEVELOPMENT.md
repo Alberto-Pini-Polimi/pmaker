@@ -52,11 +52,14 @@ code-editing features can be added independently later.
 
 ## AI prompt workflow
 
-Use the **AI prompt** control above the preview navigation arrows to prepare a
-prompt for the selected slide. Choose the output target and visual preferences,
-then copy the prompt into an AI assistant of your choice. The prompt includes
-the current slide as a reference by default and respects the reserved slide
-counter area.
+Use the **AI prompt** control to the right of the preview navigation arrows.
+Choose whether to modify the current slide or rebuild it from scratch, describe
+the task and select language, theme, composition and motion preferences. The
+prompt can include neighbouring slides and their local stylesheets as visual
+references, and always carries the document-level overlay safe areas.
 
-This workflow is local and copy-only: it does not contact an AI provider, store
-API credentials or change the open presentation.
+After copying the prompt to an AI agent, paste its response into the second
+dialogue step. PMaker accepts one complete HTML document, validates it and
+applies it to the currently selected slide in memory. It does not contact an AI
+provider or store API credentials. Save explicitly to write the change to the
+.pmaker file.

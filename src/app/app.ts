@@ -41,7 +41,7 @@ import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
 import { createTutorialDocument } from "../tutorial/tutorial-document";
 import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
-import type { AiPromptContext } from "../features/ai-prompt/prompt-builder";
+import type { AiPromptContext, AiStyleReference } from "../features/ai-prompt/prompt-builder";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -174,24 +174,24 @@ export function mountApp(root: HTMLElement): void {
 
             <section class="preview-panel" aria-label="Slide preview">
               <div class="preview-toolbar" aria-label="Preview navigation">
-                <div class="preview-toolbar-tools">
+                <div class="preview-toolbar-leading">
+                  <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
+                    <button id="preview-previous" class="preview-navigation-button" type="button" disabled title="Previous data step or slide" aria-label="Previous data step or slide">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
+                    </button>
+                    <button id="preview-next" class="preview-navigation-button" type="button" disabled title="Next data step or slide" aria-label="Next data step or slide">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
+                    </button>
+                  </div>
                   <button id="ai-prompt-open" class="ai-prompt-trigger" type="button" disabled
                     aria-haspopup="dialog" aria-controls="ai-prompt-dialog"
-                    title="Build an AI prompt for this slide">
+                    title="Prepare an AI prompt for this slide">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
-                      <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1 1-2.2Z"></path>
+                      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
+                      <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path>
                     </svg>
                     <span>AI prompt</span>
                   </button>
-                  <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
-                  <button id="preview-previous" class="preview-navigation-button" type="button" disabled title="Previous data step or slide" aria-label="Previous data step or slide">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
-                  </button>
-                  <button id="preview-next" class="preview-navigation-button" type="button" disabled title="Next data step or slide" aria-label="Next data step or slide">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
-                  </button>
-                  </div>
                 </div>
                 <div class="preview-toolbar-position" aria-live="polite">
                   <span id="preview-slide-position" class="preview-toolbar-slide">Slide — / —</span>
@@ -285,8 +285,27 @@ export function mountApp(root: HTMLElement): void {
     insetStart: 54,
     insetEnd: 8
   });
-  const aiPromptDialog = mountAiPromptDialog(appShell, () => {
-    showMessage("AI prompt copied. Paste it into your preferred AI assistant.", "success");
+  const aiPromptDialog = mountAiPromptDialog(appShell, (slideId, html) => {
+    if (!session || session.selectedSlideId !== slideId) {
+      return "The selected slide changed. Reopen the AI workflow before applying this response.";
+    }
+
+    const slide = findSlide(session.document.manifest, slideId);
+    const slideFile = slide
+      ? session.document.files.find((file) => file.path === slide.file)
+      : undefined;
+    if (!slideFile) {
+      return "The selected slide source is no longer available.";
+    }
+
+    editor.value = html;
+    updateSource();
+    updateEditorMetadata();
+    updateCursorPosition();
+    editorVerticalScrollbar.refresh();
+    editorHorizontalScrollbar.refresh();
+    showMessage("AI response applied to the current slide. Save the presentation to keep it on disk.", "success");
+    return undefined;
   });
 
   let explorerScrollbar: PillScrollbar | undefined;
@@ -884,6 +903,69 @@ export function mountApp(root: HTMLElement): void {
     return session?.document.manifest.chapters.flatMap((chapter) => chapter.slides) ?? [];
   }
 
+  function collectSlideStylesheets(
+    slidePath: string,
+    html: string
+  ): Array<{ path: string; content: string }> {
+    if (!session) return [];
+
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const references = Array.from(
+      parsed.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"][href]')
+    );
+    const collected: Array<{ path: string; content: string }> = [];
+    const seen = new Set<string>();
+
+    for (const link of references) {
+      if (collected.length >= 3) break;
+      const path = resolveDocumentRelativePath(link.getAttribute("href") ?? "", slidePath);
+      if (!path || seen.has(path)) continue;
+
+      const file = session.document.files.find((entry) => entry.path === path);
+      if (!file) continue;
+
+      seen.add(path);
+      collected.push({ path, content: new TextDecoder().decode(file.data) });
+    }
+
+    return collected;
+  }
+
+  function resolveDocumentRelativePath(reference: string, sourcePath: string): string | undefined {
+    const raw = reference.trim();
+    if (
+      !raw ||
+      raw.startsWith("#") ||
+      raw.startsWith("//") ||
+      /^(?:[a-z][a-z0-9+.-]*:)/i.test(raw)
+    ) return undefined;
+
+    const suffixIndex = raw.search(/[?#]/);
+    const pathPart = suffixIndex >= 0 ? raw.slice(0, suffixIndex) : raw;
+    let decodedPath: string;
+    try {
+      decodedPath = decodeURIComponent(pathPart);
+    } catch {
+      return undefined;
+    }
+
+    const segments = decodedPath.startsWith("/")
+      ? []
+      : sourcePath.split("/").slice(0, -1).filter(Boolean);
+
+    for (const segment of decodedPath.replace(/^\//, "").split("/")) {
+      if (!segment || segment === ".") continue;
+      if (segment === "..") {
+        if (segments.length === 0) return undefined;
+        segments.pop();
+      } else {
+        segments.push(segment);
+      }
+    }
+
+    return segments.length > 0 ? segments.join("/") : undefined;
+  }
+
   function getAiPromptContext(): AiPromptContext | undefined {
     if (!session?.selectedSlideId) return undefined;
 
@@ -893,11 +975,48 @@ export function mountApp(root: HTMLElement): void {
     const selectedSlide = slides[slideIndex];
     if (!selectedSlide || slideIndex < 0) return undefined;
 
-    const chapter = manifest.chapters.find((item) =>
-      item.slides.some((slide) => slide.id === selectedSlide.id)
+    const chapterIndex = manifest.chapters.findIndex((chapter) =>
+      chapter.slides.some((slide) => slide.id === selectedSlide.id)
     );
+    const chapter = manifest.chapters[chapterIndex];
+
+    const candidates = slides
+      .map((slide, index) => {
+        const ownerIndex = manifest.chapters.findIndex((item) =>
+          item.slides.some((itemSlide) => itemSlide.id === slide.id)
+        );
+        return { slide, index, sameChapter: ownerIndex === chapterIndex };
+      })
+      .filter((item) => item.slide.id !== selectedSlide.id)
+      .sort((left, right) => {
+        if (left.sameChapter !== right.sameChapter) return left.sameChapter ? -1 : 1;
+        return Math.abs(left.index - slideIndex) - Math.abs(right.index - slideIndex);
+      });
+
+    const styleReferences: AiStyleReference[] = candidates
+      .slice(0, 2)
+      .flatMap(({ slide }) => {
+        const file = session!.document.files.find((entry) => entry.path === slide.file);
+        if (!file) return [];
+        return [{
+          title: slide.title ?? slide.file,
+          html: new TextDecoder().decode(file.data),
+          source: "neighbor" as const,
+          stylesheets: collectSlideStylesheets(slide.file, new TextDecoder().decode(file.data))
+        }];
+      });
+
+    if (styleReferences.length === 0 && slides.length === 1) {
+      styleReferences.push({
+        title: selectedSlide.title ?? "Current slide",
+        html: editor.value,
+        source: "current-slide-fallback",
+        stylesheets: collectSlideStylesheets(selectedSlide.file, editor.value)
+      });
+    }
 
     return {
+      slideId: selectedSlide.id,
       deckTitle: manifest.title,
       chapterTitle: chapter?.title ?? "Unassigned chapter",
       slideTitle: selectedSlide.title ?? "Slide " + (slideIndex + 1),
@@ -905,6 +1024,8 @@ export function mountApp(root: HTMLElement): void {
       totalSlides: slides.length,
       slideSize: { ...manifest.slideSize },
       currentSlideHtml: editor.value,
+      currentSlideStylesheets: collectSlideStylesheets(selectedSlide.file, editor.value),
+      styleReferences,
       layoutConstraints: getPresentationLayoutConstraints(manifest)
     };
   }
