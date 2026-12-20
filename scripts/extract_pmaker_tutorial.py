@@ -52,12 +52,6 @@ def main() -> None:
                 print(f"UNREADABLE {name}: {type(error).__name__}: {error}")
 
 
-    print("TUTORIAL_MANIFEST_JSON=" + json.dumps(manifest, ensure_ascii=False))
-    for source_path, source_content in files.items():
-        print(f"BEGIN_SOURCE:{source_path}")
-        print(source_content)
-        print(f"END_SOURCE:{source_path}")
-
     slide_paths: list[str] = []
     for chapter in manifest["chapters"]:
         for slide in chapter.get("slides", []):
@@ -65,6 +59,71 @@ def main() -> None:
             if not isinstance(path, str) or path not in files:
                 raise SystemExit(f"Tutorial slide is missing from archive: {path}")
             slide_paths.append(path)
+
+    FALLBACK_SLIDES = {
+        "slides/01-welcome.html": """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome to PMaker</title><link rel="stylesheet" href="../tutorial.css"></head>
+<body><main>
+  <div class="eyebrow">WELCOME TO PMAKER</div>
+  <h1>Make ideas<br>presentable.</h1>
+  <p>PMaker is a browser-based editor for building animated HTML presentations. This short tour introduces the workspace and the controls you will use most.</p>
+  <div class="layout">
+    <div class="demo">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="muted" style="margin-left:auto">YOUR WORKSPACE</span></div>
+      <div class="row"><span class="pill primary">Deck explorer</span><span class="pill ghost">HTML editor</span><span class="pill ghost">Live preview</span></div>
+      <div class="window" style="margin-top:15px">
+        <div class="chapter">▾ CHAPTER 1</div>
+        <div class="slide sel">01&nbsp; Welcome</div>
+        <div class="slide">02&nbsp; Your next idea</div>
+      </div>
+      <div class="note">Your slides stay editable as HTML, with a live preview beside the source.</div>
+    </div>
+    <div>
+      <h2>Three things to know</h2>
+      <div class="list">
+        <div class="step"><span class="number">1</span>Organize slides into chapters.</div>
+        <div class="step"><span class="number">2</span>Edit HTML and see changes live.</div>
+        <div class="step"><span class="number">3</span>Present the finished deck full screen.</div>
+      </div>
+      <div class="callout">Use the arrows above the preview or your keyboard to move through this tour.</div>
+    </div>
+  </div>
+</main></body></html>""",
+        "slides/06-overlays.html": """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Refine your presentation</title><link rel="stylesheet" href="../tutorial.css"></head>
+<body><main>
+  <div class="eyebrow">05 · Refine</div>
+  <h1>Keep the details<br>in their place.</h1>
+  <p>Presentation settings let you add a native slide counter shared by every slide. Choose its format and appearance, then place it where it fits your design.</p>
+  <div class="layout">
+    <div class="demo">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="muted" style="margin-left:auto">SLIDE PREVIEW</span></div>
+      <div style="height:245px;border:1px solid #e1e9e2;border-radius:12px;background:linear-gradient(135deg,#f8fbf8,#eaf3ec);position:relative;display:grid;place-items:center">
+        <div style="text-align:center"><div class="eyebrow">YOUR STORY</div><h2 style="font-size:38px;margin-top:12px">A clear ending.</h2><p style="font-size:15px">One small detail keeps your audience oriented.</p></div>
+        <div class="pill primary" style="position:absolute;right:13px;bottom:13px">03 / 07</div>
+      </div>
+      <div class="row" style="margin-top:14px"><span class="pill ghost">Format</span><span class="pill ghost">Style</span><span class="pill ghost">Position</span></div>
+    </div>
+    <div>
+      <div class="list">
+        <div class="step"><span class="number">1</span>Open <b>Presentation settings</b> from the top bar.</div>
+        <div class="step"><span class="number">2</span>Enable the slide counter and choose its format and style.</div>
+        <div class="step"><span class="number">3</span>Use <b>Adjust position</b> to move or resize it on the preview.</div>
+      </div>
+      <div class="note">The counter is native to PMaker, so it stays consistent across all slides and in presentation mode.</div>
+    </div>
+  </div>
+</main></body></html>""",
+    }
+
+    manifest["title"] = "PMaker guided tour"
+    for path in slide_paths:
+        if path not in files:
+            fallback = FALLBACK_SLIDES.get(path)
+            if fallback is None:
+                raise SystemExit(f"Tutorial slide is unreadable and has no recovery source: {path}")
+            files[path] = fallback
+            print(f"Recovered damaged tutorial slide: {path}")
 
     if len(slide_paths) < 2:
         raise SystemExit("The built-in tutorial must contain multiple slides")
