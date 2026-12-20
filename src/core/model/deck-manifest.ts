@@ -65,7 +65,22 @@ export interface SlideCounterOverlay {
   style: SlideCounterOverlayStyle;
 }
 
-export type PresentationOverlay = SlideCounterOverlay;
+export interface HeaderFooterOverlay {
+  id: string;
+  type: "header" | "footer";
+  enabled: boolean;
+  bounds: OverlayBounds;
+  /** Extra exclusion margin around the visible overlay, in slide pixels. */
+  safeMargin: number;
+  text: string;
+  /** Optional path to an image asset stored in the .pmaker archive. */
+  logo?: string;
+  logoSize: number;
+  layout: "logo-left" | "logo-right" | "logo-top";
+  style: SlideCounterOverlayStyle;
+}
+
+export type PresentationOverlay = SlideCounterOverlay | HeaderFooterOverlay;
 
 export interface PresentationSettings {
   overlays: PresentationOverlay[];
@@ -112,6 +127,54 @@ export function createDefaultPresentationSettings(): PresentationSettings {
           borderWidth: 0,
           borderRadius: 12,
           padding: 8,
+          shadow: false
+        }
+      },
+      {
+        id: "presentation-header",
+        type: "header",
+        enabled: false,
+        bounds: { x: 0.035, y: 0.025, width: 0.93, height: 0.09 },
+        safeMargin: 12,
+        text: "Presentation title",
+        logoSize: 40,
+        layout: "logo-left",
+        style: {
+          fontFamily: "system",
+          fontSize: 22,
+          fontWeight: 700,
+          textAlign: "left",
+          textColor: "#202936",
+          backgroundColor: "#FFFFFF",
+          backgroundOpacity: 0.94,
+          borderColor: "#DCE1E8",
+          borderWidth: 0,
+          borderRadius: 8,
+          padding: 14,
+          shadow: false
+        }
+      },
+      {
+        id: "presentation-footer",
+        type: "footer",
+        enabled: false,
+        bounds: { x: 0.035, y: 0.885, width: 0.93, height: 0.09 },
+        safeMargin: 12,
+        text: "Presentation footer",
+        logoSize: 32,
+        layout: "logo-left",
+        style: {
+          fontFamily: "system",
+          fontSize: 14,
+          fontWeight: 500,
+          textAlign: "left",
+          textColor: "#5B6573",
+          backgroundColor: "#FFFFFF",
+          backgroundOpacity: 0.94,
+          borderColor: "#DCE1E8",
+          borderWidth: 0,
+          borderRadius: 8,
+          padding: 12,
           shadow: false
         }
       }
@@ -282,18 +345,16 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
     }
     overlayIds.add(overlayValue.id);
 
-    if (overlayValue.type !== "slide-counter") {
+    if (!["slide-counter", "header", "footer"].includes(String(overlayValue.type))) {
       throw new DeckFormatError(`Unsupported presentation overlay type: ${String(overlayValue.type)}.`);
     }
+    const label = String(overlayValue.type);
     if (typeof overlayValue.enabled !== "boolean") {
-      throw new DeckFormatError("slide-counter.enabled must be a boolean.");
-    }
-    if (overlayValue.format !== "current-total" && overlayValue.format !== "current") {
-      throw new DeckFormatError("slide-counter.format is not supported.");
+      throw new DeckFormatError(`${label}.enabled must be a boolean.`);
     }
 
     if (!isRecord(overlayValue.bounds)) {
-      throw new DeckFormatError("slide-counter.bounds must be an object.");
+      throw new DeckFormatError(`${label}.bounds must be an object.`);
     }
     const bounds = overlayValue.bounds;
     const x = bounds.x;
@@ -304,55 +365,77 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
       !isFiniteNumber(x) || !isFiniteNumber(y) ||
       !isFiniteNumber(width) || !isFiniteNumber(height)
     ) {
-      throw new DeckFormatError("slide-counter.bounds values must be finite numbers.");
+      throw new DeckFormatError(`${label}.bounds values must be finite numbers.`);
     }
     if (
       x < 0 || y < 0 ||
       width <= 0 || height <= 0 ||
       x + width > 1 || y + height > 1
     ) {
-      throw new DeckFormatError("slide-counter.bounds must stay inside the normalized slide area.");
+      throw new DeckFormatError(`${label}.bounds must stay inside the normalized slide area.`);
     }
 
     if (!isFiniteNumber(overlayValue.safeMargin) || overlayValue.safeMargin < 0 || overlayValue.safeMargin > 256) {
-      throw new DeckFormatError("slide-counter.safeMargin must be between 0 and 256 pixels.");
+      throw new DeckFormatError(`${label}.safeMargin must be between 0 and 256 pixels.`);
     }
 
     if (!isRecord(overlayValue.style)) {
-      throw new DeckFormatError("slide-counter.style must be an object.");
+      throw new DeckFormatError(`${label}.style must be an object.`);
     }
     const style = overlayValue.style;
     if (!["system", "serif", "monospace"].includes(String(style.fontFamily))) {
-      throw new DeckFormatError("slide-counter.style.fontFamily is not supported.");
+      throw new DeckFormatError(`${label}.style.fontFamily is not supported.`);
     }
     if (!isFiniteNumber(style.fontSize) || style.fontSize < 6 || style.fontSize > 128) {
-      throw new DeckFormatError("slide-counter.style.fontSize must be between 6 and 128.");
+      throw new DeckFormatError(`${label}.style.fontSize must be between 6 and 128.`);
     }
     if (![400, 500, 600, 700].includes(Number(style.fontWeight))) {
-      throw new DeckFormatError("slide-counter.style.fontWeight is not supported.");
+      throw new DeckFormatError(`${label}.style.fontWeight is not supported.`);
     }
     if (!["left", "center", "right"].includes(String(style.textAlign))) {
-      throw new DeckFormatError("slide-counter.style.textAlign is not supported.");
+      throw new DeckFormatError(`${label}.style.textAlign is not supported.`);
     }
     for (const key of ["textColor", "backgroundColor", "borderColor"] as const) {
       if (typeof style[key] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(style[key] as string)) {
-        throw new DeckFormatError(`slide-counter.style.${key} must be a six-digit hex color.`);
+        throw new DeckFormatError(`${label}.style.${key} must be a six-digit hex color.`);
       }
     }
     if (!isFiniteNumber(style.backgroundOpacity) || style.backgroundOpacity < 0 || style.backgroundOpacity > 1) {
-      throw new DeckFormatError("slide-counter.style.backgroundOpacity must be between 0 and 1.");
+      throw new DeckFormatError(`${label}.style.backgroundOpacity must be between 0 and 1.`);
     }
     if (!isFiniteNumber(style.borderWidth) || style.borderWidth < 0 || style.borderWidth > 8) {
-      throw new DeckFormatError("slide-counter.style.borderWidth must be between 0 and 8.");
+      throw new DeckFormatError(`${label}.style.borderWidth must be between 0 and 8.`);
     }
     if (!isFiniteNumber(style.borderRadius) || style.borderRadius < 0 || style.borderRadius > 128) {
-      throw new DeckFormatError("slide-counter.style.borderRadius must be between 0 and 128.");
+      throw new DeckFormatError(`${label}.style.borderRadius must be between 0 and 128.`);
     }
     if (!isFiniteNumber(style.padding) || style.padding < 0 || style.padding > 48) {
-      throw new DeckFormatError("slide-counter.style.padding must be between 0 and 48.");
+      throw new DeckFormatError(`${label}.style.padding must be between 0 and 48.`);
     }
     if (typeof style.shadow !== "boolean") {
-      throw new DeckFormatError("slide-counter.style.shadow must be a boolean.");
+      throw new DeckFormatError(`${label}.style.shadow must be a boolean.`);
+    }
+
+    if (overlayValue.type === "slide-counter") {
+      if (overlayValue.format !== "current-total" && overlayValue.format !== "current") {
+        throw new DeckFormatError("slide-counter.format is not supported.");
+      }
+    } else {
+      if (typeof overlayValue.text !== "string" || overlayValue.text.length > 1000) {
+        throw new DeckFormatError(`${label}.text must be a string of at most 1000 characters.`);
+      }
+      if (
+        overlayValue.logo !== undefined &&
+        (typeof overlayValue.logo !== "string" || !isSafeRelativePath(overlayValue.logo))
+      ) {
+        throw new DeckFormatError(`${label}.logo must be a safe relative asset path.`);
+      }
+      if (!isFiniteNumber(overlayValue.logoSize) || overlayValue.logoSize < 12 || overlayValue.logoSize > 256) {
+        throw new DeckFormatError(`${label}.logoSize must be between 12 and 256 pixels.`);
+      }
+      if (!["logo-left", "logo-right", "logo-top"].includes(String(overlayValue.layout))) {
+        throw new DeckFormatError(`${label}.layout is not supported.`);
+      }
     }
   }
 }

@@ -3,14 +3,21 @@
 ## Purpose
 
 Overlays are UI elements owned by the presentation document rather than by any
-individual slide. PMaker renders them in a dedicated layer above the sandboxed
-slide iframe. Slides remain ordinary HTML and do not need to include or position
-the counter themselves.
+individual slide. PMaker renders them in a dedicated layer above the isolated
+slide iframe. They are stored in the `presentation.overlays` array in
+`deck.json`, not copied into individual slide HTML files.
 
-The first semantic component is the slide counter. PMaker owns its value and
-updates it from the document's current slide order. The current slide number is
-rendered prominently; when the total is shown, it is deliberately smaller and
-muted.
+PMaker supports three overlay types:
+
+- **Slide counter**: shows the current slide number, optionally with the total.
+- **Header**: shared text with an optional image logo.
+- **Footer**: shared text with an optional image logo.
+
+The header and footer are disabled by default so existing presentations keep
+their previous appearance. Their text, optional logo asset, arrangement,
+dimensions, position and visual style are persisted in the document. Uploaded
+logos are copied into the `.pmaker` archive under `assets/overlays/`, so the
+document remains portable and does not depend on external image URLs.
 
 ## Geometry
 
@@ -23,7 +30,29 @@ Each overlay stores a normalized rectangle relative to the slide canvas:
   pixels.
 
 The rectangle is scaled together with the slide, so its placement is identical
-in the editor preview and presentation mode.
+in the editor preview and presentation mode. Header and footer additionally
+store explicit text, optional logo path, logo size and an arrangement
+(`logo-left`, `logo-right` or `logo-top`). Their width and height can be
+edited numerically in slide pixels or by dragging the resize handle in the
+preview.
+
+## Visual settings and editing
+
+The right-side presentation inspector contains three independent accordion
+sections: **Slide counter**, **Header** and **Footer**. All three sections are
+collapsed whenever the inspector is opened. Each section can be enabled
+independently.
+
+The counter retains its number format, presets, position anchors, safe margin
+and compact style editor. Header and footer provide text and optional logo
+selection/upload, logo arrangement, logo size, eight position anchors,
+dimensions and typography/surface controls.
+
+The **Adjust position** action enables direct manipulation on the preview.
+Enabled overlays can be dragged to move them and resized with the bottom-right
+handle. The edit mode shows the safe-area outline and snapping guides, and
+temporarily disables inline editing in the slide iframe. Disabled overlays
+remain editable through the inspector's position and dimension controls.
 
 ## Safe-area contract
 
@@ -37,37 +66,15 @@ The core use case `getPresentationLayoutConstraints(manifest)` returns:
 The preview receives the same structure in the
 `pmaker:presentation-layout-constraints` message. Consumers should avoid
 placing important foreground content inside `safeArea`, while backgrounds and
-full-bleed decorative elements may extend behind overlays.
+full-bleed decorative elements may extend behind overlays. Header and footer
+therefore reserve space just like the slide counter.
 
-AI generation and editing prompts should include these constraints verbatim or
-as an equivalent structured description. They must not infer the reserved
-regions from screenshots or hard-code the default counter location.
+AI generation and editing prompts should consume these constraints rather than
+inferring reserved regions from screenshots or hard-coding default positions.
 
-## Editing interaction
+## Compatibility
 
-The presentation settings control in the application header opens a right-side
-inspector. The user can turn the indicator on or off, choose whether to show
-only the current slide or both current and total, select a visual preset, and
-place the indicator at one of eight edge or corner anchors.
-
-The **Customize** button expands a small inline editor directly below it.
-It uses compact color swatches and direct font/shape controls, with no separate
-preview or popup. Its values are populated from the active preset or the
-current custom style. Turning the indicator off hides the remaining settings
-and inspector footer.
-
-The three built-in presets are:
-
-- **Minimal**: no background, a larger current number and a subdued total.
-- **Dark pill**: a compact, high-contrast dark capsule.
-- **Paper**: a light surface with a restrained border.
-
-Presets update the existing semantic component's style; they do not introduce
-preset-specific rendering behavior. The number format uses two compact
-visual-choice buttons rather than a dropdown.
-
-The **Adjust position on slide** action enters an explicit placement mode:
-drag the overlay to move it and use its bottom-right handle to resize it. The
-mode provides a visual safe-area outline and snapping to canvas edges and
-center lines. It temporarily disables inline editing in the slide iframe. The
-completion control remains in the inspector footer, not on the slide canvas.
+The `presentation` property remains optional in format-version-1 documents.
+Older documents with only a slide counter remain valid. Missing header/footer
+settings are supplied as disabled defaults in the inspector and are persisted
+when the user next changes and saves presentation settings.

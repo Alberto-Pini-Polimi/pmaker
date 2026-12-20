@@ -132,16 +132,23 @@ The optional `presentation` property stores document-level UI overlays. These
 are rendered by the PMaker presentation runtime above the isolated slide iframe;
 they are not copied into individual slide HTML files.
 
-The first semantic component is `slide-counter`:
+The `presentation.overlays` array supports three semantic components:
 
-- `enabled` toggles its visibility.
-- `format` selects `current-total` (for example `03 / 18`) or `current`.
-- `bounds` stores its rectangle as normalized `x`, `y`, `width` and
-  `height` values relative to the slide canvas. The origin is the top-left.
-- `safeMargin` expands the visible rectangle into an exclusion area, measured
-  in slide authoring pixels.
-- `style` stores constrained visual properties such as typography, colors,
-  opacity, border, padding and shadow.
+- `slide-counter`: current slide number, optionally with the total.
+- `header`: shared text with an optional logo.
+- `footer`: shared text with an optional logo.
+
+Each overlay stores `enabled`, normalized `bounds`, `safeMargin` and a
+constrained `style`. Header and footer additionally store `text`, optional
+`logo` (a relative path to an image inside the archive), `logoSize` and
+`layout` (`logo-left`, `logo-right` or `logo-top`). Their dimensions are
+editable both as slide-pixel values in the inspector and by resizing in the
+preview. Header and footer are disabled by default.
+
+The inspector's three accordion sections start collapsed. The eight position
+anchors, direct preview move/resize and custom style controls all update the
+same document settings. Uploaded logos are stored under `assets/overlays/`,
+so they are included in every saved or exported `.pmaker` file.
 
 A missing `presentation` property in an early version-1 document is interpreted
 using PMaker's default presentation settings. New documents persist those
