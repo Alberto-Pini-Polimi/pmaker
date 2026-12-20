@@ -3175,3 +3175,122 @@ body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-fi
   background: #222938;
   color: #e6eaf2;
 }
+
+
+/* HTML-backed overlays own their full rectangle; content lives in their iframe. */
+.presentation-overlay.presentation-html-overlay {
+  display: block;
+  padding: 0;
+  line-height: normal;
+  white-space: normal;
+  text-overflow: clip;
+  pointer-events: auto;
+}
+.presentation-overlay-html {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+.presentation-overlay-layer.is-editing .presentation-overlay.is-editing .presentation-overlay-html {
+  pointer-events: none;
+}
+.overlay-html-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.overlay-html-preset-card {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.overlay-html-preset-card:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+.overlay-html-preset-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.overlay-html-preset-preview {
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface-soft);
+}
+.overlay-html-preset-preview svg { display: block; width: min(100%, 112px); height: 40px; }
+.overlay-html-preset-copy { display: grid; min-width: 0; gap: 3px; }
+.overlay-html-preset-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.overlay-html-preset-copy small {
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.25;
+}
+.overlay-html-editor-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 680;
+}
+.overlay-html-editor-trigger:hover,
+.overlay-html-editor-trigger[aria-expanded="true"] { border-color: var(--accent); }
+.overlay-html-editor-trigger i {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+  transition: transform 120ms ease;
+}
+.overlay-html-editor-trigger[aria-expanded="true"] i { transform: rotate(180deg); }
+.overlay-html-editor-panel { display: grid; gap: 7px; margin-top: 8px; }
+.overlay-html-editor-panel[hidden] { display: none !important; }
+.overlay-html-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.overlay-html-preset-card:focus-visible,
+.overlay-html-editor-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.app-shell[data-theme="dark"] .overlay-html-preset-card,
+.app-shell[data-theme="dark"] .overlay-html-editor-trigger {
+  border-color: var(--line);
+  background: #1d2432;
+  color: #e6eaf2;
+}

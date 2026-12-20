@@ -537,6 +537,9 @@ export function mountApp(root: HTMLElement): void {
 
   function openPresentationSettingsSidebar(): void {
     if (!session) return;
+    const settings = session.document.manifest.presentation ??
+      getPresentationSettings(session.document.manifest);
+    session.document.manifest.presentation = settings;
     presentationSettingsSidebar.hidden = false;
     presentationSettingsButton.setAttribute("aria-expanded", "true");
     presentationSettingsButton.setAttribute("aria-label", "Close presentation settings");
@@ -545,7 +548,7 @@ export function mountApp(root: HTMLElement): void {
     presentationSettingsContent.replaceChildren();
     settingsSidebarHandle = mountPresentationSettingsSidebar(
       presentationSettingsContent,
-      getPresentationSettings(session.document.manifest),
+      settings,
       {
         palette: readDocumentOverlayPalette(session.document),
         onChange: (settings) => {
@@ -594,6 +597,9 @@ export function mountApp(root: HTMLElement): void {
 
   function setOverlayEditing(enabled: boolean): void {
     if (!session || presentationMode) return;
+    if (enabled && !session.document.manifest.presentation) {
+      session.document.manifest.presentation = getPresentationSettings(session.document.manifest);
+    }
     if (enabled && presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
     overlayEditing = enabled;
     overlayDragState = undefined;
@@ -627,6 +633,8 @@ export function mountApp(root: HTMLElement): void {
     }
 
     const overlays = getPresentationSettings(session.document.manifest).overlays;
+    const overlayContext = createOverlayRuntimeContext(session.document.manifest, slides, slideIndex);
+    const overlayPalette = readDocumentOverlayPalette(session.document);
     for (const overlay of overlays) {
       if (!overlay.enabled) continue;
 
@@ -664,7 +672,13 @@ export function mountApp(root: HTMLElement): void {
         const markup = overlay.type === "custom"
           ? overlay.contentHtml
           : overlay.contentHtml ?? createLegacyOverlayMarkup(overlay);
-        frame.srcdoc = createOverlaySrcDoc(markup, overlay.style);
+        frame.srcdoc = createOverlaySrcDoc(
+          resolveOverlayTemplateTokens(markup, overlayContext),
+          overlay.style,
+          overlayContext,
+          overlayPalette
+        );
+        if (overlayEditing) frame.style.pointerEvents = "none";
         element.append(frame);
       }
       applyOverlayAppearance(element, overlay);
@@ -691,12 +705,15 @@ export function mountApp(root: HTMLElement): void {
 
   function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
     const { bounds, style } = overlay;
+    const isHtmlOverlay = overlay.type !== "slide-counter";
     element.style.left = `${bounds.x * 100}%`;
     element.style.top = `${bounds.y * 100}%`;
     element.style.width = `${bounds.width * 100}%`;
     element.style.height = `${bounds.height * 100}%`;
     element.style.color = style.textColor;
-    element.style.backgroundColor = hexToRgba(style.backgroundColor, style.backgroundOpacity);
+    element.style.backgroundColor = isHtmlOverlay
+      ? "transparent"
+      : hexToRgba(style.backgroundColor, style.backgroundOpacity);
     element.style.fontFamily = style.fontFamily === "serif"
       ? "Georgia, serif"
       : style.fontFamily === "monospace"
@@ -710,10 +727,10 @@ export function mountApp(root: HTMLElement): void {
       : style.textAlign === "right"
         ? "end"
         : "center";
-    element.style.padding = `${style.padding}px`;
-    element.style.border = `${style.borderWidth}px solid ${style.borderColor}`;
-    element.style.borderRadius = `${style.borderRadius}px`;
-    element.style.boxShadow = style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
+    element.style.padding = isHtmlOverlay ? "0" : `${style.padding}px`;
+    element.style.border = isHtmlOverlay ? "0" : `${style.borderWidth}px solid ${style.borderColor}`;
+    element.style.borderRadius = isHtmlOverlay ? "0" : `${style.borderRadius}px`;
+    element.style.boxShadow = !isHtmlOverlay && style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
   }
 
   function getOverlayLogoDataUrl(path: string): string | undefined {
@@ -737,7 +754,7 @@ export function mountApp(root: HTMLElement): void {
   }
 
   function escapeOverlayMarkup(value: string): string {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escapeOverlayText(value);
   }
 
   function createLegacyOverlayMarkup(overlay: HeaderFooterOverlay): string {
@@ -757,20 +774,89 @@ export function mountApp(root: HTMLElement): void {
       content + "</div>";
   }
 
-  function createOverlaySrcDoc(markup: string, style: PresentationOverlay["style"]): string {
+  interface OverlayRuntimeContext {
+    deck: { title: string };
+    chapter: { current: number; total: number; title: string };
+    slide: { current: number; total: number; progress: number; title: string };
+  }
+
+  function createOverlayRuntimeContext(
+    manifest: DeckManifest,
+    slides: SlideReference[],
+    slideIndex: number
+  ): OverlayRuntimeContext {
+    const slide = slides[slideIndex]!;
+    const chapterIndex = manifest.chapters.findIndex((chapter) =>
+      chapter.slides.some((candidate) => candidate.id === slide.id)
+    );
+    const chapter = chapterIndex >= 0 ? manifest.chapters[chapterIndex] : undefined;
+    return {
+      deck: { title: manifest.title },
+      chapter: {
+        current: chapterIndex + 1,
+        total: manifest.chapters.length,
+        title: chapter?.title ?? ""
+      },
+      slide: {
+        current: slideIndex + 1,
+        total: slides.length,
+        progress: Math.round(((slideIndex + 1) / Math.max(1, slides.length)) * 100),
+        title: slide.title ?? ("Slide " + (slideIndex + 1))
+      }
+    };
+  }
+
+  function escapeOverlayText(value: string): string {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function resolveOverlayTemplateTokens(markup: string, context: OverlayRuntimeContext): string {
+    const values: Record<string, string> = {
+      "{{pmaker.deck.title}}": context.deck.title,
+      "{{pmaker.chapter.current}}": String(context.chapter.current),
+      "{{pmaker.chapter.total}}": String(context.chapter.total),
+      "{{pmaker.chapter.title}}": context.chapter.title,
+      "{{pmaker.slide.current}}": String(context.slide.current),
+      "{{pmaker.slide.total}}": String(context.slide.total),
+      "{{pmaker.slide.progress}}": String(context.slide.progress),
+      "{{pmaker.slide.title}}": context.slide.title
+    };
+    let resolved = markup;
+    for (const [token, value] of Object.entries(values)) {
+      resolved = resolved.split(token).join(escapeOverlayText(value));
+    }
+    return resolved;
+  }
+
+  function createOverlaySrcDoc(
+    markup: string,
+    style: PresentationOverlay["style"],
+    context: OverlayRuntimeContext,
+    palette: DocumentOverlayPalette
+  ): string {
     const fontFamily = style.fontFamily === "serif"
       ? "Georgia,serif"
       : style.fontFamily === "monospace"
         ? "ui-monospace,SFMono-Regular,Menlo,monospace"
         : "Inter,ui-sans-serif,system-ui,sans-serif";
+    const runtimeJson = JSON.stringify(context).replace(/</g, "\\u003c");
+    const runtimeScript = "<script>window.pmaker = Object.freeze(" + runtimeJson + ");</script>";
+    const rootVariables = ":root{--pmaker-text:" + style.textColor +
+      ";--pmaker-accent:" + palette.accent +
+      ";--pmaker-accent2:" + palette.accent2 +
+      ";--pmaker-accent3:" + palette.accent3 +
+      ";--pmaker-foreground:" + palette.foreground +
+      ";--pmaker-surface:" + palette.surface +
+      ";--pmaker-background:" + palette.background + "}";
     return '<!doctype html><html><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<style>:root{--pmaker-text:' + style.textColor + ';--pmaker-accent:' + style.borderColor + '}' +
+      '<style>' + rootVariables +
       '*,*::before,*::after{box-sizing:border-box}' +
       'html,body{width:100%;height:100%;min-height:100%;margin:0;padding:0;overflow:hidden;background:transparent}' +
       'body{position:relative;color:var(--pmaker-text);font-family:' + fontFamily + ';font-size:' +
-      style.fontSize + 'px;font-weight:' + style.fontWeight + '}iframe{max-width:100%;border:0}</style></head><body>' +
-      markup + "</body></html>";
+      style.fontSize + 'px;font-weight:' + style.fontWeight + '}' +
+      'img,svg,video,iframe{max-width:100%;border:0}</style></head><body>' +
+      runtimeScript + markup + '</body></html>';
   }
 
   function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {

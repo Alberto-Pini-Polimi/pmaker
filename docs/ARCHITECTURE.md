@@ -151,26 +151,28 @@ sandboxed slide iframe. The layer shares the slide's authoring coordinate space
 and is scaled together with the iframe, both in the editor preview and in
 presentation mode.
 
-- Overlays are semantic document components (currently `slide-counter`), not
-  duplicated HTML snippets.
-- Geometry is normalized relative to the slide canvas; style values are
-  structured and validated by the manifest parser.
-- The right-hand presentation inspector controls visibility, number format,
-  style presets and eight edge/corner anchor positions. Its inline style editor
-  uses direct controls rather than sliders; disabling the indicator hides the
-  remaining settings and inspector footer.
-- The three built-in styles are Minimal, Dark pill and Paper. The current slide
-  number is rendered larger than the muted total, when the total is enabled.
-- Placement mode allows direct dragging and bottom-right resizing on the
-  preview; it temporarily disables inline slide-text editing to avoid pointer
-  conflicts.
+- Overlays are document-owned components rendered in a sibling layer above the
+  slide iframe. The native `slide-counter` remains semantic; `header`,
+  `footer` and one `custom` overlay are sandboxed HTML fragments.
+- Header/footer/custom overlays support complete HTML presets with inline SVG,
+  CSS animations and an editable HTML source. They can also contain dynamic
+  deck, chapter and slide information.
+- The custom overlay is independent and renders last. It can visually replace
+  a footer or counter without making the semantic components unavailable.
+- Geometry is normalized relative to the slide canvas. Preset application
+  changes only HTML content and preserves each overlay's saved rectangle.
+- Placement mode allows every enabled overlay to be dragged and resized on the
+  preview; HTML iframes temporarily disable pointer events in placement mode.
 - Every enabled overlay produces a reserved safe area. The core
   `getPresentationLayoutConstraints(manifest)` use case returns slide-pixel
   bounds and exclusion rectangles. PMaker sends this payload to the preview
-  iframe using `pmaker:presentation-layout-constraints`; future AI prompt
-  builders must include the same data in their slide-generation contract.
-- Early format-version-1 documents without `presentation` continue to open and
-  receive default runtime settings without becoming dirty merely by opening.
+  iframe using `pmaker:presentation-layout-constraints`; AI prompt builders
+  should include the same data in their slide-generation contract.
+- Dynamic placeholders such as `{{pmaker.slide.current}}` are resolved per
+  slide. The same runtime values are available through `window.pmaker` inside
+  the isolated HTML frame.
+- Early format-version-1 documents without `presentation` continue to open
+  with default runtime settings without being marked dirty merely by opening.
 
 
 The document-level overlay inspector is a right-hand workspace sidebar with

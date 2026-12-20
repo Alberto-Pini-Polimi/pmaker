@@ -132,23 +132,24 @@ The optional `presentation` property stores document-level UI overlays. These
 are rendered by the PMaker presentation runtime above the isolated slide iframe;
 they are not copied into individual slide HTML files.
 
-The `presentation.overlays` array supports three semantic components:
+The `presentation.overlays` array supports four overlay types:
 
-- `slide-counter`: current slide number, optionally with the total.
-- `header`: document-wide custom HTML content.
-- `footer`: document-wide custom HTML content.
+- `slide-counter`: native current slide number and optional total.
+- `header` and `footer`: shared, sandboxed HTML fragments with built-in
+  content presets and an editable HTML source.
+- `custom`: one independently positioned sandboxed HTML overlay, suitable
+  for a custom footer, floating content or an integrated slide counter.
 
-Each overlay stores `enabled`, a normalized movable `bounds` rectangle,
-`safeMargin` and a constrained `style`. Header and footer additionally store
-`contentHtml`, an HTML fragment (maximum 20,000 characters) rendered inside
-an isolated sandboxed iframe. Their style presets control the container fill,
-border and shape; the HTML fragment controls its inner content. Older v1
-documents may still contain the legacy text, logo, alignment and layout fields;
-they continue to render until custom HTML is applied in the inspector.
+Every overlay stores `enabled`, a normalized movable `bounds` rectangle,
+`safeMargin` and a constrained `style`. HTML fragments are limited to
+100,000 characters. PMaker resolves dynamic tokens for deck, chapter and slide
+information before rendering, and exposes the same data as `window.pmaker`
+inside each HTML overlay iframe.
 
-All three overlays can be moved and resized directly on the preview. The
-inspector's three accordion sections start collapsed and provide palette-aware
-style presets for header and footer.
+All enabled overlays can be moved and resized directly on the preview. Applying
+a preset changes only the HTML content and preserves the stored rectangle.
+Older v1 documents may still contain legacy header/footer text and logo fields;
+they continue to render until HTML content is applied in the inspector.
 
 
 A missing `presentation` property in an early version-1 document is interpreted
