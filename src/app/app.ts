@@ -5,7 +5,6 @@ import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   getPresentationSettings,
   type DeckManifest,
-  type HeaderFooterOverlay,
   type OverlayBounds,
   type PresentationSettings,
   type PresentationOverlay,
@@ -555,8 +554,7 @@ export function mountApp(root: HTMLElement): void {
           savePresentationSettings(settings, false);
           syncOverlayPositionFooter();
         },
-        onContentChange: () => settingsScrollbar?.refresh(),
-        getLegacyContentHtml: (overlay) => createLegacyOverlayMarkup(overlay)
+        onContentChange: () => settingsScrollbar?.refresh()
       }
     );
     syncOverlayPositionFooter();
@@ -606,8 +604,8 @@ export function mountApp(root: HTMLElement): void {
     previewPanel.classList.toggle("overlay-editing", enabled);
     presentationOverlayLayer.classList.toggle("is-editing", enabled);
     overlayPositionHint.textContent = enabled
-      ? "Drag an overlay to move it · use its corner to resize."
-      : "Drag any enabled overlay on the slide to move it.";
+      ? "Drag the slide counter to move it · use its corner to resize."
+      : "Drag the slide counter on the slide to move it.";
     syncOverlayPositionFooter();
     previewFrame.contentWindow?.postMessage({
       type: "pmaker:set-overlay-edit-mode",
@@ -633,69 +631,45 @@ export function mountApp(root: HTMLElement): void {
     }
 
     const overlays = getPresentationSettings(session.document.manifest).overlays;
-    const overlayContext = createOverlayRuntimeContext(session.document.manifest, slides, slideIndex);
-    const overlayPalette = readDocumentOverlayPalette(session.document);
     for (const overlay of overlays) {
       if (!overlay.enabled) continue;
 
       const element = document.createElement("div");
       element.dataset.overlayId = overlay.id;
-      if (overlay.type === "slide-counter") {
-        element.className = "presentation-overlay slide-counter-overlay";
-        const currentNumber = String(slideIndex + 1).padStart(2, "0");
-        const currentPart = document.createElement("span");
-        currentPart.className = "slide-counter-current";
-        currentPart.textContent = currentNumber;
-        element.append(currentPart);
-        if (overlay.format === "current-total") {
-          const separator = document.createElement("span");
-          separator.className = "slide-counter-separator";
-          separator.textContent = "/";
-          const totalPart = document.createElement("span");
-          totalPart.className = "slide-counter-total";
-          totalPart.textContent = String(slides.length).padStart(2, "0");
-          element.append(separator, totalPart);
-          element.setAttribute("aria-label", "Slide " + currentNumber + " of " + slides.length);
-        } else {
-          element.setAttribute("aria-label", "Slide " + currentNumber);
-        }
+      element.className = "presentation-overlay slide-counter-overlay";
+      const currentNumber = String(slideIndex + 1).padStart(2, "0");
+      const currentPart = document.createElement("span");
+      currentPart.className = "slide-counter-current";
+      currentPart.textContent = currentNumber;
+      element.append(currentPart);
+      if (overlay.format === "current-total") {
+        const separator = document.createElement("span");
+        separator.className = "slide-counter-separator";
+        separator.textContent = "/";
+        const totalPart = document.createElement("span");
+        totalPart.className = "slide-counter-total";
+        totalPart.textContent = String(slides.length).padStart(2, "0");
+        element.append(separator, totalPart);
+        element.setAttribute("aria-label", "Slide " + currentNumber + " of " + slides.length);
       } else {
-        element.className = "presentation-overlay presentation-html-overlay " + overlay.type + "-overlay";
-        element.setAttribute("aria-label", "Presentation " + overlay.type + " content");
-        const frame = document.createElement("iframe");
-        frame.className = "presentation-overlay-html";
-        frame.title = "Presentation " + overlay.type + " content";
-        frame.setAttribute("sandbox", "allow-scripts allow-forms allow-popups");
-        frame.referrerPolicy = "no-referrer";
-        frame.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
-        frame.allowFullscreen = true;
-        const markup = overlay.type === "custom"
-          ? overlay.contentHtml
-          : overlay.contentHtml ?? createLegacyOverlayMarkup(overlay);
-        frame.srcdoc = createOverlaySrcDoc(
-          resolveOverlayTemplateTokens(markup, overlayContext),
-          overlay.style,
-          overlayContext,
-          overlayPalette
-        );
-        if (overlayEditing) frame.style.pointerEvents = "none";
-        element.append(frame);
+        element.setAttribute("aria-label", "Slide " + currentNumber);
       }
+
       applyOverlayAppearance(element, overlay);
       if (overlayEditing) {
         element.classList.add("is-editing");
         element.setAttribute("role", "group");
-        element.setAttribute("aria-label", "Presentation " + overlay.type + ". Drag to move; drag the bottom-right handle to resize.");
+        element.setAttribute("aria-label", "Slide counter. Drag to move; drag the bottom-right handle to resize.");
         const safeArea = document.createElement("span");
         safeArea.className = "overlay-safe-boundary";
         safeArea.style.inset = `${-overlay.safeMargin}px`;
         safeArea.setAttribute("aria-hidden", "true");
         const resizeHandle = document.createElement("span");
         resizeHandle.className = "overlay-resize-handle";
-        resizeHandle.title = "Resize overlay";
+        resizeHandle.title = "Resize counter";
         resizeHandle.setAttribute("aria-hidden", "true");
         element.append(safeArea, resizeHandle);
-        bindOverlayPointerEditing(element, resizeHandle, overlay);
+        bindOverlayPointerEditing(element, overlay);
       }
       presentationOverlayLayer.append(element);
     }
@@ -705,15 +679,12 @@ export function mountApp(root: HTMLElement): void {
 
   function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
     const { bounds, style } = overlay;
-    const isHtmlOverlay = overlay.type !== "slide-counter";
     element.style.left = `${bounds.x * 100}%`;
     element.style.top = `${bounds.y * 100}%`;
     element.style.width = `${bounds.width * 100}%`;
     element.style.height = `${bounds.height * 100}%`;
     element.style.color = style.textColor;
-    element.style.backgroundColor = isHtmlOverlay
-      ? "transparent"
-      : hexToRgba(style.backgroundColor, style.backgroundOpacity);
+    element.style.backgroundColor = hexToRgba(style.backgroundColor, style.backgroundOpacity);
     element.style.fontFamily = style.fontFamily === "serif"
       ? "Georgia, serif"
       : style.fontFamily === "monospace"
@@ -727,151 +698,19 @@ export function mountApp(root: HTMLElement): void {
       : style.textAlign === "right"
         ? "end"
         : "center";
-    element.style.padding = isHtmlOverlay ? "0" : `${style.padding}px`;
-    element.style.border = isHtmlOverlay ? "0" : `${style.borderWidth}px solid ${style.borderColor}`;
-    element.style.borderRadius = isHtmlOverlay ? "0" : `${style.borderRadius}px`;
-    element.style.boxShadow = !isHtmlOverlay && style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
+    element.style.padding = `${style.padding}px`;
+    element.style.border = `${style.borderWidth}px solid ${style.borderColor}`;
+    element.style.borderRadius = `${style.borderRadius}px`;
+    element.style.boxShadow = style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
   }
 
-  function getOverlayLogoDataUrl(path: string): string | undefined {
-    const asset = session?.document.files.find((file) => file.path === path);
-    if (!asset) return undefined;
-    const extension = path.slice(path.lastIndexOf(".")).toLowerCase();
-    const mimeTypes: Record<string, string> = {
-      ".avif": "image/avif", ".gif": "image/gif", ".jpeg": "image/jpeg",
-      ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml",
-      ".webp": "image/webp"
-    };
-    const mime = mimeTypes[extension];
-    if (!mime) return undefined;
-    let binary = "";
-    const chunkSize = 0x8000;
-    for (let offset = 0; offset < asset.data.length; offset += chunkSize) {
-      const chunk = asset.data.subarray(offset, Math.min(offset + chunkSize, asset.data.length));
-      binary += String.fromCharCode(...chunk);
-    }
-    return "data:" + mime + ";base64," + btoa(binary);
-  }
-
-  function escapeOverlayMarkup(value: string): string {
-    return escapeOverlayText(value);
-  }
-
-  function createLegacyOverlayMarkup(overlay: HeaderFooterOverlay): string {
-    const logoUrl = overlay.logo ? getOverlayLogoDataUrl(overlay.logo) : undefined;
-    const logoMarkup = logoUrl
-      ? '<img src="' + logoUrl + '" alt="" style="width:' + (overlay.logoSize ?? 32) +
-        'px;height:' + (overlay.logoSize ?? 32) + 'px;object-fit:contain">'
-      : "";
-    const textMarkup = "<span>" + escapeOverlayMarkup(overlay.text ?? "") + "</span>";
-    const logoOnRight = overlay.logoOnRight ?? overlay.layout === "logo-right";
-    const content = logoOnRight ? textMarkup + logoMarkup : logoMarkup + textMarkup;
-    const justify = Math.max(0, Math.min(100, overlay.justify ?? 50));
-    return '<div style="position:absolute;left:' + justify + '%;top:50%;transform:translate(-' +
-      justify + '%, -50%);display:flex;align-items:center;gap:12px;max-width:100%;' +
-      'font-family:system-ui,sans-serif;font-size:' + overlay.style.fontSize +
-      'px;font-weight:' + overlay.style.fontWeight + ';color:var(--pmaker-text);white-space:nowrap">' +
-      content + "</div>";
-  }
-
-  interface OverlayRuntimeContext {
-    deck: { title: string };
-    chapter: { current: number; total: number; title: string };
-    slide: { current: number; total: number; progress: number; title: string };
-  }
-
-  function createOverlayRuntimeContext(
-    manifest: DeckManifest,
-    slides: SlideReference[],
-    slideIndex: number
-  ): OverlayRuntimeContext {
-    const slide = slides[slideIndex]!;
-    const chapterIndex = manifest.chapters.findIndex((chapter) =>
-      chapter.slides.some((candidate) => candidate.id === slide.id)
-    );
-    const chapter = chapterIndex >= 0 ? manifest.chapters[chapterIndex] : undefined;
-    return {
-      deck: { title: manifest.title },
-      chapter: {
-        current: chapterIndex + 1,
-        total: manifest.chapters.length,
-        title: chapter?.title ?? ""
-      },
-      slide: {
-        current: slideIndex + 1,
-        total: slides.length,
-        progress: Math.round(((slideIndex + 1) / Math.max(1, slides.length)) * 100),
-        title: slide.title ?? ("Slide " + (slideIndex + 1))
-      }
-    };
-  }
-
-  function escapeOverlayText(value: string): string {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-
-  function resolveOverlayTemplateTokens(markup: string, context: OverlayRuntimeContext): string {
-    const values: Record<string, string> = {
-      "{{pmaker.deck.title}}": context.deck.title,
-      "{{pmaker.chapter.current}}": String(context.chapter.current),
-      "{{pmaker.chapter.total}}": String(context.chapter.total),
-      "{{pmaker.chapter.title}}": context.chapter.title,
-      "{{pmaker.slide.current}}": String(context.slide.current),
-      "{{pmaker.slide.total}}": String(context.slide.total),
-      "{{pmaker.slide.progress}}": String(context.slide.progress),
-      "{{pmaker.slide.title}}": context.slide.title
-    };
-    let resolved = markup;
-    for (const [token, value] of Object.entries(values)) {
-      resolved = resolved.split(token).join(escapeOverlayText(value));
-    }
-    return resolved;
-  }
-
-  function createOverlaySrcDoc(
-    markup: string,
-    style: PresentationOverlay["style"],
-    context: OverlayRuntimeContext,
-    palette: DocumentOverlayPalette
-  ): string {
-    const fontFamily = style.fontFamily === "serif"
-      ? "Georgia,serif"
-      : style.fontFamily === "monospace"
-        ? "ui-monospace,SFMono-Regular,Menlo,monospace"
-        : "Inter,ui-sans-serif,system-ui,sans-serif";
-    const runtimeJson = JSON.stringify(context).replace(/</g, "\\u003c");
-    const runtimeScript = "<script>window.pmaker = Object.freeze(" + runtimeJson + ");</script>";
-    const rootVariables = ":root{--pmaker-text:" + style.textColor +
-      ";--pmaker-accent:" + palette.accent +
-      ";--pmaker-accent2:" + palette.accent2 +
-      ";--pmaker-accent3:" + palette.accent3 +
-      ";--pmaker-foreground:" + palette.foreground +
-      ";--pmaker-surface:" + palette.surface +
-      ";--pmaker-background:" + palette.background + "}";
-    return '<!doctype html><html><head><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<style>' + rootVariables +
-      '*,*::before,*::after{box-sizing:border-box}' +
-      'html,body{width:100%;height:100%;min-height:100%;margin:0;padding:0;overflow:hidden;background:transparent}' +
-      'body{position:relative;color:var(--pmaker-text);font-family:' + fontFamily + ';font-size:' +
-      style.fontSize + 'px;font-weight:' + style.fontWeight + '}' +
-      'img,svg,video,iframe{max-width:100%;border:0}</style></head><body>' +
-      runtimeScript + markup + '</body></html>';
-  }
-
-  function bindOverlayPointerEditing(
-    element: HTMLElement,
-    resizeHandle: HTMLElement,
-    overlay: PresentationOverlay
-  ): void {
-    const begin = (event: PointerEvent, mode: "move" | "resize"): void => {
+  function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {
+    element.addEventListener("pointerdown", (event: PointerEvent) => {
       if (!overlayEditing || event.button !== 0 || !event.isPrimary) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const mode = target?.closest(".overlay-resize-handle") ? "resize" : "move";
       const layerRect = presentationOverlayLayer.getBoundingClientRect();
-      const slideWidth = session!.document.manifest.slideSize.width;
-      const slideHeight = session!.document.manifest.slideSize.height;
-      const scaleX = layerRect.width / slideWidth;
-      const scaleY = layerRect.height / slideHeight;
-      if (scaleX <= 0 || scaleY <= 0) return;
+      if (layerRect.width <= 0 || layerRect.height <= 0) return;
 
       overlayDragState = {
         pointerId: event.pointerId,
@@ -889,15 +728,6 @@ export function mountApp(root: HTMLElement): void {
       element.classList.add("is-dragging");
       event.preventDefault();
       event.stopPropagation();
-    };
-
-    element.addEventListener("pointerdown", (event: PointerEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(".overlay-resize-handle")) return;
-      begin(event, "move");
-    });
-    resizeHandle.addEventListener("pointerdown", (event: PointerEvent) => {
-      begin(event, "resize");
     });
 
     element.addEventListener("pointermove", (event: PointerEvent) => {
@@ -907,10 +737,8 @@ export function mountApp(root: HTMLElement): void {
       const deltaX = (event.clientX - state.startX) / state.layerWidth;
       const deltaY = (event.clientY - state.startY) / state.layerHeight;
       const start = state.startBounds;
-      const slideWidth = session!.document.manifest.slideSize.width;
-      const slideHeight = session!.document.manifest.slideSize.height;
-      const minimumWidth = 52 / slideWidth;
-      const minimumHeight = 30 / slideHeight;
+      const minimumWidth = 52 / session!.document.manifest.slideSize.width;
+      const minimumHeight = 30 / session!.document.manifest.slideSize.height;
 
       if (state.mode === "move") {
         let x = clampUnit(start.x + deltaX, 0, 1 - start.width);
@@ -920,18 +748,8 @@ export function mountApp(root: HTMLElement): void {
         overlay.bounds.x = clampUnit(x, 0, 1 - start.width);
         overlay.bounds.y = clampUnit(y, 0, 1 - start.height);
       } else {
-        const maxWidth = 1 - start.x;
-        const maxHeight = 1 - start.y;
-        overlay.bounds.width = clampUnit(
-          start.width + deltaX,
-          Math.min(minimumWidth, maxWidth),
-          maxWidth
-        );
-        overlay.bounds.height = clampUnit(
-          start.height + deltaY,
-          Math.min(minimumHeight, maxHeight),
-          maxHeight
-        );
+        overlay.bounds.width = clampUnit(start.width + deltaX, minimumWidth, 1 - start.x);
+        overlay.bounds.height = clampUnit(start.height + deltaY, minimumHeight, 1 - start.y);
       }
 
       if (Math.abs(deltaX) > 0.0001 || Math.abs(deltaY) > 0.0001) {
@@ -954,9 +772,7 @@ export function mountApp(root: HTMLElement): void {
     };
     element.addEventListener("pointerup", finish);
     element.addEventListener("pointercancel", finish);
-    element.addEventListener("lostpointercapture", finish);
   }
-
   function sendPresentationLayoutConstraints(): void {
     if (!session) return;
     previewFrame.contentWindow?.postMessage({
