@@ -1,11 +1,18 @@
 import {
   createDefaultPresentationSettings,
+  MAX_OVERLAY_HTML_LENGTH,
+  type CustomOverlay,
   type HeaderFooterOverlay,
   type PresentationOverlay,
   type PresentationSettings,
   type SlideCounterOverlay,
   type SlideCounterOverlayStyle
 } from "../../core/model/deck-manifest";
+import {
+  createOverlayHtmlPresets,
+  type OverlayPresetTarget,
+  type OverlayPresetPalette
+} from "./overlay-presets";
 
 export interface PresentationSettingsSidebarActions {
   palette?: DocumentOverlayPalette;
@@ -21,14 +28,7 @@ interface StylePreset {
   style: SlideCounterOverlayStyle;
 }
 
-export interface DocumentOverlayPalette {
-  background: string;
-  foreground: string;
-  surface: string;
-  accent: string;
-  accent2: string;
-  accent3: string;
-}
+export type DocumentOverlayPalette = OverlayPresetPalette;
 
 const FALLBACK_PALETTE: DocumentOverlayPalette = {
   background: "#F8F7F4", foreground: "#16202E", surface: "#FFFFFF",
@@ -85,7 +85,7 @@ export function mountPresentationSettingsSidebar(
   current: PresentationSettings,
   actions: PresentationSettingsSidebarActions
 ): PresentationSettingsSidebarHandle {
-  const settings = cloneSettings(current);
+  const settings = current;
   const palette = actions.palette ?? FALLBACK_PALETTE;
   const presets = createStylePresets(palette);
   const defaults = createDefaultPresentationSettings();
@@ -103,6 +103,9 @@ export function mountPresentationSettingsSidebar(
   )!;
   const footer = settings.overlays.find(
     (overlay): overlay is HeaderFooterOverlay => overlay.type === "footer"
+  )!;
+  const custom = settings.overlays.find(
+    (overlay): overlay is CustomOverlay => overlay.type === "custom"
   )!;
 
   container.innerHTML = [
@@ -126,10 +129,13 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="header-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show header</span><input id="header-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="header-options">',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a document-aware preset</p></div></div><div class="overlay-style-preset-grid" id="header-style-presets"></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>HTML content</h3><p>Use HTML, inline CSS or embedded iframes.</p></div></div>',
-    '<textarea id="header-html-editor" class="overlay-html-editor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Header HTML"></textarea>',
-    '<div class="overlay-html-actions"><span class="overlay-html-status" id="header-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="header-html-apply">Apply HTML</button></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Presets</h3><p>Apply a complete HTML header design</p></div></div><div class="overlay-html-preset-grid" id="header-html-presets"></div></section>',
+    '<section class="settings-section"><button type="button" class="overlay-html-editor-trigger" id="header-html-toggle" aria-expanded="false"><span>Edit HTML</span><i aria-hidden="true">⌄</i></button>',
+    '<div class="overlay-html-editor-panel" id="header-html-panel" hidden>',
+    '<p class="overlay-html-help">Edit the HTML, CSS and JavaScript for this shared overlay. Embedded iframes are supported within the sandbox.</p>',
+    '<textarea id="header-html-editor" class="overlay-html-editor" rows="8" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Header HTML"></textarea>',
+    '<div class="overlay-html-actions"><span class="overlay-html-status" id="header-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="header-html-apply">Apply changes</button></div>',
+    '</div></section>',
     '</div></div></section>',
 
     '<section class="overlay-accordion">',
@@ -137,10 +143,26 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="footer-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show footer</span><input id="footer-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="footer-options">',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a document-aware preset</p></div></div><div class="overlay-style-preset-grid" id="footer-style-presets"></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>HTML content</h3><p>Use HTML, inline CSS or embedded iframes.</p></div></div>',
-    '<textarea id="footer-html-editor" class="overlay-html-editor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Footer HTML"></textarea>',
-    '<div class="overlay-html-actions"><span class="overlay-html-status" id="footer-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="footer-html-apply">Apply HTML</button></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Presets</h3><p>Apply a complete HTML footer design</p></div></div><div class="overlay-html-preset-grid" id="footer-html-presets"></div></section>',
+    '<section class="settings-section"><button type="button" class="overlay-html-editor-trigger" id="footer-html-toggle" aria-expanded="false"><span>Edit HTML</span><i aria-hidden="true">⌄</i></button>',
+    '<div class="overlay-html-editor-panel" id="footer-html-panel" hidden>',
+    '<p class="overlay-html-help">Edit the HTML, CSS and JavaScript for this shared overlay. Embedded iframes are supported within the sandbox.</p>',
+    '<textarea id="footer-html-editor" class="overlay-html-editor" rows="8" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Footer HTML"></textarea>',
+    '<div class="overlay-html-actions"><span class="overlay-html-status" id="footer-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="footer-html-apply">Apply changes</button></div>',
+    '</div></section>',
+    '</div></div></section>',
+    '<section class="overlay-accordion">',
+    '<button type="button" class="overlay-accordion-trigger" id="custom-accordion-trigger" aria-expanded="false" aria-controls="custom-accordion-content"><span><strong>Custom overlay</strong><small id="custom-status">Disabled</small></span><i aria-hidden="true">⌄</i></button>',
+    '<div class="overlay-accordion-content" id="custom-accordion-content" hidden>',
+    '<label class="settings-switch-row"><span>Show custom overlay</span><input id="custom-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
+    '<div class="header-footer-options" id="custom-options">',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Presets</h3><p>Apply a complete custom HTML overlay</p></div></div><div class="overlay-html-preset-grid" id="custom-html-presets"></div></section>',
+    '<section class="settings-section"><button type="button" class="overlay-html-editor-trigger" id="custom-html-toggle" aria-expanded="false"><span>Edit HTML</span><i aria-hidden="true">⌄</i></button>',
+    '<div class="overlay-html-editor-panel" id="custom-html-panel" hidden>',
+    '<p class="overlay-html-help">This independent overlay can replace a footer or include its own dynamic slide counter.</p>',
+    '<textarea id="custom-html-editor" class="overlay-html-editor" rows="8" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Custom overlay HTML"></textarea>',
+    '<div class="overlay-html-actions"><span class="overlay-html-status" id="custom-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="custom-html-apply">Apply changes</button></div>',
+    '</div></section>',
     '</div></div></section>'
   ].join("");
 
@@ -162,6 +184,7 @@ export function mountPresentationSettingsSidebar(
   bindAccordion("counter-accordion-trigger", "counter-accordion-content");
   bindAccordion("header-accordion-trigger", "header-accordion-content");
   bindAccordion("footer-accordion-trigger", "footer-accordion-content");
+  bindAccordion("custom-accordion-trigger", "custom-accordion-content");
 
   const counterEnabled = get<HTMLInputElement>("#overlay-enabled");
   const counterOptions = get<HTMLDivElement>("#overlay-settings-options");
@@ -183,8 +206,20 @@ export function mountPresentationSettingsSidebar(
     () => counterStyleEditor.update()
   );
 
-  mountHeaderFooterEditor(header, "header", notify);
-  mountHeaderFooterEditor(footer, "footer", notify);
+  mountHtmlOverlayEditor(header, "header", notify);
+  mountHtmlOverlayEditor(footer, "footer", notify);
+
+  const customEnabled = get<HTMLInputElement>("#custom-enabled");
+  const customOptions = get<HTMLElement>("#custom-options");
+  customEnabled.checked = custom.enabled;
+  customOptions.hidden = !custom.enabled;
+  customEnabled.addEventListener("change", () => {
+    custom.enabled = customEnabled.checked;
+    customOptions.hidden = !custom.enabled;
+    notify();
+    actions.onContentChange?.();
+  });
+  mountHtmlOverlayEditor(custom, "custom", notify);
 
   function renderPresetSelection(): void {
     counterPresetGrid.querySelectorAll<HTMLButtonElement>(".overlay-style-preset-card").forEach((button) => {
@@ -206,16 +241,18 @@ export function mountPresentationSettingsSidebar(
     counterStatus.textContent = counter.enabled ? "Enabled" : "Disabled";
     get("#header-status").textContent = header.enabled ? "Enabled" : "Disabled";
     get("#footer-status").textContent = footer.enabled ? "Enabled" : "Disabled";
+    get("#custom-status").textContent = custom.enabled ? "Enabled" : "Disabled";
     counterStatus.classList.toggle("is-enabled", counter.enabled);
     get("#header-status").classList.toggle("is-enabled", header.enabled);
     get("#footer-status").classList.toggle("is-enabled", footer.enabled);
+    get("#custom-status").classList.toggle("is-enabled", custom.enabled);
   }
   function notify(): void {
     renderStatuses();
     renderPresetSelection();
     renderCounterFormat();
     renderCounterPosition();
-    actions.onChange(cloneSettings(settings));
+    actions.onChange(settings);
   }
 
   counterEnabled.addEventListener("change", () => {
@@ -236,75 +273,112 @@ export function mountPresentationSettingsSidebar(
     notify();
   });
 
-  function mountHeaderFooterEditor(
-    overlay: HeaderFooterOverlay,
-    prefix: "header" | "footer",
+  function mountHtmlOverlayEditor(
+    overlay: HeaderFooterOverlay | CustomOverlay,
+    prefix: OverlayPresetTarget,
     changed: () => void
   ): void {
-    const enabled = get<HTMLInputElement>("#" + prefix + "-enabled");
-    const options = get<HTMLElement>("#" + prefix + "-options");
     const htmlEditor = get<HTMLTextAreaElement>("#" + prefix + "-html-editor");
-    const applyHtml = get<HTMLButtonElement>("#" + prefix + "-html-apply");
-    const htmlStatus = get<HTMLElement>("#" + prefix + "-html-status");
-
-    enabled.checked = overlay.enabled;
-    options.hidden = !overlay.enabled;
+    const toggle = get<HTMLButtonElement>("#" + prefix + "-html-toggle");
+    const panel = get<HTMLElement>("#" + prefix + "-html-panel");
+    const apply = get<HTMLButtonElement>("#" + prefix + "-html-apply");
+    const status = get<HTMLElement>("#" + prefix + "-html-status");
+    const presetsTarget = get<HTMLElement>("#" + prefix + "-html-presets");
+    const htmlPresets = createOverlayHtmlPresets(prefix, palette);
     const defaultHtml = prefix === "header"
-      ? '<div style="display:flex;align-items:center;width:100%;height:100%;padding:0 24px;font:700 22px system-ui,sans-serif;color:var(--pmaker-text)"><span>Presentation title</span></div>'
-      : '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;font:500 14px system-ui,sans-serif;color:var(--pmaker-text)"><span>Speaker / course</span><span>Course · Date</span></div>';
-    htmlEditor.value = overlay.contentHtml ?? actions.getLegacyContentHtml?.(overlay) ?? defaultHtml;
+      ? '<div style="display:flex;align-items:center;width:100%;height:100%;padding:0 24px;font:700 22px system-ui,sans-serif;color:var(--pmaker-text)">Presentation title</div>'
+      : '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;font:500 14px system-ui,sans-serif;color:var(--pmaker-text)">YOUR COMPANY · Course · Date</div>';
+    htmlEditor.value = overlay.contentHtml ??
+      (overlay.type === "custom" ? "" : actions.getLegacyContentHtml?.(overlay) ?? defaultHtml);
 
-    function updateHtmlState(): void {
-      const isApplied = overlay.contentHtml !== undefined && htmlEditor.value === overlay.contentHtml;
-      applyHtml.disabled = isApplied;
-      htmlStatus.textContent = isApplied
-        ? "HTML content is applied to the presentation."
-        : overlay.contentHtml === undefined
-          ? "Legacy content · apply to switch to the HTML editor."
-          : "Edits are local until you apply them.";
-    }
-
-    enabled.addEventListener("change", () => {
-      overlay.enabled = enabled.checked;
-      options.hidden = !overlay.enabled;
-      changed();
-      actions.onContentChange?.();
-    });
-
-    htmlEditor.addEventListener("input", updateHtmlState);
-    htmlEditor.addEventListener("keydown", (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-        event.preventDefault();
-        applyHtml.click();
-      }
-    });
-    applyHtml.addEventListener("click", () => {
-      if (htmlEditor.value.length > 20000) {
-        htmlStatus.textContent = "Keep the HTML under 20,000 characters.";
-        return;
-      }
-      overlay.contentHtml = htmlEditor.value;
+    function clearLegacyFields(): void {
+      if (overlay.type === "custom") return;
       delete overlay.text;
       delete overlay.logo;
       delete overlay.logoSize;
       delete overlay.justify;
       delete overlay.logoOnRight;
       delete overlay.layout;
+    }
+
+    function hasCounterTokens(value: string): boolean {
+      return value.includes("{{pmaker.slide.current}}") || value.includes("{{pmaker.slide.total}}");
+    }
+
+    function updateStatus(appliedMessage?: string): void {
+      const isApplied = overlay.contentHtml !== undefined && htmlEditor.value === overlay.contentHtml;
+      const source = overlay.contentHtml ?? htmlEditor.value;
+      const duplicateCounter = counter.enabled && hasCounterTokens(source);
+      apply.disabled = isApplied;
+      status.textContent = duplicateCounter
+        ? "Contains a slide counter. Disable the separate counter to avoid duplicates."
+        : appliedMessage ?? (isApplied
+          ? "Applied to every slide."
+          : "Edits are local until you apply them.");
+    }
+
+    function renderSelection(): void {
+      presetsTarget.querySelectorAll<HTMLButtonElement>(".overlay-html-preset-card").forEach((button) => {
+        const match = htmlPresets.find((preset) => preset.id === button.dataset.preset);
+        button.classList.toggle("is-selected", Boolean(match && match.html === overlay.contentHtml));
+      });
+    }
+
+    for (const preset of htmlPresets) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "overlay-html-preset-card";
+      button.dataset.preset = preset.id;
+      const visual = document.createElement("span");
+      visual.className = "overlay-html-preset-preview";
+      visual.innerHTML = preset.previewHtml;
+      const copy = document.createElement("span");
+      copy.className = "overlay-html-preset-copy";
+      const title = document.createElement("strong");
+      title.textContent = preset.name;
+      const description = document.createElement("small");
+      description.textContent = preset.description;
+      copy.append(title, description);
+      button.append(visual, copy);
+      button.addEventListener("click", () => {
+        overlay.contentHtml = preset.html;
+        htmlEditor.value = preset.html;
+        clearLegacyFields();
+        changed();
+        renderSelection();
+        updateStatus("Preset applied. Open Edit HTML to customize it.");
+      });
+      presetsTarget.append(button);
+    }
+
+    toggle.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute("aria-expanded", String(!panel.hidden));
+      actions.onContentChange?.();
+    });
+    htmlEditor.addEventListener("input", () => updateStatus());
+    htmlEditor.addEventListener("keydown", (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        apply.click();
+      }
+    });
+    apply.addEventListener("click", () => {
+      if (htmlEditor.value.length > MAX_OVERLAY_HTML_LENGTH) {
+        status.textContent = "Keep the HTML under " + MAX_OVERLAY_HTML_LENGTH.toLocaleString() + " characters.";
+        return;
+      }
+      overlay.contentHtml = htmlEditor.value;
+      clearLegacyFields();
       changed();
-      updateHtmlState();
-      htmlStatus.textContent = "HTML content applied and saved in the open document.";
+      renderSelection();
+      updateStatus("HTML applied to every slide.");
     });
 
-    const renderStylePresets = mountStylePresets(
-      get<HTMLElement>("#" + prefix + "-style-presets"),
-      overlay.style,
-      palette,
-      changed,
-      "text"
-    );
-    renderStylePresets();
-    updateHtmlState();
+    renderSelection();
+    updateStatus();
   }
+
   function mountStylePresets(
     target: HTMLElement,
     style: SlideCounterOverlayStyle,
@@ -503,9 +577,6 @@ export function mountPresentationSettingsSidebar(
   return { destroy };
 }
 
-function cloneSettings(settings: PresentationSettings): PresentationSettings {
-  return { overlays: settings.overlays.map(cloneOverlay) };
-}
 function cloneOverlay<T extends PresentationOverlay>(overlay: T): T {
   return {
     ...overlay,
