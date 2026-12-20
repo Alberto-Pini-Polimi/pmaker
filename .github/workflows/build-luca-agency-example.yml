@@ -8,6 +8,7 @@ on:
       - "scripts/build_luca_agency_example.py"
       - ".github/workflows/build-luca-agency-example.yml"
       - "examples/luca-agency-meeting-source/**"
+      - "scripts/extract_pmaker_tutorial.py"
   workflow_dispatch:
 
 permissions:
@@ -28,14 +29,17 @@ jobs:
       - name: Build and validate the native .pmaker archive
         run: python scripts/build_luca_agency_example.py
 
-      - name: Commit the generated example
+      - name: Extract the built-in tutorial into source files
+        run: python scripts/extract_pmaker_tutorial.py
+
+      - name: Commit the generated example and tutorial source
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add examples/luca-agency-meeting.pmaker
+          git add examples/luca-agency-meeting.pmaker src/tutorial
           if git diff --cached --quiet; then
-            echo "The example is already up to date."
+            echo "The generated example and tutorial source are already up to date."
             exit 0
           fi
-          git commit -m "docs(examples): add Luca agency meeting presentation"
+          git commit -m "docs(tutorial): extract editable source slides"
           git push origin "HEAD:$GITHUB_REF_NAME"
