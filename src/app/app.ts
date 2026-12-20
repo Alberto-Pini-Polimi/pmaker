@@ -40,7 +40,7 @@ import {
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
-import tutorialArchiveUrl from "../../examples/pmaker-tutorial.pmaker?url";
+import tutorialArchiveDataUrl from "../../examples/pmaker-tutorial.pmaker?inline";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -48,6 +48,29 @@ interface DocumentSession {
   fileName: string;
   dirty: boolean;
   selectedSlideId?: string;
+}
+
+/**
+ * Decode the tutorial archive embedded by Vite as a base64 data URL.
+ * This keeps the built-in presentation inside the static application bundle:
+ * no runtime request or server-side filesystem access is required.
+ */
+function decodeEmbeddedPmakerArchive(dataUrl: string): Uint8Array {
+  const separator = dataUrl.indexOf(",");
+  const metadata = separator >= 0 ? dataUrl.slice(0, separator) : "";
+
+  if (!metadata.startsWith("data:") || !metadata.endsWith(";base64")) {
+    throw new Error("The built-in PMaker tutorial is not embedded as a valid base64 asset.");
+  }
+
+  const binary = window.atob(dataUrl.slice(separator + 1));
+  const archive = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    archive[index] = binary.charCodeAt(index);
+  }
+
+  return archive;
 }
 
 export function mountApp(root: HTMLElement): void {
@@ -939,12 +962,7 @@ export function mountApp(root: HTMLElement): void {
     clearMessage();
 
     try {
-      const response = await fetch(tutorialArchiveUrl);
-      if (!response.ok) {
-        throw new Error("The built-in PMaker tutorial could not be loaded.");
-      }
-
-      const archive = new Uint8Array(await response.arrayBuffer());
+      const archive = decodeEmbeddedPmakerArchive(tutorialArchiveDataUrl);
       const tutorialDocument = codec.decode(archive);
       session = {
         document: tutorialDocument,
