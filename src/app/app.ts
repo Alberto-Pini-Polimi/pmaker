@@ -115,7 +115,7 @@ export function mountApp(root: HTMLElement): void {
           <h1>Make ideas<br>presentable.</h1>
           <p>Start with an editable, animated tour of the editor. Learn the structure, presenters, overlays and presentation mode as you go.</p>
           <div class="welcome-actions">
-            <button class="button button-primary button-large" id="welcome-new" type="button">＋ New presentation</button>
+            <button class="button button-primary button-large" id="welcome-new" type="button">Start guided tour</button>
             <button class="button button-secondary button-large" id="welcome-open" type="button">Open .pmaker</button>
           </div>
         </div>
