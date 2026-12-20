@@ -40,6 +40,7 @@ import {
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
+import tutorialArchiveUrl from "../../examples/pmaker-tutorial.pmaker?url";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -58,12 +59,12 @@ export function mountApp(root: HTMLElement): void {
     <div class="app-shell">
       <header class="studio-header">
         <a class="brand" href="#" aria-label="PMaker home">
-          <span class="brand-mark">P</span>
+          <span class="brand-mark"><img src="./pm-monogram-soft.svg" alt="" /></span>
           <span class="brand-name">pmaker</span>
         </a>
         <span class="header-divider"></span>
-        <button id="deck-title-display" class="deck-title-display" type="button" disabled>
-          Untitled presentation <span class="edit-pencil" aria-hidden="true">⌁</span>
+        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click to change the presentation title" aria-label="Double-click to change the presentation title" disabled>
+          Double click here to change title <span class="edit-pencil" aria-hidden="true">⌁</span>
         </button>
         <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
         <span class="header-spacer"></span>
@@ -111,8 +112,9 @@ export function mountApp(root: HTMLElement): void {
 
       <section id="welcome-panel" class="welcome-panel">
         <div class="welcome-card">
-          <div class="welcome-mark">P</div>
+          <div class="welcome-mark"><img src="./pm-monogram-soft.svg" alt="" /></div>
           <h1>Make ideas<br>presentable.</h1>
+          <p>Start with an editable, animated tour of the editor. Learn the structure, presenters, overlays and presentation mode as you go.</p>
           <div class="welcome-actions">
             <button class="button button-primary button-large" id="welcome-new" type="button">＋ New presentation</button>
             <button class="button button-secondary button-large" id="welcome-open" type="button">Open .pmaker</button>
@@ -340,6 +342,11 @@ export function mountApp(root: HTMLElement): void {
 
     appShell.dataset.theme = resolved;
     document.body.dataset.pmakerTheme = resolved;
+    document.documentElement.dataset.pmakerTheme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
+      "content", resolved === "dark" ? "#121620" : "#f5f6f8"
+    );
     updateThemeToggle();
   }
 
@@ -917,12 +924,40 @@ export function mountApp(root: HTMLElement): void {
     if (!support.supported || !confirmDiscard()) return;
 
     session = {
-      document: createEmptyPmakerDocument(),
+      document: createEmptyPmakerDocument("Double click here to change title"),
       fileName: "Untitled presentation.pmaker",
       dirty: true
     };
     displayDocument();
     showMessage("New presentation created.", "success");
+  };
+
+  const createTutorial = async (): Promise<void> => {
+    if (!support.supported || !confirmDiscard()) return;
+
+    setBusy(true);
+    clearMessage();
+
+    try {
+      const response = await fetch(tutorialArchiveUrl);
+      if (!response.ok) {
+        throw new Error("The built-in PMaker tutorial could not be loaded.");
+      }
+
+      const archive = new Uint8Array(await response.arrayBuffer());
+      const tutorialDocument = codec.decode(archive);
+      session = {
+        document: tutorialDocument,
+        fileName: "PMaker tutorial.pmaker",
+        dirty: true
+      };
+      displayDocument();
+      showMessage("Guided tour opened. Try the real editor controls as you follow along.", "success");
+    } catch (error) {
+      showError(error);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const openDocument = async (): Promise<void> => {
@@ -1569,7 +1604,7 @@ export function mountApp(root: HTMLElement): void {
       .find((slide) => slide.id === slideId);
   }
 
-  titleDisplay.addEventListener("click", beginDeckRename);
+  titleDisplay.addEventListener("dblclick", beginDeckRename);
   titleInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -1583,7 +1618,7 @@ export function mountApp(root: HTMLElement): void {
 
 
   newButton.addEventListener("click", createNew);
-  welcomeNewButton.addEventListener("click", createNew);
+  welcomeNewButton.addEventListener("click", () => void createTutorial());
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());
   saveButton.addEventListener("click", () => void saveDocument());

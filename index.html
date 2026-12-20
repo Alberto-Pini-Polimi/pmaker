@@ -4,11 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f8" />
+    <link rel="icon" type="image/svg+xml" href="./pm-monogram-soft.svg" />
     <meta
       name="description"
       content="PMaker — a local-first, browser-based presentation editor."
     />
-    <title>PMaker — Rebuild</title>
+    <title>PMaker — Presentation editor</title>
+    <script>
+      (() => {
+        let preference = "system";
+        try {
+          const stored = localStorage.getItem("pmaker-theme");
+          if (stored === "light" || stored === "dark" || stored === "system") preference = stored;
+        } catch {
+          // A blocked storage API should not prevent system-theme detection.
+        }
+        const resolved = preference === "system"
+          ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : preference;
+        document.documentElement.dataset.pmakerTheme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute(
+          "content", resolved === "dark" ? "#121620" : "#f5f6f8"
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

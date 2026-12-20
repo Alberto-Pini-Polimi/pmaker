@@ -6,7 +6,7 @@ import {
 } from "../model/deck-manifest";
 
 export function createEmptyPmakerDocument(
-  title = "Untitled presentation"
+  title = "Double click here to change title"
 ): PmakerDocument {
   const slideId = createId("slide");
   const chapterId = createId("chapter");
