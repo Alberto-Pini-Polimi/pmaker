@@ -135,20 +135,23 @@ they are not copied into individual slide HTML files.
 The `presentation.overlays` array supports three semantic components:
 
 - `slide-counter`: current slide number, optionally with the total.
-- `header`: shared text with an optional logo.
-- `footer`: shared text with an optional logo.
+- `header`: shared text with an optional logo, fixed to the top edge.
+- `footer`: shared text with an optional logo, fixed to the bottom edge.
 
 Each overlay stores `enabled`, normalized `bounds`, `safeMargin` and a
 constrained `style`. Header and footer additionally store `text`, optional
-`logo` (a relative path to an image inside the archive), `logoSize` and
-`layout` (`logo-left`, `logo-right` or `logo-top`). Their dimensions are
-editable both as slide-pixel values in the inspector and by resizing in the
-preview. Header and footer are disabled by default.
+`logo` (a relative path to an image inside the archive), `logoSize`,
+`justify` (horizontal content alignment from 0 to 100) and `logoOnRight`.
+Their width and height can be edited in slide pixels; their top/bottom position
+is fixed by the renderer. The previous `layout` field is accepted as a legacy
+value when reading existing documents.
 
 The inspector's three accordion sections start collapsed. The eight position
-anchors, direct preview move/resize and custom style controls all update the
-same document settings. Uploaded logos are stored under `assets/overlays/`,
-so they are included in every saved or exported `.pmaker` file.
+anchors and direct preview move/resize remain specific to the slide counter.
+Header and footer have three palette-aware style presets and manual overrides.
+Uploaded logos are stored under `assets/overlays/`, so they are included in
+every saved or exported `.pmaker` file.
+
 
 A missing `presentation` property in an early version-1 document is interpreted
 using PMaker's default presentation settings. New documents persist those

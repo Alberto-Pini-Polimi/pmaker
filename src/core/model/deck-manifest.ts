@@ -76,7 +76,12 @@ export interface HeaderFooterOverlay {
   /** Optional path to an image asset stored in the .pmaker archive. */
   logo?: string;
   logoSize: number;
-  layout: "logo-left" | "logo-right" | "logo-top";
+  /** Horizontal alignment point for the combined logo/text group (0 = left, 50 = center, 100 = right). */
+  justify: number;
+  /** When true, the logo follows the text instead of preceding it. */
+  logoOnRight: boolean;
+  /** Legacy field accepted when reading documents created by the previous overlay editor. */
+  layout?: "logo-left" | "logo-right" | "logo-top";
   style: SlideCounterOverlayStyle;
 }
 
@@ -138,7 +143,8 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         safeMargin: 12,
         text: "Presentation title",
         logoSize: 40,
-        layout: "logo-left",
+        justify: 50,
+        logoOnRight: false,
         style: {
           fontFamily: "system",
           fontSize: 22,
@@ -162,7 +168,8 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         safeMargin: 12,
         text: "Presentation footer",
         logoSize: 32,
-        layout: "logo-left",
+        justify: 50,
+        logoOnRight: false,
         style: {
           fontFamily: "system",
           fontSize: 14,
@@ -433,8 +440,20 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
       if (!isFiniteNumber(overlayValue.logoSize) || overlayValue.logoSize < 12 || overlayValue.logoSize > 256) {
         throw new DeckFormatError(`${label}.logoSize must be between 12 and 256 pixels.`);
       }
-      if (!["logo-left", "logo-right", "logo-top"].includes(String(overlayValue.layout))) {
-        throw new DeckFormatError(`${label}.layout is not supported.`);
+      if (overlayValue.logoOnRight !== undefined && typeof overlayValue.logoOnRight !== "boolean") {
+        throw new DeckFormatError(`${label}.logoOnRight must be a boolean.`);
+      }
+      if (
+        overlayValue.justify !== undefined &&
+        (!isFiniteNumber(overlayValue.justify) || overlayValue.justify < 0 || overlayValue.justify > 100)
+      ) {
+        throw new DeckFormatError(`${label}.justify must be between 0 and 100.`);
+      }
+      if (
+        overlayValue.logoOnRight === undefined &&
+        !["logo-left", "logo-right", "logo-top"].includes(String(overlayValue.layout))
+      ) {
+        throw new DeckFormatError(`${label}.logoOnRight or a supported legacy layout is required.`);
       }
     }
   }

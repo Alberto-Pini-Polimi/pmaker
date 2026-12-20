@@ -8,6 +8,7 @@ import {
 } from "../../core/model/deck-manifest";
 
 export interface PresentationSettingsSidebarActions {
+  palette?: DocumentOverlayPalette;
   onChange(settings: PresentationSettings): void;
   onContentChange?(): void;
   getLogoAssets?(): string[];
@@ -21,32 +22,51 @@ interface StylePreset {
   style: SlideCounterOverlayStyle;
 }
 
-const PRESETS: StylePreset[] = [
-  {
-    id: "minimal", name: "Minimal", description: "Large number, quiet total",
-    style: {
-      fontFamily: "system", fontSize: 26, fontWeight: 700, textAlign: "center",
-      textColor: "#303640", backgroundColor: "#FFFFFF", backgroundOpacity: 0,
-      borderColor: "#FFFFFF", borderWidth: 0, borderRadius: 0, padding: 0, shadow: false
+export interface DocumentOverlayPalette {
+  background: string;
+  foreground: string;
+  surface: string;
+  accent: string;
+  accent2: string;
+  accent3: string;
+}
+
+const FALLBACK_PALETTE: DocumentOverlayPalette = {
+  background: "#F8F7F4", foreground: "#16202E", surface: "#FFFFFF",
+  accent: "#1E3A8A", accent2: "#D9534F", accent3: "#D97706"
+};
+
+function createStylePresets(palette: DocumentOverlayPalette): StylePreset[] {
+  return [
+    {
+      id: "outline", name: "Outline", description: "Transparent with a fine accent border",
+      style: {
+        fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "left",
+        textColor: palette.foreground, backgroundColor: palette.surface,
+        backgroundOpacity: 0, borderColor: palette.accent, borderWidth: 1,
+        borderRadius: 8, padding: 12, shadow: false
+      }
+    },
+    {
+      id: "rounded", name: "Rounded", description: "Soft surface with generous corners",
+      style: {
+        fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "left",
+        textColor: palette.foreground, backgroundColor: palette.surface,
+        backgroundOpacity: 0.96, borderColor: palette.surface, borderWidth: 0,
+        borderRadius: 24, padding: 14, shadow: false
+      }
+    },
+    {
+      id: "square", name: "Square", description: "Crisp, squared-off block",
+      style: {
+        fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "left",
+        textColor: palette.foreground, backgroundColor: palette.surface,
+        backgroundOpacity: 1, borderColor: palette.foreground, borderWidth: 1,
+        borderRadius: 0, padding: 14, shadow: false
+      }
     }
-  },
-  {
-    id: "dark", name: "Dark pill", description: "A compact, high-contrast capsule",
-    style: {
-      fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "center",
-      textColor: "#F8FAFC", backgroundColor: "#171D28", backgroundOpacity: 0.94,
-      borderColor: "#171D28", borderWidth: 0, borderRadius: 18, padding: 8, shadow: true
-    }
-  },
-  {
-    id: "paper", name: "Paper", description: "Light surface with a fine border",
-    style: {
-      fontFamily: "system", fontSize: 18, fontWeight: 600, textAlign: "center",
-      textColor: "#252B34", backgroundColor: "#FAFBFC", backgroundOpacity: 0.97,
-      borderColor: "#DCE1E8", borderWidth: 1, borderRadius: 8, padding: 8, shadow: false
-    }
-  }
-];
+  ];
+}
 
 const POSITIONS = [
   { id: "top-left", label: "Top left", row: 0, column: 0 },
@@ -68,6 +88,8 @@ export function mountPresentationSettingsSidebar(
   actions: PresentationSettingsSidebarActions
 ): PresentationSettingsSidebarHandle {
   const settings = cloneSettings(current);
+  const palette = actions.palette ?? FALLBACK_PALETTE;
+  const presets = createStylePresets(palette);
   const defaults = createDefaultPresentationSettings();
   for (const fallback of defaults.overlays) {
     if (!settings.overlays.some((overlay) => overlay.type === fallback.type)) {
@@ -96,7 +118,7 @@ export function mountPresentationSettingsSidebar(
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Number format</h3><p>Current slide only, or current and total</p></div></div><div class="settings-format-picker" id="overlay-format-picker" role="group" aria-label="Number format">',
     '<button type="button" class="settings-format-option" data-format="current" aria-label="Current slide only" title="Current slide only"><span class="format-icon"><b>03</b></span></button>',
     '<button type="button" class="settings-format-option" data-format="current-total" aria-label="Current slide and total" title="Current slide and total"><span class="format-icon"><b>03</b><i>/ 18</i></span></button></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a starting point</p></div></div><div class="overlay-preset-grid" id="overlay-preset-grid"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a starting point</p></div></div><div class="overlay-style-preset-grid" id="overlay-preset-grid"></div></section>',
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div><div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined counter positions"></div></section>',
     '<section class="settings-section settings-appearance-section"><div class="settings-section-heading"><div><h3>Appearance</h3><p>Fine-tune the counter</p></div></div><div id="counter-customize-slot"></div><label class="settings-field settings-safe-margin"><span>Reserved space around counter</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label></section>',
     '</div></div></section>',
@@ -109,11 +131,11 @@ export function mountPresentationSettingsSidebar(
     '<section class="settings-section"><label class="settings-field"><span>Text</span><input id="header-text" type="text" maxlength="1000" placeholder="Header text"></label>',
     '<div class="settings-logo-row"><label class="settings-field"><span>Logo asset</span><select id="header-logo"><option value="">No logo</option></select></label><div class="settings-logo-actions"><button type="button" class="button button-secondary settings-upload-logo" id="header-upload-logo">Add logo</button><input id="header-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif" hidden></div></div>',
     '<span class="settings-logo-status" id="header-logo-status">Optional image stored in this presentation.</span>',
-    '<label class="settings-field"><span>Arrangement</span><select id="header-layout"><option value="logo-left">Logo left, text right</option><option value="logo-right">Text left, logo right</option><option value="logo-top">Logo above text</option></select></label>',
-    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="header-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div><div class="overlay-position-grid" id="header-position-grid" role="group" aria-label="Predefined header positions"></div></section>',
+    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="header-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label>',
+    '<label class="settings-switch-row settings-logo-swap"><span>Place logo on the right</span><input id="header-logo-right" type="checkbox"><i aria-hidden="true"></i></label>',
+    '<label class="settings-field settings-justify-field"><span>Content alignment <output id="header-justify-value">Center</output></span><input id="header-justify" type="range" min="0" max="100" step="1"></label></section>',
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Dimensions</h3><p>Width and height in slide pixels</p></div></div><div class="overlay-dimensions-grid"><label class="settings-field"><span>Width</span><div class="settings-number-unit"><input id="header-width" type="number" min="80" step="1"><span>px</span></div></label><label class="settings-field"><span>Height</span><div class="settings-number-unit"><input id="header-height" type="number" min="32" step="1"><span>px</span></div></label></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div id="header-customize-slot"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div class="overlay-style-preset-grid" id="header-style-presets"></div><div id="header-customize-slot"></div></section>',
     '</div></div></section>',
 
     '<section class="overlay-accordion">',
@@ -124,11 +146,11 @@ export function mountPresentationSettingsSidebar(
     '<section class="settings-section"><label class="settings-field"><span>Text</span><input id="footer-text" type="text" maxlength="1000" placeholder="Footer text"></label>',
     '<div class="settings-logo-row"><label class="settings-field"><span>Logo asset</span><select id="footer-logo"><option value="">No logo</option></select></label><div class="settings-logo-actions"><button type="button" class="button button-secondary settings-upload-logo" id="footer-upload-logo">Add logo</button><input id="footer-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif" hidden></div></div>',
     '<span class="settings-logo-status" id="footer-logo-status">Optional image stored in this presentation.</span>',
-    '<label class="settings-field"><span>Arrangement</span><select id="footer-layout"><option value="logo-left">Logo left, text right</option><option value="logo-right">Text left, logo right</option><option value="logo-top">Logo above text</option></select></label>',
-    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="footer-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div><div class="overlay-position-grid" id="footer-position-grid" role="group" aria-label="Predefined footer positions"></div></section>',
+    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="footer-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label>',
+    '<label class="settings-switch-row settings-logo-swap"><span>Place logo on the right</span><input id="footer-logo-right" type="checkbox"><i aria-hidden="true"></i></label>',
+    '<label class="settings-field settings-justify-field"><span>Content alignment <output id="footer-justify-value">Center</output></span><input id="footer-justify" type="range" min="0" max="100" step="1"></label></section>',
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Dimensions</h3><p>Width and height in slide pixels</p></div></div><div class="overlay-dimensions-grid"><label class="settings-field"><span>Width</span><div class="settings-number-unit"><input id="footer-width" type="number" min="80" step="1"><span>px</span></div></label><label class="settings-field"><span>Height</span><div class="settings-number-unit"><input id="footer-height" type="number" min="32" step="1"><span>px</span></div></label></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div id="footer-customize-slot"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div class="overlay-style-preset-grid" id="footer-style-presets"></div><div id="footer-customize-slot"></div></section>',
     '</div></div></section>'
   ].join("");
 
@@ -162,25 +184,8 @@ export function mountPresentationSettingsSidebar(
   counterOptions.hidden = !counter.enabled;
   counterSafeMargin.value = String(counter.safeMargin);
 
-  PRESETS.forEach((preset) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "overlay-preset-card";
-    button.dataset.preset = preset.id;
-    button.innerHTML = '<span class="overlay-preset-sample"></span><span class="overlay-preset-copy"><strong>' + preset.name + '</strong><small>' + preset.description + '</small></span>';
-    const sample = button.querySelector<HTMLElement>(".overlay-preset-sample")!;
-    renderCounterPreview(sample, "current-total");
-    applyPreviewStyle(sample, preset.style);
-    button.addEventListener("click", () => {
-      counter.style = { ...preset.style };
-      renderPresetSelection();
-      counterStyleEditor.update();
-      notify();
-    });
-    counterPresetGrid.append(button);
-  });
-
   mountPositionGrid(counterPositionGrid, counter.bounds, renderCounterPosition);
+  mountStylePresets(counterPresetGrid, counter.style, palette, notify, "counter");
   const counterStyleEditor = mountStyleEditor(
     get("#counter-customize-slot"), counter.style, notify
   );
@@ -189,8 +194,8 @@ export function mountPresentationSettingsSidebar(
   mountHeaderFooterEditor(footer, "footer", notify);
 
   function renderPresetSelection(): void {
-    counterPresetGrid.querySelectorAll<HTMLButtonElement>(".overlay-preset-card").forEach((button) => {
-      const preset = PRESETS.find((item) => item.id === button.dataset.preset);
+    counterPresetGrid.querySelectorAll<HTMLButtonElement>(".overlay-style-preset-card").forEach((button) => {
+      const preset = presets.find((item) => item.id === button.dataset.preset);
       button.classList.toggle("is-selected", Boolean(preset && stylesEqual(counter.style, preset.style)));
     });
   }
@@ -244,10 +249,11 @@ export function mountPresentationSettingsSidebar(
     const text = get<HTMLInputElement>("#" + prefix + "-text");
     const logo = get<HTMLSelectElement>("#" + prefix + "-logo");
     const logoSize = get<HTMLInputElement>("#" + prefix + "-logo-size");
-    const layout = get<HTMLSelectElement>("#" + prefix + "-layout");
+    const logoOnRight = get<HTMLInputElement>("#" + prefix + "-logo-right");
+    const justify = get<HTMLInputElement>("#" + prefix + "-justify");
+    const justifyValue = get<HTMLOutputElement>("#" + prefix + "-justify-value");
     const width = get<HTMLInputElement>("#" + prefix + "-width");
     const height = get<HTMLInputElement>("#" + prefix + "-height");
-    const positionGrid = get<HTMLElement>("#" + prefix + "-position-grid");
     const uploadButton = get<HTMLButtonElement>("#" + prefix + "-upload-logo");
     const fileInput = get<HTMLInputElement>("#" + prefix + "-logo-file");
     const logoStatus = get<HTMLElement>("#" + prefix + "-logo-status");
@@ -257,7 +263,11 @@ export function mountPresentationSettingsSidebar(
     options.hidden = !overlay.enabled;
     text.value = overlay.text;
     logoSize.value = String(overlay.logoSize);
-    layout.value = overlay.layout;
+    if (overlay.logoOnRight === undefined) overlay.logoOnRight = overlay.layout === "logo-right";
+    if (overlay.justify === undefined) overlay.justify = 50;
+    delete overlay.layout;
+    logoOnRight.checked = overlay.logoOnRight;
+    justify.value = String(overlay.justify);
 
     function refreshLogoOptions(): void {
       const selected = overlay.logo ?? "";
@@ -288,16 +298,16 @@ export function mountPresentationSettingsSidebar(
       options.hidden = !overlay.enabled;
       text.value = overlay.text;
       logoSize.value = String(overlay.logoSize);
-      layout.value = overlay.layout;
+      logoOnRight.checked = overlay.logoOnRight;
+      justify.value = String(overlay.justify);
+      updateJustifyLabel();
       refreshLogoOptions();
       refreshDimensions();
       status.textContent = overlay.enabled ? "Enabled" : "Disabled";
     }
 
-    mountPositionGrid(positionGrid, overlay.bounds, () => {
-      refreshDimensions();
-      changed();
-    });
+    overlay.bounds.x = (1 - overlay.bounds.width) / 2;
+    overlay.bounds.y = overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025;
 
     enabled.addEventListener("change", () => {
       overlay.enabled = enabled.checked;
@@ -319,8 +329,17 @@ export function mountPresentationSettingsSidebar(
       logoSize.value = String(overlay.logoSize);
       changed();
     });
-    layout.addEventListener("change", () => {
-      overlay.layout = layout.value as HeaderFooterOverlay["layout"];
+    logoOnRight.addEventListener("change", () => {
+      overlay.logoOnRight = logoOnRight.checked;
+      changed();
+    });
+    function updateJustifyLabel(): void {
+      const value = Number(justify.value);
+      justifyValue.value = value === 50 ? "Center" : value < 50 ? value + " · Left" : value + " · Right";
+    }
+    justify.addEventListener("input", () => {
+      overlay.justify = clampNumber(justify.value, 0, 100, 50);
+      updateJustifyLabel();
       changed();
     });
     width.addEventListener("change", () => {
@@ -367,9 +386,63 @@ export function mountPresentationSettingsSidebar(
     });
 
     refresh();
+    mountStylePresets(
+      get<HTMLElement>("#" + prefix + "-style-presets"), overlay.style, palette, changed, "text"
+    );
     mountStyleEditor(
       get("#" + prefix + "-customize-slot"), overlay.style, changed
     );
+  }
+
+  function mountStylePresets(
+    target: HTMLElement,
+    style: SlideCounterOverlayStyle,
+    themePalette: DocumentOverlayPalette,
+    changed: () => void,
+    previewType: "counter" | "text"
+  ): void {
+    const localPresets = createStylePresets(themePalette);
+    for (const preset of localPresets) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "overlay-style-preset-card";
+      button.dataset.preset = preset.id;
+      const preview = document.createElement("span");
+      preview.className = "overlay-style-preview";
+      applyPreviewStyle(preview, preset.style);
+      if (previewType === "counter") {
+        renderCounterPreview(preview, "current-total");
+      } else {
+        const mark = document.createElement("i");
+        mark.className = "overlay-style-preview-mark";
+        const line = document.createElement("span");
+        line.className = "overlay-style-preview-line";
+        mark.style.backgroundColor = themePalette.accent2;
+        line.style.backgroundColor = preset.style.textColor;
+        preview.append(mark, line);
+      }
+      const copy = document.createElement("span");
+      copy.className = "overlay-style-preset-copy";
+      const title = document.createElement("strong");
+      title.textContent = preset.name;
+      const description = document.createElement("small");
+      description.textContent = preset.description;
+      copy.append(title, description);
+      button.append(preview, copy);
+      button.addEventListener("click", () => {
+        Object.assign(style, preset.style);
+        renderSelection();
+        changed();
+      });
+      target.append(button);
+    }
+    function renderSelection(): void {
+      target.querySelectorAll<HTMLButtonElement>(".overlay-style-preset-card").forEach((button) => {
+        const preset = localPresets.find((item) => item.id === button.dataset.preset);
+        button.classList.toggle("is-selected", Boolean(preset && stylesEqual(style, preset.style)));
+      });
+    }
+    renderSelection();
   }
 
   function mountPositionGrid(target: HTMLElement, bounds: PresentationOverlay["bounds"], onSelect: () => void): void {

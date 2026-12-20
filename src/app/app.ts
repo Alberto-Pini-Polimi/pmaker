@@ -26,7 +26,11 @@ import {
 } from "../core/use-cases/deck-structure";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { getPresentationLayoutConstraints } from "../core/use-cases/presentation-overlays";
-import { mountPresentationSettingsSidebar, type PresentationSettingsSidebarHandle } from "../features/presentation-overlays/presentation-settings-sidebar";
+import {
+  mountPresentationSettingsSidebar,
+  type DocumentOverlayPalette,
+  type PresentationSettingsSidebarHandle
+} from "../features/presentation-overlays/presentation-settings-sidebar";
 import { openPmakerDocument } from "../core/use-cases/open-pmaker-document";
 import {
   exportPmakerCopy,
@@ -543,6 +547,7 @@ export function mountApp(root: HTMLElement): void {
       getPresentationSettings(session.document.manifest),
       session.document.manifest.slideSize,
       {
+        palette: readDocumentOverlayPalette(session.document),
         onChange: (settings) => {
           savePresentationSettings(settings, false);
           syncOverlayPositionFooter();
@@ -591,7 +596,9 @@ export function mountApp(root: HTMLElement): void {
 
   function syncOverlayPositionFooter(): void {
     const anyOverlayEnabled = Boolean(session &&
-      getPresentationSettings(session.document.manifest).overlays.some((overlay) => overlay.enabled)
+      getPresentationSettings(session.document.manifest).overlays.some(
+        (overlay) => overlay.type === "slide-counter" && overlay.enabled
+      )
     );
     overlayEditPositionFooterButton.hidden = !anyOverlayEnabled || overlayEditing;
     finishOverlayEditingButton.hidden = !overlayEditing;
@@ -661,11 +668,15 @@ export function mountApp(root: HTMLElement): void {
       } else {
         element.className = "presentation-overlay presentation-text-overlay " + overlay.type + "-overlay";
         element.setAttribute("aria-label", (overlay.type === "header" ? "Header: " : "Footer: ") + overlay.text);
-        element.style.flexDirection = overlay.layout === "logo-top" ? "column" : "row";
-        element.style.gap = "12px";
+        const content = document.createElement("div");
+        content.className = "presentation-overlay-content";
+        const justify = overlay.justify ?? 50;
+        content.style.left = justify + "%";
+        content.style.transform = "translate(-" + justify + "%, -50%)";
         const text = document.createElement("span");
         text.className = "presentation-overlay-text";
         text.textContent = overlay.text;
+        text.style.textAlign = overlay.style.textAlign;
         const logoUrl = overlay.logo ? getOverlayLogoDataUrl(overlay.logo) : undefined;
         if (logoUrl) {
           const logo = document.createElement("img");
@@ -675,14 +686,15 @@ export function mountApp(root: HTMLElement): void {
           logo.draggable = false;
           logo.style.width = overlay.logoSize + "px";
           logo.style.height = overlay.logoSize + "px";
-          if (overlay.layout === "logo-right") element.append(text, logo);
-          else element.append(logo, text);
+          if (overlay.logoOnRight ?? overlay.layout === "logo-right") content.append(text, logo);
+          else content.append(logo, text);
         } else {
-          element.append(text);
+          content.append(text);
         }
+        element.append(content);
       }
       applyOverlayAppearance(element, overlay);
-      if (overlayEditing) {
+      if (overlayEditing && overlay.type === "slide-counter") {
         element.classList.add("is-editing");
         element.setAttribute("role", "group");
         element.setAttribute("aria-label", (overlay.type === "slide-counter"
@@ -709,8 +721,17 @@ export function mountApp(root: HTMLElement): void {
 
   function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
     const { bounds, style } = overlay;
-    element.style.left = `${bounds.x * 100}%`;
-    element.style.top = `${bounds.y * 100}%`;
+    if (overlay.type === "slide-counter") {
+      element.style.left = `${bounds.x * 100}%`;
+      element.style.top = `${bounds.y * 100}%`;
+    } else {
+      const width = bounds.width;
+      const height = bounds.height;
+      element.style.left = `${(1 - width) * 50}%`;
+      element.style.top = overlay.type === "header"
+        ? "2.5%"
+        : `${(1 - height - 0.025) * 100}%`;
+    }
     element.style.width = `${bounds.width * 100}%`;
     element.style.height = `${bounds.height * 100}%`;
     element.style.color = style.textColor;
@@ -1755,6 +1776,37 @@ function hexToRgba(hex: string, opacity: number): string {
 
 function clampUnit(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function readDocumentOverlayPalette(document: PmakerDocument): DocumentOverlayPalette {
+  const fallback: DocumentOverlayPalette = {
+    background: "#F8F7F4", foreground: "#16202E", surface: "#FFFFFF",
+    accent: "#1E3A8A", accent2: "#D9534F", accent3: "#D97706"
+  };
+  const path = document.manifest.theme;
+  const file = path ? document.files.find((entry) => entry.path === path) : undefined;
+  if (!file) return fallback;
+  try {
+    const value: unknown = JSON.parse(new TextDecoder().decode(file.data));
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return fallback;
+    const record = value as Record<string, unknown>;
+    const color = (key: string, defaultValue: string): string => {
+      const candidate = record[key];
+      return typeof candidate === "string" && /^#[0-9a-fA-F]{6}$/.test(candidate)
+        ? candidate
+        : defaultValue;
+    };
+    return {
+      background: color("bg", fallback.background),
+      foreground: color("fg", fallback.foreground),
+      surface: color("card", fallback.surface),
+      accent: color("accent", fallback.accent),
+      accent2: color("accent2", fallback.accent2),
+      accent3: color("accent3", fallback.accent3)
+    };
+  } catch {
+    return fallback;
+  }
 }
 
 function snapToAnchor(value: number, anchors: number[], threshold: number): number {
