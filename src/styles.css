@@ -589,51 +589,97 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 /* Presenter controls pinned to the sidebar bottom */
 .presenter-panel {
+  display: flex;
   flex: 0 0 auto;
-  padding: 10px 11px 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 13px;
   border-top: 1px solid var(--line);
-  background: #f5f6f8;
+  background: var(--surface);
 }
-.presenter-row {
+.presenter-panel-header {
   display: flex;
   min-width: 0;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 .presenter-heading {
-  flex: 1;
-  color: #9298a5;
-  font-size: 11px;
+  min-width: 0;
+  color: #858c99;
+  font-size: 10px;
   font-weight: 760;
   letter-spacing: 1px;
 }
-.text-button {
-  padding: 3px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
+.presenter-manage-button {
+  display: inline-flex;
+  min-height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: #646c79;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 650;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
 }
-.text-button:hover { text-decoration: underline; }
+.presenter-manage-button:hover {
+  border-color: #b7d9c4;
+  background: #f1f8f4;
+  color: var(--accent-strong);
+}
+.presenter-manage-button svg,
+.presenter-chapter-action svg {
+  display: block;
+  flex: 0 0 auto;
+}
 .presenter-select {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: white;
-  color: #4c5360;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12px;
 }
-.presenter-select:disabled { opacity: .55; }
-.whole-chapter-button {
-  flex: 0 0 auto;
-  white-space: nowrap;
+.presenter-select:disabled {
+  cursor: not-allowed;
+  opacity: .55;
 }
-.whole-chapter-button:disabled { opacity: .4; cursor: default; text-decoration: none; }
+.presenter-chapter-action {
+  display: inline-flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #737b89;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 620;
+  text-align: left;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+.presenter-chapter-action:hover:not(:disabled) {
+  border-color: #e0eee5;
+  background: #f3f8f5;
+  color: var(--accent-strong);
+}
+.presenter-chapter-action:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+}
 
 /* Source + preview take all remaining screen space */
 .studio-main {
@@ -980,7 +1026,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   }
   .explorer-list { display: flex; gap: 12px; }
   .chapter-block { min-width: 190px; }
-  .presenter-panel { padding: 7px 10px; }
+  .presenter-panel { gap: 6px; padding: 8px 10px 9px; }
   .editor-split { grid-template-columns: minmax(0,1fr); padding: 6px; }
   .editor-panel, .preview-panel { min-height: 360px; }
   .editor-hint { flex-wrap: wrap; gap: 7px 12px; padding: 7px 10px; }
@@ -1452,6 +1498,28 @@ body[data-pmaker-theme="dark"] {
 .app-shell[data-theme="dark"] .header-button:hover:not(:disabled),
 .app-shell[data-theme="dark"] .explorer-add-button:hover {
   background: #2b3242;
+}
+
+.app-shell[data-theme="dark"] .presenter-heading {
+  color: #9ba5b7;
+}
+.app-shell[data-theme="dark"] .presenter-manage-button {
+  border-color: var(--line-strong);
+  background: #222938;
+  color: #d3dae7;
+}
+.app-shell[data-theme="dark"] .presenter-manage-button:hover {
+  border-color: #596276;
+  background: #2b3242;
+  color: #a9e3bf;
+}
+.app-shell[data-theme="dark"] .presenter-chapter-action {
+  color: #a4acbb;
+}
+.app-shell[data-theme="dark"] .presenter-chapter-action:hover:not(:disabled) {
+  border-color: #395a49;
+  background: #20382d;
+  color: #a9e3bf;
 }
 .app-shell[data-theme="dark"] .header-button-primary {
   border-color: #2c9668;

@@ -220,15 +220,24 @@ export function renderDeckExplorer(
   const presenterPanel = document.createElement("div");
   presenterPanel.className = "presenter-panel";
 
+  const presenterHeader = document.createElement("div");
+  presenterHeader.className = "presenter-panel-header";
+
   const presenterHeading = document.createElement("div");
   presenterHeading.className = "presenter-heading";
   presenterHeading.textContent = "PRESENTER";
+
   const manageButton = document.createElement("button");
   manageButton.type = "button";
-  manageButton.className = "text-button";
-  manageButton.textContent = "Manage";
+  manageButton.className = "presenter-manage-button";
+  manageButton.append(
+    createPresenterActionIcon("M10.9 2.7a2.1 2.1 0 0 1 3 3L6 13.6l-3.5.9.9-3.5 7.5-8.3Z"),
+    document.createTextNode("Manage")
+  );
   manageButton.addEventListener("click", actions.onManagePresenters);
-  presenterPanel.append(createRow(presenterHeading, manageButton));
+
+  presenterHeader.append(presenterHeading, manageButton);
+  presenterPanel.append(presenterHeader);
 
   const selected = findSlide(manifest, selectedSlideId);
   const selectedChapter = findChapter(manifest, selectedSlideId);
@@ -278,10 +287,15 @@ export function renderDeckExplorer(
     select.append(option);
   }
 
+  presenterPanel.append(select);
+
   const wholeChapterButton = document.createElement("button");
   wholeChapterButton.type = "button";
-  wholeChapterButton.className = "text-button whole-chapter-button";
-  wholeChapterButton.textContent = "Apply to chapter";
+  wholeChapterButton.className = "presenter-chapter-action";
+  wholeChapterButton.append(
+    createPresenterActionIcon("M4 3v5a3 3 0 0 0 3 3h9m-4-4 4 4-4 4"),
+    document.createTextNode("Apply to chapter")
+  );
   wholeChapterButton.disabled = !selectedChapter;
   wholeChapterButton.addEventListener("click", () => {
     if (!selectedChapter) return;
@@ -293,7 +307,7 @@ export function renderDeckExplorer(
     actions.onAssignChapterPresenter(selectedChapter.id, value);
   });
 
-  presenterPanel.append(createRow(select, wholeChapterButton));
+  presenterPanel.append(wholeChapterButton);
   container.append(presenterPanel);
 }
 
@@ -636,11 +650,23 @@ function createIconButton(label: string, title: string): HTMLButtonElement {
   return button;
 }
 
-function createRow(...items: HTMLElement[]): HTMLDivElement {
-  const row = document.createElement("div");
-  row.className = "presenter-row";
-  row.append(...items);
-  return row;
+function createPresenterActionIcon(path: string): SVGSVGElement {
+  const namespace = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(namespace, "svg");
+  icon.setAttribute("viewBox", "0 0 16 16");
+  icon.setAttribute("width", "14");
+  icon.setAttribute("height", "14");
+  icon.setAttribute("aria-hidden", "true");
+
+  const shape = document.createElementNS(namespace, "path");
+  shape.setAttribute("d", path);
+  shape.setAttribute("fill", "none");
+  shape.setAttribute("stroke", "currentColor");
+  shape.setAttribute("stroke-width", "1.5");
+  shape.setAttribute("stroke-linecap", "round");
+  shape.setAttribute("stroke-linejoin", "round");
+  icon.append(shape);
+  return icon;
 }
 
 function findSlide(manifest: DeckManifest, slideId: string | undefined): SlideReference | undefined {
