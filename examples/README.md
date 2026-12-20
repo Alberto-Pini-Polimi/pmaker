@@ -20,11 +20,7 @@ script is [scripts/build_luca_agency_example.py](../scripts/build_luca_agency_ex
 
 ## PMaker guided tour
 
-[pmaker-tutorial.pmaker](pmaker-tutorial.pmaker) is the built-in, editable
-getting-started presentation opened by the green button on the welcome screen.
-It contains seven animated slides across three chapters and demonstrates
-navigation, slide and chapter creation, drag-and-drop ordering, presenter
-management and assignment, the native slide-counter overlay, and presentation
-mode. The deck includes a small example presenter roster and a working slide
-counter so the corresponding editor controls are visible as soon as the guide
-opens.
+The guided tour is part of the PMaker application source under
+[src/tutorial](../src/tutorial/). Its seven slides and shared stylesheet are
+imported into the static JavaScript bundle, so the tour works on GitHub Pages
+without requesting or opening a separate `.pmaker` archive.
