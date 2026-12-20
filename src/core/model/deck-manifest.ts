@@ -275,20 +275,22 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
   // Earlier version-1 files may contain experimental HTML header/footer/custom overlays.
   // Remove those entries while preserving the native slide counter.
   const legacyTypes = new Set(["header", "footer", "custom"]);
+  const overlays: unknown[] = value.overlays;
   let removedLegacyOverlays = false;
-  value.overlays = value.overlays.filter((overlayValue) => {
+  const retainedOverlays = overlays.filter((overlayValue) => {
     if (isRecord(overlayValue) && legacyTypes.has(String(overlayValue.type))) {
       removedLegacyOverlays = true;
       return false;
     }
     return true;
   });
-  if (removedLegacyOverlays && !value.overlays.some((entry) => isRecord(entry) && entry.type === "slide-counter")) {
-    value.overlays.push(createDefaultPresentationSettings().overlays[0]!);
+  if (removedLegacyOverlays && !retainedOverlays.some((entry) => isRecord(entry) && entry.type === "slide-counter")) {
+    retainedOverlays.push(createDefaultPresentationSettings().overlays[0]!);
   }
+  value.overlays = retainedOverlays;
 
   const overlayIds = new Set<string>();
-  for (const overlayValue of value.overlays) {
+  for (const overlayValue of retainedOverlays) {
     if (!isRecord(overlayValue)) throw new DeckFormatError("Each presentation overlay must be an object.");
     requireNonEmptyString(overlayValue.id, "overlay id");
     if (overlayIds.has(overlayValue.id)) throw new DeckFormatError(`Duplicate presentation overlay id: ${overlayValue.id}.`);
