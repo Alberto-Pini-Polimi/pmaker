@@ -126,30 +126,22 @@ current document to another `.pmaker` file without changing the open document.
 There is no folder-based project mode or autosave.
 
 
-## Presentation overlays
+## Presentation overlay
 
-The optional `presentation` property stores document-level UI overlays. These
-are rendered by the PMaker presentation runtime above the isolated slide iframe;
-they are not copied into individual slide HTML files.
+The optional `presentation` property stores one document-level UI component:
+the native `slide-counter`. It can display the current slide number alone or
+the current number and total. Its normalized `bounds` rectangle, safe margin
+and style are stored in the manifest.
 
-The `presentation.overlays` array supports four overlay types:
+The slide counter is rendered in a sibling layer above the isolated slide
+iframe. It can be moved and resized in the preview. Its visible bounds and
+expanded safe area are exposed through
+`getPresentationLayoutConstraints(manifest)` to slide-generation features.
 
-- `slide-counter`: native current slide number and optional total.
-- `header` and `footer`: shared, sandboxed HTML fragments with a compact
-  source field for AI-authored HTML.
-- `custom`: one independently positioned sandboxed HTML overlay, suitable
-  for a custom footer, floating content or an integrated slide counter.
-
-Every overlay stores `enabled`, a normalized movable `bounds` rectangle,
-`safeMargin` and a constrained `style`. HTML fragments are limited to
-100,000 characters. PMaker resolves dynamic tokens for deck, chapter and slide
-information before rendering, and exposes the same data as `window.pmaker`
-inside each HTML overlay iframe.
-
-All enabled overlays can be moved and resized directly on the preview.
-Updating HTML changes only the content and preserves the stored rectangle.
-Older v1 documents may still contain legacy header/footer text and logo fields;
-they continue to render until HTML content is applied in the inspector.
+Earlier format-version-1 files may contain experimental `header`, `footer`
+or `custom` HTML overlay entries. The decoder removes those entries while
+preserving the native slide counter and its configuration. This migration does
+not change the format version.
 
 
 A missing `presentation` property in an early version-1 document is interpreted

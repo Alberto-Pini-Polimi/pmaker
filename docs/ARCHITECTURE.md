@@ -143,41 +143,29 @@ same-origin storage.
   from the `.pmaker` document.
 
 
-## Document-level presentation overlays
+## Document-level presentation overlay
 
-Presentation UI is stored in the optional `deck.json` `presentation` property.
-It is independent from slide HTML and is rendered in a sibling layer above the
-sandboxed slide iframe. The layer shares the slide's authoring coordinate space
-and is scaled together with the iframe, both in the editor preview and in
-presentation mode.
+PMaker has one document-level overlay: the native slide counter. It is
+independent from slide HTML and is rendered in a sibling layer above the
+sandboxed slide iframe. Its geometry is normalized relative to the slide
+canvas and scaled together with the preview.
 
-- Overlays are document-owned components rendered in a sibling layer above the
-  slide iframe. The native `slide-counter` remains semantic; `header`,
-  `footer` and one `custom` overlay are sandboxed HTML fragments.
-- Header/footer/custom overlays use sandboxed HTML supplied through a compact
-  source field. New overlays start empty and are intended to be populated by
-  the AI; no visual preset gallery is provided. They can contain dynamic deck,
-  chapter and slide information.
-- The custom overlay is independent and renders last. It can visually replace
-  a footer or counter without making the semantic components unavailable.
-- Geometry is normalized relative to the slide canvas. Updating HTML changes
-  only content and preserves each overlay's saved rectangle.
-- Placement mode allows every enabled overlay to be dragged and resized on the
-  preview; HTML iframes temporarily disable pointer events in placement mode.
-- Every enabled overlay produces a reserved safe area. The core
-  `getPresentationLayoutConstraints(manifest)` use case returns slide-pixel
-  bounds and exclusion rectangles. PMaker sends this payload to the preview
-  iframe using `pmaker:presentation-layout-constraints`; AI prompt builders
-  should include the same data in their slide-generation contract.
-- Dynamic placeholders such as `{{pmaker.slide.current}}` are resolved per
-  slide. The same runtime values are available through `window.pmaker` inside
-  the isolated HTML frame.
-- Early format-version-1 documents without `presentation` continue to open
-  with default runtime settings without being marked dirty merely by opening.
+- The counter supports current-only or current/total number formats, style
+  presets, a compact appearance editor and anchor positions.
+- Placement mode lets the counter move and resize on the preview. Its saved
+  rectangle is also used by the layout-constraint contract.
+- The core `getPresentationLayoutConstraints(manifest)` use case reports the
+  counter's slide-pixel bounds and exclusion area. PMaker sends this payload to
+  the preview iframe using `pmaker:presentation-layout-constraints`; AI prompt
+  builders should consume the same data.
+- Earlier version-1 documents may contain experimental HTML header, footer or
+  custom overlay entries. The manifest validator removes those legacy entries
+  while preserving any native slide counter.
+- A missing `presentation` property in an early version-1 document is
+  interpreted using default counter settings without marking the document dirty
+  merely by opening.
 
-
-The document-level overlay inspector is a right-hand workspace sidebar with
-presets, anchor positions and a compact appearance editor. It reuses the
-application's auto-hiding pill scrollbar. Placement-mode completion is kept in
-the sidebar footer, outside the slide canvas, so the slide's corners remain
-unobstructed.
+The overlay inspector is a right-hand workspace sidebar containing only the
+counter's number format, style, appearance, safe margin and position controls.
+The placement-mode completion control remains in the sidebar footer, outside
+the slide canvas, so the counter's corners stay accessible.

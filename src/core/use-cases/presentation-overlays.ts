@@ -29,7 +29,7 @@ export interface PresentationLayoutConstraints {
 }
 
 /**
- * Returns the document-level regions that slide content should avoid.
+ * Returns the enabled slide-counter region that slide content should avoid.
  * Coordinates are in the slide's authoring pixel space, not browser pixels.
  * The safe area expands the visible overlay bounds by its configured margin.
  */
