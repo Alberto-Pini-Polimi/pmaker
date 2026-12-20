@@ -1966,7 +1966,7 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
   user-select: none;
   pointer-events: none;
 }
-.presentation-overlay-layer.is-editing .presentation-overlay {
+.presentation-overlay-layer.is-editing .presentation-overlay.is-editing {
   overflow: visible;
   outline: 2px dashed var(--accent);
   outline-offset: 3px;
