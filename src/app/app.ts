@@ -40,6 +40,8 @@ import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
 import { createTutorialDocument } from "../tutorial/tutorial-document";
+import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
+import type { AiPromptContext } from "../features/ai-prompt/prompt-builder";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -172,13 +174,24 @@ export function mountApp(root: HTMLElement): void {
 
             <section class="preview-panel" aria-label="Slide preview">
               <div class="preview-toolbar" aria-label="Preview navigation">
-                <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
+                <div class="preview-toolbar-tools">
+                  <button id="ai-prompt-open" class="ai-prompt-trigger" type="button" disabled
+                    aria-haspopup="dialog" aria-controls="ai-prompt-dialog"
+                    title="Build an AI prompt for this slide">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
+                      <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1 1-2.2Z"></path>
+                    </svg>
+                    <span>AI prompt</span>
+                  </button>
+                  <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
                   <button id="preview-previous" class="preview-navigation-button" type="button" disabled title="Previous data step or slide" aria-label="Previous data step or slide">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
                   </button>
                   <button id="preview-next" class="preview-navigation-button" type="button" disabled title="Next data step or slide" aria-label="Next data step or slide">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
                   </button>
+                  </div>
                 </div>
                 <div class="preview-toolbar-position" aria-live="polite">
                   <span id="preview-slide-position" class="preview-toolbar-slide">Slide — / —</span>
@@ -263,6 +276,7 @@ export function mountApp(root: HTMLElement): void {
   const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
+  const aiPromptButton = requireElement<HTMLButtonElement>(root, "#ai-prompt-open");
   const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
   const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
@@ -270,6 +284,9 @@ export function mountApp(root: HTMLElement): void {
     axis: "horizontal",
     insetStart: 54,
     insetEnd: 8
+  });
+  const aiPromptDialog = mountAiPromptDialog(appShell, () => {
+    showMessage("AI prompt copied. Paste it into your preferred AI assistant.", "success");
   });
 
   let explorerScrollbar: PillScrollbar | undefined;
@@ -286,6 +303,7 @@ export function mountApp(root: HTMLElement): void {
   let pendingPreviewBuild: "end" | undefined;
   let presentationMode = false;
   let overlayEditing = false;
+  let applicationBusy = false;
   let overlayDragState: {
     pointerId: number;
     overlay: PresentationOverlay;
@@ -525,6 +543,10 @@ export function mountApp(root: HTMLElement): void {
 
   previewPreviousButton.addEventListener("click", () => navigatePreview("previous"));
   previewNextButton.addEventListener("click", () => navigatePreview("next"));
+  aiPromptButton.addEventListener("click", () => {
+    const context = getAiPromptContext();
+    if (context) aiPromptDialog.open(context, aiPromptButton);
+  });
   presentButton.addEventListener("click", () => void enterPresentationMode());
   presentationSettingsButton.addEventListener("click", () => {
     if (!session) return;
@@ -860,6 +882,31 @@ export function mountApp(root: HTMLElement): void {
 
   function getSlides(): SlideReference[] {
     return session?.document.manifest.chapters.flatMap((chapter) => chapter.slides) ?? [];
+  }
+
+  function getAiPromptContext(): AiPromptContext | undefined {
+    if (!session?.selectedSlideId) return undefined;
+
+    const manifest = session.document.manifest;
+    const slides = getSlides();
+    const slideIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+    const selectedSlide = slides[slideIndex];
+    if (!selectedSlide || slideIndex < 0) return undefined;
+
+    const chapter = manifest.chapters.find((item) =>
+      item.slides.some((slide) => slide.id === selectedSlide.id)
+    );
+
+    return {
+      deckTitle: manifest.title,
+      chapterTitle: chapter?.title ?? "Unassigned chapter",
+      slideTitle: selectedSlide.title ?? "Slide " + (slideIndex + 1),
+      slidePosition: slideIndex + 1,
+      totalSlides: slides.length,
+      slideSize: { ...manifest.slideSize },
+      currentSlideHtml: editor.value,
+      layoutConstraints: getPresentationLayoutConstraints(manifest)
+    };
   }
 
   function updatePreviewNavigation(): void {
@@ -1309,6 +1356,7 @@ export function mountApp(root: HTMLElement): void {
     pendingPreviewBuild = revealFinal ? "end" : undefined;
 
     session.selectedSlideId = slideId;
+    aiPromptButton.disabled = applicationBusy;
     presentButton.disabled = false;
     editor.value = new TextDecoder().decode(file.data);
     editor.scrollTop = 0;
@@ -1344,6 +1392,7 @@ export function mountApp(root: HTMLElement): void {
     previewStateReady = false;
     pendingPreviewBuild = undefined;
     session.selectedSlideId = undefined;
+    aiPromptButton.disabled = true;
     presentButton.disabled = true;
     editor.value = "";
     editor.disabled = true;
@@ -1546,6 +1595,8 @@ export function mountApp(root: HTMLElement): void {
   }
 
   function setBusy(busy: boolean): void {
+    applicationBusy = busy;
+    aiPromptButton.disabled = busy || !session?.selectedSlideId;
     newButton.disabled = busy || !support.supported;
     welcomeNewButton.disabled = busy || !support.supported;
     openButton.disabled = busy || !support.supported;
@@ -1659,7 +1710,7 @@ export function mountApp(root: HTMLElement): void {
     const target = event.target;
     if (
       target instanceof Element &&
-      target.closest("input, textarea, select, [contenteditable='true'], .html-editor, .studio-sidebar")
+      target.closest("dialog, input, textarea, select, [contenteditable='true'], .html-editor, .studio-sidebar")
     ) {
       return;
     }

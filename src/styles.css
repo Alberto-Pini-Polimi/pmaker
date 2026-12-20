@@ -3154,3 +3154,310 @@ html[data-pmaker-theme="dark"] {
 html[data-pmaker-theme="dark"] body {
   background: #121620;
 }
+
+
+/* AI prompt action stacked directly above the preview navigation arrows. */
+.preview-toolbar {
+  min-height: 82px;
+  flex: 0 0 82px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.preview-toolbar-tools {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ai-prompt-trigger {
+  display: inline-flex;
+  min-height: 25px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ai-prompt-trigger svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ai-prompt-trigger:hover:not(:disabled),
+.ai-prompt-trigger:focus-visible {
+  border-color: rgba(15, 122, 85, .35);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ai-prompt-trigger:disabled {
+  cursor: default;
+  opacity: .42;
+}
+.ai-prompt-dialog {
+  width: min(620px, calc(100vw - 28px));
+  max-width: 620px;
+  max-height: min(90vh, 760px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgba(18, 24, 34, .2);
+}
+.ai-prompt-dialog::backdrop {
+  background: rgba(16, 21, 29, .42);
+  backdrop-filter: blur(3px);
+}
+.ai-prompt-dialog-form {
+  display: flex;
+  max-height: min(90vh, 760px);
+  flex-direction: column;
+}
+.ai-prompt-dialog-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ai-prompt-eyebrow {
+  margin: 0 0 5px;
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.25px;
+}
+.ai-prompt-dialog-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -.45px;
+}
+.ai-prompt-description {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ai-prompt-close {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ai-prompt-close:hover {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.ai-prompt-dialog-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 13px;
+  padding: 14px 20px 17px;
+  overflow-y: auto;
+}
+.ai-prompt-context {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ai-prompt-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+.ai-prompt-field textarea,
+.ai-prompt-field select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 450;
+}
+.ai-prompt-field textarea {
+  min-height: 112px;
+  resize: vertical;
+  padding: 10px 11px;
+  line-height: 1.5;
+}
+.ai-prompt-field select {
+  min-height: 34px;
+  padding: 0 9px;
+}
+.ai-prompt-field textarea::placeholder {
+  color: var(--subtle);
+}
+.ai-prompt-field textarea:focus-visible,
+.ai-prompt-field select:focus-visible,
+.ai-prompt-reference input:focus-visible {
+  outline: 2px solid rgba(15, 122, 85, .32);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+.ai-prompt-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 13px;
+}
+.ai-prompt-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+.ai-prompt-reference input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.ai-prompt-reference input:disabled {
+  cursor: default;
+}
+.ai-prompt-privacy {
+  margin: -5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.ai-prompt-dialog-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.ai-prompt-status {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.ai-prompt-status.is-success { color: var(--success); }
+.ai-prompt-status.is-error { color: var(--danger); }
+.ai-prompt-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+.ai-prompt-button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ai-prompt-button:disabled {
+  cursor: default;
+  opacity: .42;
+}
+.ai-prompt-button-secondary {
+  background: var(--surface);
+  color: var(--ink);
+}
+.ai-prompt-button-secondary:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.ai-prompt-button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.ai-prompt-button-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+.app-shell[data-theme="dark"] .ai-prompt-dialog {
+  border-color: #41495a;
+  background: #1b202c;
+  color: #edf0f7;
+}
+.app-shell[data-theme="dark"] .ai-prompt-dialog-header h2,
+.app-shell[data-theme="dark"] .ai-prompt-field,
+.app-shell[data-theme="dark"] .ai-prompt-reference {
+  color: #edf0f7;
+}
+.app-shell[data-theme="dark"] .ai-prompt-dialog-header,
+.app-shell[data-theme="dark"] .ai-prompt-dialog-footer {
+  border-color: #343c4c;
+  background: #1b202c;
+}
+.app-shell[data-theme="dark"] .ai-prompt-field textarea,
+.app-shell[data-theme="dark"] .ai-prompt-field select {
+  border-color: #41495a;
+  background: #222938;
+  color: #edf0f7;
+}
+.app-shell[data-theme="dark"] .ai-prompt-button-secondary {
+  border-color: #41495a;
+  background: #222938;
+  color: #edf0f7;
+}
+.app-shell[data-theme="dark"] .ai-prompt-close:hover {
+  border-color: #41495a;
+  background: #2b3242;
+  color: #f2f4f8;
+}
+@media (max-width: 540px) {
+  .preview-toolbar {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+  .ai-prompt-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-prompt-dialog-header,
+  .ai-prompt-dialog-body {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+  .ai-prompt-dialog-footer {
+    align-items: flex-end;
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}

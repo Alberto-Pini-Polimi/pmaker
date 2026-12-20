@@ -52,6 +52,8 @@ slide HTML for the isolated preview.
   for the isolated iframe.
 - `src/features/deck-explorer`: chapter/slide navigation, rename, drag/drop and
   presenter assignment controls.
+- `src/features/ai-prompt`: isolated prompt dialog and pure prompt construction;
+  it does not connect to an AI provider or modify the document.
 - `src/features/presenters`: presenter roster editor.
 - `src/app`: application composition and top-level event/state coordination.
 - `src/slide-runtime`: reserved boundary for progressive builds and the
@@ -169,3 +171,16 @@ The overlay inspector is a right-hand workspace sidebar containing only the
 counter's number format, style, appearance, safe margin and position controls.
 The placement-mode completion control remains in the sidebar footer, outside
 the slide canvas, so the counter's corners stay accessible.
+
+
+## AI prompt workflow
+
+The AI prompt dialog is a local prompt-authoring tool. Its UI lifecycle lives in
+`src/features/ai-prompt/ai-prompt-dialog.ts`; the deterministic prompt builder
+lives in `prompt-builder.ts`. The app supplies a snapshot of the selected slide,
+deck metadata and presentation-layout constraints.
+
+The feature only copies the generated prompt to the clipboard. It makes no
+network request, stores no provider credentials and never applies generated
+HTML to the open document. A future provider integration should be introduced
+behind a separate adapter rather than coupling provider access to the dialog.

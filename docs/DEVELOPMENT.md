@@ -48,3 +48,15 @@ document. There is no autosave or recovery store.
 The source editor is currently a lightweight HTML textarea with line numbers,
 Tab indentation and cursor position feedback. Syntax highlighting and richer
 code-editing features can be added independently later.
+
+
+## AI prompt workflow
+
+Use the **AI prompt** control above the preview navigation arrows to prepare a
+prompt for the selected slide. Choose the output target and visual preferences,
+then copy the prompt into an AI assistant of your choice. The prompt includes
+the current slide as a reference by default and respects the reserved slide
+counter area.
+
+This workflow is local and copy-only: it does not contact an AI provider, store
+API credentials or change the open presentation.
