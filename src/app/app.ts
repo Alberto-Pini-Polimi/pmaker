@@ -661,7 +661,10 @@ export function mountApp(root: HTMLElement): void {
         frame.referrerPolicy = "no-referrer";
         frame.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
         frame.allowFullscreen = true;
-        frame.srcdoc = createOverlaySrcDoc(overlay.contentHtml ?? createLegacyOverlayMarkup(overlay), overlay.style);
+        const markup = overlay.type === "custom"
+          ? overlay.contentHtml
+          : overlay.contentHtml ?? createLegacyOverlayMarkup(overlay);
+        frame.srcdoc = createOverlaySrcDoc(markup, overlay.style);
         element.append(frame);
       }
       applyOverlayAppearance(element, overlay);

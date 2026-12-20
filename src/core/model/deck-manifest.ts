@@ -1,5 +1,6 @@
 export const DECK_MANIFEST_FILENAME = "deck.json";
 export const DECK_FORMAT_VERSION = 1;
+export const MAX_OVERLAY_HTML_LENGTH = 100_000;
 
 export interface Presenter {
   id: string;
@@ -65,9 +66,8 @@ export interface SlideCounterOverlay {
   style: SlideCounterOverlayStyle;
 }
 
-export interface HeaderFooterOverlay {
+export interface HtmlOverlayBase {
   id: string;
-  type: "header" | "footer";
   enabled: boolean;
   bounds: OverlayBounds;
   /** Extra exclusion margin around the visible overlay, in slide pixels. */
@@ -75,7 +75,10 @@ export interface HeaderFooterOverlay {
   /** HTML fragment rendered inside an isolated, sandboxed iframe. */
   contentHtml?: string;
   style: SlideCounterOverlayStyle;
+}
 
+export interface HeaderFooterOverlay extends HtmlOverlayBase {
+  type: "header" | "footer";
   /** Legacy fields retained so existing format-version-1 documents remain readable. */
   text?: string;
   logo?: string;
@@ -85,7 +88,12 @@ export interface HeaderFooterOverlay {
   layout?: "logo-left" | "logo-right" | "logo-top";
 }
 
-export type PresentationOverlay = SlideCounterOverlay | HeaderFooterOverlay;
+export interface CustomOverlay extends HtmlOverlayBase {
+  type: "custom";
+  contentHtml: string;
+}
+
+export type PresentationOverlay = SlideCounterOverlay | HeaderFooterOverlay | CustomOverlay;
 
 export interface PresentationSettings {
   overlays: PresentationOverlay[];
@@ -180,11 +188,33 @@ export function createDefaultPresentationSettings(): PresentationSettings {
           textAlign: "left",
           textColor: "#5B6573",
           backgroundColor: "#FFFFFF",
-          backgroundOpacity: 0.94,
+          backgroundOpacity: 0,
           borderColor: "#DCE1E8",
           borderWidth: 0,
-          borderRadius: 8,
-          padding: 12,
+          borderRadius: 0,
+          padding: 0,
+          shadow: false
+        }
+      },
+      {
+        id: "presentation-custom-overlay",
+        type: "custom",
+        enabled: false,
+        bounds: { x: 0.34, y: 0.84, width: 0.32, height: 0.10 },
+        safeMargin: 12,
+        contentHtml: "",
+        style: {
+          fontFamily: "system",
+          fontSize: 16,
+          fontWeight: 600,
+          textAlign: "center",
+          textColor: "#16202E",
+          backgroundColor: "#FFFFFF",
+          backgroundOpacity: 0,
+          borderColor: "#DCE1E8",
+          borderWidth: 0,
+          borderRadius: 0,
+          padding: 0,
           shadow: false
         }
       }
@@ -355,7 +385,7 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
     }
     overlayIds.add(overlayValue.id);
 
-    if (!["slide-counter", "header", "footer"].includes(String(overlayValue.type))) {
+    if (!["slide-counter", "header", "footer", "custom"].includes(String(overlayValue.type))) {
       throw new DeckFormatError(`Unsupported presentation overlay type: ${String(overlayValue.type)}.`);
     }
     const label = String(overlayValue.type);
@@ -431,11 +461,12 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
         throw new DeckFormatError("slide-counter.format is not supported.");
       }
     } else if (overlayValue.contentHtml !== undefined) {
-      if (typeof overlayValue.contentHtml !== "string" || overlayValue.contentHtml.length > 20000) {
-        throw new DeckFormatError(label + ".contentHtml must be a string of at most 20000 characters.");
+      if (typeof overlayValue.contentHtml !== "string" || overlayValue.contentHtml.length > MAX_OVERLAY_HTML_LENGTH) {
+        throw new DeckFormatError(label + ".contentHtml must be a string of at most " + MAX_OVERLAY_HTML_LENGTH + " characters.");
       }
+    } else if (overlayValue.type === "custom") {
+      throw new DeckFormatError("custom.contentHtml must be a string.");
     } else {
-      // Read older v1 documents until the user applies the new HTML editor.
       if (typeof overlayValue.text !== "string" || overlayValue.text.length > 1000) {
         throw new DeckFormatError(label + ".text must be a string of at most 1000 characters.");
       }
