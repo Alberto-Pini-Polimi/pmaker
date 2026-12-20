@@ -116,6 +116,7 @@ missing rosters are treated as empty. This keeps existing documents compatible.
 ## Versioning and validation
 
 - `formatVersion` is mandatory and currently equals `1`.
+- `title` is a required string and may be empty for an untitled presentation; the editor-only placeholder is never persisted as the document title.
 - Unknown versions are rejected instead of being guessed or silently rewritten.
 - Deck, chapter, slide and presenter IDs must be unique within their scopes.
 - Slide file paths must be relative and cannot contain parent-directory segments.
