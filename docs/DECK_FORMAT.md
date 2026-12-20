@@ -135,8 +135,8 @@ they are not copied into individual slide HTML files.
 The `presentation.overlays` array supports four overlay types:
 
 - `slide-counter`: native current slide number and optional total.
-- `header` and `footer`: shared, sandboxed HTML fragments with built-in
-  content presets and an editable HTML source.
+- `header` and `footer`: shared, sandboxed HTML fragments with a compact
+  source field for AI-authored HTML.
 - `custom`: one independently positioned sandboxed HTML overlay, suitable
   for a custom footer, floating content or an integrated slide counter.
 
@@ -146,8 +146,8 @@ Every overlay stores `enabled`, a normalized movable `bounds` rectangle,
 information before rendering, and exposes the same data as `window.pmaker`
 inside each HTML overlay iframe.
 
-All enabled overlays can be moved and resized directly on the preview. Applying
-a preset changes only the HTML content and preserves the stored rectangle.
+All enabled overlays can be moved and resized directly on the preview.
+Updating HTML changes only the content and preserves the stored rectangle.
 Older v1 documents may still contain legacy header/footer text and logo fields;
 they continue to render until HTML content is applied in the inspector.
 

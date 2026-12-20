@@ -149,11 +149,7 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         enabled: false,
         bounds: { x: 0.035, y: 0.025, width: 0.93, height: 0.09 },
         safeMargin: 12,
-        contentHtml: [
-          '<div style="display:flex;align-items:center;width:100%;height:100%;padding:0 24px;font:700 22px system-ui,sans-serif;color:var(--pmaker-text)">',
-          '  <span>Presentation title</span>',
-          '</div>'
-        ].join("\n"),
+        contentHtml: "",
         style: {
           fontFamily: "system",
           fontSize: 22,
@@ -175,12 +171,7 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         enabled: false,
         bounds: { x: 0.035, y: 0.885, width: 0.93, height: 0.09 },
         safeMargin: 12,
-        contentHtml: [
-          '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;font:500 14px system-ui,sans-serif;color:var(--pmaker-text)">',
-          '  <span>Speaker / course</span>',
-          '  <span>Course · Date</span>',
-          '</div>'
-        ].join("\n"),
+        contentHtml: "",
         style: {
           fontFamily: "system",
           fontSize: 14,

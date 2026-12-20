@@ -154,13 +154,14 @@ presentation mode.
 - Overlays are document-owned components rendered in a sibling layer above the
   slide iframe. The native `slide-counter` remains semantic; `header`,
   `footer` and one `custom` overlay are sandboxed HTML fragments.
-- Header/footer/custom overlays support complete HTML presets with inline SVG,
-  CSS animations and an editable HTML source. They can also contain dynamic
-  deck, chapter and slide information.
+- Header/footer/custom overlays use sandboxed HTML supplied through a compact
+  source field. New overlays start empty and are intended to be populated by
+  the AI; no visual preset gallery is provided. They can contain dynamic deck,
+  chapter and slide information.
 - The custom overlay is independent and renders last. It can visually replace
   a footer or counter without making the semantic components unavailable.
-- Geometry is normalized relative to the slide canvas. Preset application
-  changes only HTML content and preserves each overlay's saved rectangle.
+- Geometry is normalized relative to the slide canvas. Updating HTML changes
+  only content and preserves each overlay's saved rectangle.
 - Placement mode allows every enabled overlay to be dragged and resized on the
   preview; HTML iframes temporarily disable pointer events in placement mode.
 - Every enabled overlay produces a reserved safe area. The core
