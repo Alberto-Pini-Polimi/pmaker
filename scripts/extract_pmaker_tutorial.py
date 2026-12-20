@@ -52,6 +52,12 @@ def main() -> None:
                 print(f"UNREADABLE {name}: {type(error).__name__}: {error}")
 
 
+    print("TUTORIAL_MANIFEST_JSON=" + json.dumps(manifest, ensure_ascii=False))
+    for source_path, source_content in files.items():
+        print(f"BEGIN_SOURCE:{source_path}")
+        print(source_content)
+        print(f"END_SOURCE:{source_path}")
+
     slide_paths: list[str] = []
     for chapter in manifest["chapters"]:
         for slide in chapter.get("slides", []):
