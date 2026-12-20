@@ -185,8 +185,8 @@ export function mountPresentationSettingsSidebar(
     get("#counter-customize-slot"), counter.style, notify
   );
 
-  const headerEditor = mountHeaderFooterEditor(header, "header", notify);
-  const footerEditor = mountHeaderFooterEditor(footer, "footer", notify);
+  mountHeaderFooterEditor(header, "header", notify);
+  mountHeaderFooterEditor(footer, "footer", notify);
 
   function renderPresetSelection(): void {
     counterPresetGrid.querySelectorAll<HTMLButtonElement>(".overlay-preset-card").forEach((button) => {
@@ -217,8 +217,6 @@ export function mountPresentationSettingsSidebar(
     renderPresetSelection();
     renderCounterFormat();
     renderCounterPosition();
-    headerEditor.refresh();
-    footerEditor.refresh();
     actions.onChange(cloneSettings(settings));
   }
 
@@ -343,7 +341,9 @@ export function mountPresentationSettingsSidebar(
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
       if (!file) return;
-      if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
+      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const supportedImage = ["png", "jpg", "jpeg", "webp", "gif", "svg", "avif"].includes(extension);
+      if (!file.type.startsWith("image/") || !supportedImage || file.size > 10 * 1024 * 1024) {
         logoStatus.textContent = "Choose an image smaller than 10 MB.";
         fileInput.value = "";
         return;
@@ -370,7 +370,6 @@ export function mountPresentationSettingsSidebar(
     const styleEditor = mountStyleEditor(
       get("#" + prefix + "-customize-slot"), overlay.style, changed
     );
-    return { refresh: () => { refresh(); styleEditor.update(); } };
   }
 
   function mountPositionGrid(target: HTMLElement, bounds: PresentationOverlay["bounds"], onSelect: () => void): void {

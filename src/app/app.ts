@@ -635,7 +635,7 @@ export function mountApp(root: HTMLElement): void {
 
     const overlays = getPresentationSettings(session.document.manifest).overlays;
     for (const overlay of overlays) {
-      if (!overlay.enabled && !overlayEditing) continue;
+      if (!overlay.enabled) continue;
 
       const element = document.createElement("div");
       element.dataset.overlayId = overlay.id;
