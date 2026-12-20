@@ -9,6 +9,14 @@ folder.
 The browser file picker identifies the file as a ZIP container and filters by
 the `.pmaker` extension.
 
+## Import limits
+
+To keep browser-side extraction bounded, PMaker rejects archives larger than
+256 MiB compressed, archives with more than 5,000 entries, individual entries
+larger than 128 MiB, or archives whose combined extracted contents exceed
+512 MiB. Entry and total extracted sizes are checked from ZIP metadata before
+the corresponding payloads are decompressed.
+
 ## Internal structure
 
 ```text

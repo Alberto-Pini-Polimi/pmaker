@@ -9,14 +9,58 @@ import {
 import type { PmakerDocument, PmakerFile } from "../../core/model/pmaker-document";
 import type { PmakerCodec } from "../../core/ports/pmaker-codec";
 
+const MAX_COMPRESSED_ARCHIVE_BYTES = 256 * 1024 * 1024;
+const MAX_ARCHIVE_ENTRIES = 5_000;
+const MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
+
 export class FflateArchiveCodec implements PmakerCodec {
   decode(bytes: Uint8Array): PmakerDocument {
+    if (bytes.byteLength > MAX_COMPRESSED_ARCHIVE_BYTES) {
+      throw new DeckFormatError("The .pmaker archive exceeds the 256 MiB compressed size limit.");
+    }
+
     let unpacked: Record<string, Uint8Array>;
+    let totalUncompressedBytes = 0;
+    let entryCount = 0;
+    let rejectedArchiveReason: string | undefined;
 
     try {
-      unpacked = unzipSync(bytes);
+      unpacked = unzipSync(bytes, {
+        filter: (entry) => {
+          entryCount += 1;
+          if (entryCount > MAX_ARCHIVE_ENTRIES) {
+            rejectedArchiveReason = "The .pmaker archive contains more than 5,000 entries.";
+            return false;
+          }
+
+          if (!Number.isSafeInteger(entry.originalSize) || entry.originalSize < 0) {
+            rejectedArchiveReason = `The .pmaker archive contains an entry with an invalid size: ${entry.name}.`;
+            return false;
+          }
+
+          if (entry.originalSize > MAX_ARCHIVE_ENTRY_BYTES) {
+            rejectedArchiveReason = `The .pmaker archive entry exceeds the 128 MiB size limit: ${entry.name}.`;
+            return false;
+          }
+
+          if (totalUncompressedBytes + entry.originalSize > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+            rejectedArchiveReason = "The .pmaker archive exceeds the 512 MiB total extracted size limit.";
+            return false;
+          }
+
+          totalUncompressedBytes += entry.originalSize;
+          return true;
+        }
+      });
     } catch {
-      throw new DeckFormatError("The selected file is not a readable .pmaker archive.");
+      throw new DeckFormatError(
+        rejectedArchiveReason ?? "The selected file is not a readable .pmaker archive."
+      );
+    }
+
+    if (rejectedArchiveReason) {
+      throw new DeckFormatError(rejectedArchiveReason);
     }
 
     const manifestBytes = unpacked[DECK_MANIFEST_FILENAME];
