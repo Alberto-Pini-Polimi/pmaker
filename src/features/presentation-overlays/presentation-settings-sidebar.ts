@@ -185,9 +185,12 @@ export function mountPresentationSettingsSidebar(
   counterSafeMargin.value = String(counter.safeMargin);
 
   mountPositionGrid(counterPositionGrid, counter.bounds, renderCounterPosition);
-  mountStylePresets(counterPresetGrid, counter.style, palette, notify, "counter");
   const counterStyleEditor = mountStyleEditor(
     get("#counter-customize-slot"), counter.style, notify
+  );
+  mountStylePresets(
+    counterPresetGrid, counter.style, palette, notify, "counter",
+    () => counterStyleEditor.update()
   );
 
   mountHeaderFooterEditor(header, "header", notify);
@@ -344,13 +347,15 @@ export function mountPresentationSettingsSidebar(
     });
     width.addEventListener("change", () => {
       const pixels = clampNumber(width.value, 80, slideSize.width, overlay.bounds.width * slideSize.width);
-      overlay.bounds.width = Math.min(1 - overlay.bounds.x, pixels / slideSize.width);
+      overlay.bounds.width = pixels / slideSize.width;
+      overlay.bounds.x = (1 - overlay.bounds.width) / 2;
       refreshDimensions();
       changed();
     });
     height.addEventListener("change", () => {
       const pixels = clampNumber(height.value, 32, slideSize.height, overlay.bounds.height * slideSize.height);
-      overlay.bounds.height = Math.min(1 - overlay.bounds.y, pixels / slideSize.height);
+      overlay.bounds.height = pixels / slideSize.height;
+      overlay.bounds.y = overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025;
       refreshDimensions();
       changed();
     });
@@ -386,11 +391,13 @@ export function mountPresentationSettingsSidebar(
     });
 
     refresh();
-    mountStylePresets(
-      get<HTMLElement>("#" + prefix + "-style-presets"), overlay.style, palette, changed, "text"
+    const styleEditor = mountStyleEditor(
+      get("#" + prefix + "-customize-slot"), overlay.style,
+      () => { renderStylePresets(); changed(); }
     );
-    mountStyleEditor(
-      get("#" + prefix + "-customize-slot"), overlay.style, changed
+    const renderStylePresets = mountStylePresets(
+      get<HTMLElement>("#" + prefix + "-style-presets"), overlay.style, palette, changed, "text",
+      () => styleEditor.update()
     );
   }
 
@@ -399,8 +406,9 @@ export function mountPresentationSettingsSidebar(
     style: SlideCounterOverlayStyle,
     themePalette: DocumentOverlayPalette,
     changed: () => void,
-    previewType: "counter" | "text"
-  ): void {
+    previewType: "counter" | "text",
+    onApplied?: () => void
+  ): () => void {
     const localPresets = createStylePresets(themePalette);
     for (const preset of localPresets) {
       const button = document.createElement("button");
@@ -432,6 +440,7 @@ export function mountPresentationSettingsSidebar(
       button.addEventListener("click", () => {
         Object.assign(style, preset.style);
         renderSelection();
+        onApplied?.();
         changed();
       });
       target.append(button);
@@ -443,6 +452,7 @@ export function mountPresentationSettingsSidebar(
       });
     }
     renderSelection();
+    return renderSelection;
   }
 
   function mountPositionGrid(target: HTMLElement, bounds: PresentationOverlay["bounds"], onSelect: () => void): void {
