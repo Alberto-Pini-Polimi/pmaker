@@ -1,9 +1,5 @@
-import { createHeaderFooterHtmlPresets, type HeaderFooterPresetTarget } from "./header-footer-presets";
 import {
   createDefaultPresentationSettings,
-  MAX_OVERLAY_HTML_LENGTH,
-  type CustomOverlay,
-  type HeaderFooterOverlay,
   type PresentationOverlay,
   type PresentationSettings,
   type SlideCounterOverlay,
@@ -15,7 +11,6 @@ export interface PresentationSettingsSidebarActions {
   palette?: DocumentOverlayPalette;
   onChange(settings: PresentationSettings): void;
   onContentChange?(): void;
-  getLegacyContentHtml?(overlay: HeaderFooterOverlay): string;
 }
 
 interface StylePreset {
@@ -102,15 +97,7 @@ export function mountPresentationSettingsSidebar(
   const counter = settings.overlays.find(
     (overlay): overlay is SlideCounterOverlay => overlay.type === "slide-counter"
   )!;
-  const header = settings.overlays.find(
-    (overlay): overlay is HeaderFooterOverlay => overlay.type === "header"
-  )!;
-  const footer = settings.overlays.find(
-    (overlay): overlay is HeaderFooterOverlay => overlay.type === "footer"
-  )!;
-  const custom = settings.overlays.find(
-    (overlay): overlay is CustomOverlay => overlay.type === "custom"
-  )!;
+
 
   container.innerHTML = [
     '<div class="presentation-settings-intro"><span class="settings-eyebrow">DOCUMENT UI</span><h2>Overlays</h2><p>Shared elements rendered above every slide.</p></div>',
@@ -126,31 +113,6 @@ export function mountPresentationSettingsSidebar(
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a starting point</p></div></div><div class="overlay-style-preset-grid" id="overlay-preset-grid"></div></section>',
     '<section class="settings-section"><div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div><div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined counter positions"></div></section>',
     '<section class="settings-section settings-appearance-section"><div class="settings-section-heading"><div><h3>Appearance</h3><p>Fine-tune the counter</p></div></div><div id="counter-customize-slot"></div><label class="settings-field settings-safe-margin"><span>Reserved space around counter</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label></section>',
-    '</div></div></section>',
-
-    '<section class="overlay-accordion">',
-    '<button type="button" class="overlay-accordion-trigger" id="header-accordion-trigger" aria-expanded="false" aria-controls="header-accordion-content"><span><strong>Header</strong><small id="header-status">Disabled</small></span><i aria-hidden="true">⌄</i></button>',
-    '<div class="overlay-accordion-content" id="header-accordion-content" hidden>',
-    '<label class="settings-switch-row"><span>Show header</span><input id="header-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
-    '<div class="header-footer-options" id="header-options" hidden>',
-    '<div class="overlay-html-presets" id="header-html-presets" aria-label="Header presets"></div>',
-    '<textarea id="header-html-editor" class="overlay-html-editor" rows="1" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Header HTML" placeholder="AI-managed HTML"></textarea>',
-    '</div></div></section>',
-
-    '<section class="overlay-accordion">',
-    '<button type="button" class="overlay-accordion-trigger" id="footer-accordion-trigger" aria-expanded="false" aria-controls="footer-accordion-content"><span><strong>Footer</strong><small id="footer-status">Disabled</small></span><i aria-hidden="true">⌄</i></button>',
-    '<div class="overlay-accordion-content" id="footer-accordion-content" hidden>',
-    '<label class="settings-switch-row"><span>Show footer</span><input id="footer-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
-    '<div class="header-footer-options" id="footer-options" hidden>',
-    '<div class="overlay-html-presets" id="footer-html-presets" aria-label="Footer presets"></div>',
-    '<textarea id="footer-html-editor" class="overlay-html-editor" rows="1" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Footer HTML" placeholder="AI-managed HTML"></textarea>',
-    '</div></div></section>',
-    '<section class="overlay-accordion">',
-    '<button type="button" class="overlay-accordion-trigger" id="custom-accordion-trigger" aria-expanded="false" aria-controls="custom-accordion-content"><span><strong>Custom overlay</strong><small id="custom-status">Disabled</small></span><i aria-hidden="true">⌄</i></button>',
-    '<div class="overlay-accordion-content" id="custom-accordion-content" hidden>',
-    '<label class="settings-switch-row"><span>Show custom overlay</span><input id="custom-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
-    '<div class="header-footer-options" id="custom-options" hidden>',
-    '<textarea id="custom-html-editor" class="overlay-html-editor" rows="1" maxlength="100000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Custom overlay HTML" placeholder="AI-managed HTML"></textarea>',
     '</div></div></section>'
   ].join("");
 
@@ -170,9 +132,6 @@ export function mountPresentationSettingsSidebar(
     });
   }
   bindAccordion("counter-accordion-trigger", "counter-accordion-content");
-  bindAccordion("header-accordion-trigger", "header-accordion-content");
-  bindAccordion("footer-accordion-trigger", "footer-accordion-content");
-  bindAccordion("custom-accordion-trigger", "custom-accordion-content");
 
   const counterEnabled = get<HTMLInputElement>("#overlay-enabled");
   const counterOptions = get<HTMLDivElement>("#overlay-settings-options");
@@ -194,12 +153,6 @@ export function mountPresentationSettingsSidebar(
     () => counterStyleEditor.update()
   );
 
-  bindHtmlOverlayToggle(header, "header");
-  bindHtmlOverlayToggle(footer, "footer");
-  bindHtmlOverlayToggle(custom, "custom");
-  mountHtmlOverlayEditor(header, "header", notify);
-  mountHtmlOverlayEditor(footer, "footer", notify);
-  mountHtmlOverlayEditor(custom, "custom", notify);
 
   function renderPresetSelection(): void {
     counterPresetGrid.querySelectorAll<HTMLButtonElement>(".overlay-style-preset-card").forEach((button) => {
@@ -219,13 +172,7 @@ export function mountPresentationSettingsSidebar(
   }
   function renderStatuses(): void {
     counterStatus.textContent = counter.enabled ? "Enabled" : "Disabled";
-    get("#header-status").textContent = header.enabled ? "Enabled" : "Disabled";
-    get("#footer-status").textContent = footer.enabled ? "Enabled" : "Disabled";
-    get("#custom-status").textContent = custom.enabled ? "Enabled" : "Disabled";
     counterStatus.classList.toggle("is-enabled", counter.enabled);
-    get("#header-status").classList.toggle("is-enabled", header.enabled);
-    get("#footer-status").classList.toggle("is-enabled", footer.enabled);
-    get("#custom-status").classList.toggle("is-enabled", custom.enabled);
   }
   function notify(): void {
     renderStatuses();
@@ -252,74 +199,6 @@ export function mountPresentationSettingsSidebar(
     counterSafeMargin.value = String(counter.safeMargin);
     notify();
   });
-
-  function bindHtmlOverlayToggle(
-    overlay: HeaderFooterOverlay | CustomOverlay,
-    prefix: "header" | "footer" | "custom"
-  ): void {
-    const enabled = get<HTMLInputElement>("#" + prefix + "-enabled");
-    const options = get<HTMLElement>("#" + prefix + "-options");
-    enabled.checked = overlay.enabled;
-    options.hidden = !overlay.enabled;
-    enabled.addEventListener("change", () => {
-      overlay.enabled = enabled.checked;
-      options.hidden = !overlay.enabled;
-      notify();
-      actions.onContentChange?.();
-    });
-  }
-
-  function mountHtmlOverlayEditor(
-    overlay: HeaderFooterOverlay | CustomOverlay,
-    prefix: "header" | "footer" | "custom",
-    changed: () => void
-  ): void {
-    const editor = get<HTMLTextAreaElement>("#" + prefix + "-html-editor");
-    const legacyHtml = overlay.type === "custom"
-      ? undefined
-      : actions.getLegacyContentHtml?.(overlay);
-    editor.value = overlay.contentHtml ?? legacyHtml ?? "";
-
-    function clearLegacyFields(): void {
-      if (overlay.type === "custom") return;
-      delete overlay.text;
-      delete overlay.logo;
-      delete overlay.logoSize;
-      delete overlay.justify;
-      delete overlay.logoOnRight;
-      delete overlay.layout;
-    }
-
-    function commitEditorValue(): void {
-      if (editor.value.length > MAX_OVERLAY_HTML_LENGTH) return;
-      overlay.contentHtml = editor.value;
-      clearLegacyFields();
-      changed();
-      actions.onContentChange?.();
-    }
-
-    if (prefix !== "custom") {
-      const presetsTarget = get<HTMLElement>("#" + prefix + "-html-presets");
-      const htmlPresets = createHeaderFooterHtmlPresets(
-        prefix as HeaderFooterPresetTarget,
-        palette
-      );
-      for (const preset of htmlPresets) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "overlay-html-preset";
-        button.dataset.preset = preset.id;
-        button.textContent = preset.name;
-        button.addEventListener("click", () => {
-          editor.value = preset.html;
-          commitEditorValue();
-        });
-        presetsTarget.append(button);
-      }
-    }
-
-    editor.addEventListener("change", commitEditorValue);
-  }
 
   function mountStylePresets(
     target: HTMLElement,
