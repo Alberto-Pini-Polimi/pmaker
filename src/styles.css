@@ -2950,49 +2950,22 @@ body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-fi
   grid-template-columns: repeat(2, minmax(0,1fr));
   gap: 9px;
 }
-.settings-logo-row {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
-  align-items: end;
-  gap: 8px;
-}
-.settings-logo-actions { display: flex; align-items: end; }
-.settings-upload-logo {
-  min-height: 34px;
-  padding: 0 10px;
-  white-space: nowrap;
-  font-size: 10px;
-}
-.settings-upload-logo:disabled { opacity: .5; cursor: not-allowed; }
-.settings-logo-status {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.header-footer-options { display: flex; flex-direction: column; }
-.header-footer-options[hidden] { display: none !important; }
-.header-footer-options .settings-section:first-child { padding-top: 13px; }
+
+
+
+
+
+
+
+
 .app-shell[data-theme="dark"] .overlay-accordion {
   border-color: var(--line);
   background: #171c27;
 }
 .app-shell[data-theme="dark"] .overlay-accordion-trigger:hover { background: #1d2432; }
-.presentation-text-overlay { gap: 12px; }
-.presentation-overlay-logo {
-  display: block;
-  flex: 0 0 auto;
-  max-width: 30%;
-  object-fit: contain;
-  pointer-events: none;
-}
-.presentation-overlay-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-}
+
+
+
 
 
 /* Compact palette-aware overlay presets and header/footer composition controls. */
@@ -3080,149 +3053,14 @@ body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-fi
   font-size: 8px;
   line-height: 1.2;
 }
-.settings-justify-field > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.settings-justify-field output {
-  color: var(--accent-strong);
-  font-size: 9px;
-  font-weight: 700;
-}
-.settings-justify-field input[type="range"] {
-  width: 100%;
-  margin: 4px 0 0;
-  accent-color: var(--accent);
-}
-.settings-logo-swap { min-height: 34px; font-size: 10px; }
-.presentation-overlay-content {
-  position: absolute;
-  top: 50%;
-  display: flex;
-  max-width: 100%;
-  align-items: center;
-  gap: 12px;
-  white-space: nowrap;
-}
-.presentation-overlay-content .presentation-overlay-text {
-  min-width: 0;
-  max-width: calc(100% - 24px);
-}
+
+
+
+
+
+
 .app-shell[data-theme="dark"] .overlay-style-preset-card {
   border-color: var(--line);
   background: #1d2432;
 }
 .app-shell[data-theme="dark"] .overlay-style-preset-card.is-selected { background: #20382d; }
-
-/* Custom header/footer fragments are isolated in their own sandboxed frame. */
-.presentation-overlay-html {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  flex: 1 1 auto;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-}
-.presentation-overlay-layer.is-editing .presentation-overlay.is-editing .presentation-overlay-html {
-  pointer-events: none;
-}
-.overlay-html-editor {
-  display: block;
-  width: 100%;
-  height: 32px;
-  min-height: 32px;
-  max-height: 32px;
-  resize: none;
-  overflow: auto;
-  padding: 6px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  outline: 0;
-  background: var(--surface-soft);
-  color: var(--ink);
-  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-  font-size: 9px;
-  line-height: 18px;
-  tab-size: 2;
-  white-space: pre;
-}
-.overlay-html-editor:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
-}
-.app-shell[data-theme="dark"] .overlay-html-editor {
-  border-color: var(--line-strong);
-  background: #222938;
-  color: #e6eaf2;
-}
-
-
-/* HTML-backed overlays own their full rectangle; content lives in their iframe. */
-.presentation-overlay.presentation-html-overlay {
-  position: absolute;
-  display: block;
-  padding: 0;
-  line-height: normal;
-  white-space: normal;
-  text-overflow: clip;
-  pointer-events: auto;
-}
-.presentation-overlay-html {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  pointer-events: auto;
-}
-.presentation-overlay-layer.is-editing .presentation-overlay.is-editing .presentation-overlay-html {
-  pointer-events: none;
-}
-
-/* Header/footer presets fill the AI-managed source field; they are not renderer themes. */
-.overlay-html-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 0 0 7px;
-}
-.overlay-html-preset {
-  min-height: 25px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 9px;
-  font-weight: 650;
-  transition: border-color 120ms ease, background-color 120ms ease;
-}
-.overlay-html-preset:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.overlay-html-preset:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.app-shell[data-theme="dark"] .overlay-html-preset {
-  border-color: var(--line);
-  background: #222938;
-  color: #e6eaf2;
-}
-.app-shell[data-theme="dark"] .overlay-html-preset:hover {
-  border-color: var(--accent);
-  background: #20382d;
-}
