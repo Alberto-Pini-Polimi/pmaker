@@ -40,7 +40,7 @@ import {
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
-import tutorialArchiveDataUrl from "../../examples/pmaker-tutorial.pmaker?url&inline";
+import { createTutorialDocument } from "../tutorial/tutorial-document";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -50,28 +50,6 @@ interface DocumentSession {
   selectedSlideId?: string;
 }
 
-/**
- * Decode the tutorial archive embedded by Vite as a base64 data URL.
- * This keeps the built-in presentation inside the static application bundle:
- * no runtime request or server-side filesystem access is required.
- */
-function decodeEmbeddedPmakerArchive(dataUrl: string): Uint8Array {
-  const separator = dataUrl.indexOf(",");
-  const metadata = separator >= 0 ? dataUrl.slice(0, separator) : "";
-
-  if (!metadata.startsWith("data:") || !metadata.endsWith(";base64")) {
-    throw new Error("The built-in PMaker tutorial is not embedded as a valid base64 asset.");
-  }
-
-  const binary = window.atob(dataUrl.slice(separator + 1));
-  const archive = new Uint8Array(binary.length);
-
-  for (let index = 0; index < binary.length; index += 1) {
-    archive[index] = binary.charCodeAt(index);
-  }
-
-  return archive;
-}
 
 export function mountApp(root: HTMLElement): void {
   const fileAccess = new BrowserPmakerFileAccess();
@@ -86,9 +64,7 @@ export function mountApp(root: HTMLElement): void {
           <span class="brand-name">pmaker</span>
         </a>
         <span class="header-divider"></span>
-        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click or press Enter to change the presentation title" aria-label="Double-click or press Enter to change the presentation title" disabled>
-          Double click here to change title <span class="edit-pencil" aria-hidden="true">⌁</span>
-        </button>
+        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click or press Enter to change the presentation title" aria-label="Double-click or press Enter to change the presentation title" disabled hidden></button>
         <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
         <span class="header-spacer"></span>
         <span id="document-status" class="document-status">No document</span>
@@ -947,7 +923,7 @@ export function mountApp(root: HTMLElement): void {
     if (!support.supported || !confirmDiscard()) return;
 
     session = {
-      document: createEmptyPmakerDocument("Double click here to change title"),
+      document: createEmptyPmakerDocument(""),
       fileName: "Untitled presentation.pmaker",
       dirty: true
     };
@@ -955,27 +931,16 @@ export function mountApp(root: HTMLElement): void {
     showMessage("New presentation created.", "success");
   };
 
-  const createTutorial = async (): Promise<void> => {
+  const createTutorial = (): void => {
     if (!support.supported || !confirmDiscard()) return;
 
-    setBusy(true);
-    clearMessage();
-
-    try {
-      const archive = decodeEmbeddedPmakerArchive(tutorialArchiveDataUrl);
-      const tutorialDocument = codec.decode(archive);
-      session = {
-        document: tutorialDocument,
-        fileName: "PMaker tutorial.pmaker",
-        dirty: true
-      };
-      displayDocument();
-      showMessage("Guided tour opened. Try the real editor controls as you follow along.", "success");
-    } catch (error) {
-      showError(error);
-    } finally {
-      setBusy(false);
-    }
+    session = {
+      document: createTutorialDocument(),
+      fileName: "PMaker guided tour.pmaker",
+      dirty: true
+    };
+    displayDocument();
+    showMessage("Guided tour opened. Try the real editor controls as you follow along.", "success");
   };
 
   const openDocument = async (): Promise<void> => {
@@ -1073,7 +1038,6 @@ export function mountApp(root: HTMLElement): void {
     workspace.hidden = false;
     titleDisplay.disabled = false;
     titleDisplay.hidden = false;
-    titleDisplay.textContent = session.document.manifest.title;
     titleInput.hidden = true;
     titleInput.value = session.document.manifest.title;
 
@@ -1096,8 +1060,18 @@ export function mountApp(root: HTMLElement): void {
 
   function pageTitleUpdate(): void {
     if (!session) return;
-    titleDisplay.textContent = session.document.manifest.title;
-    document.title = `${session.document.manifest.title} — pmaker`;
+
+    const title = session.document.manifest.title.trim();
+    const hasTitle = title.length > 0;
+    titleDisplay.textContent = hasTitle ? title : "Double click here to change title";
+    titleDisplay.classList.toggle("is-placeholder", !hasTitle);
+    titleDisplay.setAttribute(
+      "aria-label",
+      hasTitle
+        ? `Presentation title: ${title}. Double-click or press Enter to rename.`
+        : "Presentation has no title. Double-click or press Enter to add one."
+    );
+    document.title = `${hasTitle ? title : "Untitled presentation"} — pmaker`;
   }
 
   function beginDeckRename(): void {
@@ -1641,7 +1615,7 @@ export function mountApp(root: HTMLElement): void {
 
 
   newButton.addEventListener("click", createNew);
-  welcomeNewButton.addEventListener("click", () => void createTutorial());
+  welcomeNewButton.addEventListener("click", createTutorial);
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());
   saveButton.addEventListener("click", () => void saveDocument());

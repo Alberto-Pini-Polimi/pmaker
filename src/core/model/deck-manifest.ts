@@ -158,7 +158,7 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
   }
 
   requireNonEmptyString(value.id, "deck id");
-  requireNonEmptyString(value.title, "deck title");
+  if (typeof value.title !== "string") throw new DeckFormatError("deck title must be a string.");
 
   if (!isRecord(value.slideSize)) {
     throw new DeckFormatError("slideSize must be an object.");

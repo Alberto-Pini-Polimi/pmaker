@@ -138,6 +138,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: var(--surface-soft);
 }
 
+.deck-title-display[hidden] { display: none; }
+.deck-title-display.is-placeholder {
+  color: #9299a4;
+  font-style: italic;
+  font-weight: 500;
+}
 .deck-title-display:disabled { cursor: default; }
 .deck-title-display::after {
   content: "✎";
