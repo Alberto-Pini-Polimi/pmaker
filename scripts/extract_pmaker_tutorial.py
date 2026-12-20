@@ -44,11 +44,13 @@ def main() -> None:
             path = Path(name)
             if path.is_absolute() or ".." in path.parts or "\\" in name:
                 raise SystemExit(f"Unsafe archive path: {name}")
-            raw = archive.read(name)
             try:
+                raw = archive.read(name)
                 files[name] = raw.decode("utf-8")
-            except UnicodeDecodeError as error:
-                raise SystemExit(f"Tutorial asset is not UTF-8 text: {name}") from error
+                print(f"Read {name}: {len(raw)} bytes")
+            except Exception as error:
+                print(f"UNREADABLE {name}: {type(error).__name__}: {error}")
+
 
     slide_paths: list[str] = []
     for chapter in manifest["chapters"]:
