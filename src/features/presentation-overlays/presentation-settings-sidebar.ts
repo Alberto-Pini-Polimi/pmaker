@@ -353,7 +353,8 @@ export function mountPresentationSettingsSidebar(
       changed();
     });
     height.addEventListener("change", () => {
-      const pixels = clampNumber(height.value, 32, slideSize.height, overlay.bounds.height * slideSize.height);
+      const maximumHeight = slideSize.height * 0.975;
+      const pixels = clampNumber(height.value, 32, maximumHeight, overlay.bounds.height * slideSize.height);
       overlay.bounds.height = pixels / slideSize.height;
       overlay.bounds.y = overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025;
       refreshDimensions();
@@ -417,18 +418,25 @@ export function mountPresentationSettingsSidebar(
       button.dataset.preset = preset.id;
       const preview = document.createElement("span");
       preview.className = "overlay-style-preview";
-      applyPreviewStyle(preview, preset.style);
+      preview.style.backgroundColor = themePalette.background;
+      const sample = document.createElement("span");
+      sample.className = "overlay-style-preview-surface";
+      applyPreviewStyle(sample, preset.style);
       if (previewType === "counter") {
-        renderCounterPreview(preview, "current-total");
+        renderCounterPreview(sample, "current-total");
       } else {
         const mark = document.createElement("i");
         mark.className = "overlay-style-preview-mark";
         const line = document.createElement("span");
         line.className = "overlay-style-preview-line";
+        const accent = document.createElement("i");
+        accent.className = "overlay-style-preview-accent";
         mark.style.backgroundColor = themePalette.accent2;
         line.style.backgroundColor = preset.style.textColor;
-        preview.append(mark, line);
+        accent.style.backgroundColor = themePalette.accent3;
+        sample.append(mark, line, accent);
       }
+      preview.append(sample);
       const copy = document.createElement("span");
       copy.className = "overlay-style-preset-copy";
       const title = document.createElement("strong");
