@@ -1464,6 +1464,9 @@ body[data-pmaker-theme="dark"] {
   color: #e5e9f2;
 }
 
+.app-shell[data-theme="dark"] .deck-title-display.is-placeholder {
+  color: #929dad;
+}
 .app-shell[data-theme="dark"] .deck-title-display:hover:not(:disabled),
 .app-shell[data-theme="dark"] .slide-row:hover,
 .app-shell[data-theme="dark"] .row-icon-button:hover:not(:disabled) {

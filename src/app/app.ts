@@ -65,7 +65,7 @@ export function mountApp(root: HTMLElement): void {
         </a>
         <span class="header-divider"></span>
         <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click or press Enter to change the presentation title" aria-label="Double-click or press Enter to change the presentation title" disabled hidden></button>
-        <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" hidden>
+        <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" placeholder="Presentation title" aria-label="Presentation title" hidden>
         <span class="header-spacer"></span>
         <span id="document-status" class="document-status">No document</span>
         <div class="file-action-group" role="group" aria-label="Presentation file actions">
@@ -1078,6 +1078,7 @@ export function mountApp(root: HTMLElement): void {
     if (!session) return;
 
     titleInput.value = session.document.manifest.title;
+    titleInput.placeholder = "Presentation title";
     titleDisplay.hidden = true;
     titleInput.hidden = false;
     titleInput.focus();
