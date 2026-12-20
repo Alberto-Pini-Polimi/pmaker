@@ -24,7 +24,6 @@ import {
   renameSlide,
   reorderChapter
 } from "../core/use-cases/deck-structure";
-import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { getPresentationLayoutConstraints } from "../core/use-cases/presentation-overlays";
 import {
   mountPresentationSettingsSidebar,
@@ -69,7 +68,7 @@ export function mountApp(root: HTMLElement): void {
         <span class="header-spacer"></span>
         <span id="document-status" class="document-status">No document</span>
         <div class="file-action-group" role="group" aria-label="Presentation file actions">
-          <button class="header-button file-action-button" id="new-presentation" type="button" title="New presentation" aria-label="New presentation">
+          <button class="header-button file-action-button" id="new-presentation" type="button" title="Open the PMaker guided tour" aria-label="Open guided tour">
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"></path><path d="M13 3v7h7M12 13v6M9 16h6"></path></svg>
             <span class="file-action-label">New</span>
           </button>
@@ -919,18 +918,6 @@ export function mountApp(root: HTMLElement): void {
     if (previousSlide) selectSlide(previousSlide.id, true);
   }
 
-  const createNew = (): void => {
-    if (!support.supported || !confirmDiscard()) return;
-
-    session = {
-      document: createEmptyPmakerDocument(""),
-      fileName: "Untitled presentation.pmaker",
-      dirty: true
-    };
-    displayDocument();
-    showMessage("New presentation created.", "success");
-  };
-
   const createTutorial = (): void => {
     if (!support.supported || !confirmDiscard()) return;
 
@@ -1615,7 +1602,7 @@ export function mountApp(root: HTMLElement): void {
   titleInput.addEventListener("blur", () => finishDeckRename(true));
 
 
-  newButton.addEventListener("click", createNew);
+  newButton.addEventListener("click", createTutorial);
   welcomeNewButton.addEventListener("click", createTutorial);
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());

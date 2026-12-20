@@ -171,6 +171,7 @@ function isEditableTextElement(element: Element): boolean {
   const tagName = element.tagName.toLowerCase();
   if (!EDITABLE_TEXT_TAGS.has(tagName)) return false;
   if (!(element.textContent ?? "").trim()) return false;
+  if (element.closest("[data-pmaker-interactive]")) return false;
   if (element.hasAttribute("contenteditable")) return false;
   if (element.closest("script, style, noscript, template, svg, math, pre, code, textarea, input, select, option")) {
     return false;
