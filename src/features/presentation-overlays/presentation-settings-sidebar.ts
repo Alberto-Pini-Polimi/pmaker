@@ -83,7 +83,6 @@ export interface PresentationSettingsSidebarHandle { destroy(): void; }
 export function mountPresentationSettingsSidebar(
   container: HTMLElement,
   current: PresentationSettings,
-  slideSize: { width: number; height: number },
   actions: PresentationSettingsSidebarActions
 ): PresentationSettingsSidebarHandle {
   const settings = cloneSettings(current);

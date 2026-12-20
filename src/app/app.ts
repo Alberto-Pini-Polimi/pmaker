@@ -546,7 +546,6 @@ export function mountApp(root: HTMLElement): void {
     settingsSidebarHandle = mountPresentationSettingsSidebar(
       presentationSettingsContent,
       getPresentationSettings(session.document.manifest),
-      session.document.manifest.slideSize,
       {
         palette: readDocumentOverlayPalette(session.document),
         onChange: (settings) => {
