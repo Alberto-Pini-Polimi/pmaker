@@ -42,15 +42,7 @@ export function getPresentationLayoutConstraints(
   const reservedAreas = overlays
     .filter((overlay) => overlay.enabled)
     .map((overlay) => {
-      const layoutBounds = overlay.type === "slide-counter"
-        ? overlay.bounds
-        : {
-          x: (1 - overlay.bounds.width) / 2,
-          y: overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025,
-          width: overlay.bounds.width,
-          height: overlay.bounds.height
-        };
-      const bounds = toPixelRect(layoutBounds, width, height);
+      const bounds = toPixelRect(overlay.bounds, width, height);
       const margin = overlay.safeMargin;
       const left = Math.max(0, bounds.x - margin);
       const top = Math.max(0, bounds.y - margin);

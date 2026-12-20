@@ -11,8 +11,7 @@ export interface PresentationSettingsSidebarActions {
   palette?: DocumentOverlayPalette;
   onChange(settings: PresentationSettings): void;
   onContentChange?(): void;
-  getLogoAssets?(): string[];
-  onAddLogo?(file: File): Promise<string>;
+  getLegacyContentHtml?(overlay: HeaderFooterOverlay): string;
 }
 
 interface StylePreset {
@@ -128,14 +127,10 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="header-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show header</span><input id="header-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="header-options">',
-    '<section class="settings-section"><label class="settings-field"><span>Text</span><input id="header-text" type="text" maxlength="1000" placeholder="Header text"></label>',
-    '<div class="settings-logo-row"><label class="settings-field"><span>Logo asset</span><select id="header-logo"><option value="">No logo</option></select></label><div class="settings-logo-actions"><button type="button" class="button button-secondary settings-upload-logo" id="header-upload-logo">Add logo</button><input id="header-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif" hidden></div></div>',
-    '<span class="settings-logo-status" id="header-logo-status">Optional image stored in this presentation.</span>',
-    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="header-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label>',
-    '<label class="settings-switch-row settings-logo-swap"><span>Place logo on the right</span><input id="header-logo-right" type="checkbox"><i aria-hidden="true"></i></label>',
-    '<label class="settings-field settings-justify-field"><span>Content alignment <output id="header-justify-value">Center</output></span><input id="header-justify" type="range" min="0" max="100" step="1"></label></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Dimensions</h3><p>Width and height in slide pixels</p></div></div><div class="overlay-dimensions-grid"><label class="settings-field"><span>Width</span><div class="settings-number-unit"><input id="header-width" type="number" min="80" step="1"><span>px</span></div></label><label class="settings-field"><span>Height</span><div class="settings-number-unit"><input id="header-height" type="number" min="32" step="1"><span>px</span></div></label></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div class="overlay-style-preset-grid" id="header-style-presets"></div><div id="header-customize-slot"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a document-aware preset</p></div></div><div class="overlay-style-preset-grid" id="header-style-presets"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>HTML content</h3><p>Use HTML, inline CSS or embedded iframes.</p></div></div>',
+    '<textarea id="header-html-editor" class="overlay-html-editor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Header HTML"></textarea>',
+    '<div class="overlay-html-actions"><span class="overlay-html-status" id="header-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="header-html-apply">Apply HTML</button></div></section>',
     '</div></div></section>',
 
     '<section class="overlay-accordion">',
@@ -143,14 +138,10 @@ export function mountPresentationSettingsSidebar(
     '<div class="overlay-accordion-content" id="footer-accordion-content" hidden>',
     '<label class="settings-switch-row"><span>Show footer</span><input id="footer-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="header-footer-options" id="footer-options">',
-    '<section class="settings-section"><label class="settings-field"><span>Text</span><input id="footer-text" type="text" maxlength="1000" placeholder="Footer text"></label>',
-    '<div class="settings-logo-row"><label class="settings-field"><span>Logo asset</span><select id="footer-logo"><option value="">No logo</option></select></label><div class="settings-logo-actions"><button type="button" class="button button-secondary settings-upload-logo" id="footer-upload-logo">Add logo</button><input id="footer-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif" hidden></div></div>',
-    '<span class="settings-logo-status" id="footer-logo-status">Optional image stored in this presentation.</span>',
-    '<label class="settings-field"><span>Logo size</span><div class="settings-number-unit"><input id="footer-logo-size" type="number" min="12" max="256" step="1"><span>px</span></div></label>',
-    '<label class="settings-switch-row settings-logo-swap"><span>Place logo on the right</span><input id="footer-logo-right" type="checkbox"><i aria-hidden="true"></i></label>',
-    '<label class="settings-field settings-justify-field"><span>Content alignment <output id="footer-justify-value">Center</output></span><input id="footer-justify" type="range" min="0" max="100" step="1"></label></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Dimensions</h3><p>Width and height in slide pixels</p></div></div><div class="overlay-dimensions-grid"><label class="settings-field"><span>Width</span><div class="settings-number-unit"><input id="footer-width" type="number" min="80" step="1"><span>px</span></div></label><label class="settings-field"><span>Height</span><div class="settings-number-unit"><input id="footer-height" type="number" min="32" step="1"><span>px</span></div></label></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Typography, colors and surface</p></div></div><div class="overlay-style-preset-grid" id="footer-style-presets"></div><div id="footer-customize-slot"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a document-aware preset</p></div></div><div class="overlay-style-preset-grid" id="footer-style-presets"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>HTML content</h3><p>Use HTML, inline CSS or embedded iframes.</p></div></div>',
+    '<textarea id="footer-html-editor" class="overlay-html-editor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Footer HTML"></textarea>',
+    '<div class="overlay-html-actions"><span class="overlay-html-status" id="footer-html-status">HTML content is stored in this presentation.</span><button type="button" class="button button-primary overlay-html-apply" id="footer-html-apply">Apply HTML</button></div></section>',
     '</div></div></section>'
   ].join("");
 
@@ -246,71 +237,33 @@ export function mountPresentationSettingsSidebar(
     notify();
   });
 
-  function mountHeaderFooterEditor(overlay: HeaderFooterOverlay, prefix: "header" | "footer", changed: () => void) {
+  function mountHeaderFooterEditor(
+    overlay: HeaderFooterOverlay,
+    prefix: "header" | "footer",
+    changed: () => void
+  ): void {
     const enabled = get<HTMLInputElement>("#" + prefix + "-enabled");
     const options = get<HTMLElement>("#" + prefix + "-options");
-    const text = get<HTMLInputElement>("#" + prefix + "-text");
-    const logo = get<HTMLSelectElement>("#" + prefix + "-logo");
-    const logoSize = get<HTMLInputElement>("#" + prefix + "-logo-size");
-    const logoOnRight = get<HTMLInputElement>("#" + prefix + "-logo-right");
-    const justify = get<HTMLInputElement>("#" + prefix + "-justify");
-    const justifyValue = get<HTMLOutputElement>("#" + prefix + "-justify-value");
-    const width = get<HTMLInputElement>("#" + prefix + "-width");
-    const height = get<HTMLInputElement>("#" + prefix + "-height");
-    const uploadButton = get<HTMLButtonElement>("#" + prefix + "-upload-logo");
-    const fileInput = get<HTMLInputElement>("#" + prefix + "-logo-file");
-    const logoStatus = get<HTMLElement>("#" + prefix + "-logo-status");
-    const status = get<HTMLElement>("#" + prefix + "-status");
+    const htmlEditor = get<HTMLTextAreaElement>("#" + prefix + "-html-editor");
+    const applyHtml = get<HTMLButtonElement>("#" + prefix + "-html-apply");
+    const htmlStatus = get<HTMLElement>("#" + prefix + "-html-status");
 
     enabled.checked = overlay.enabled;
     options.hidden = !overlay.enabled;
-    text.value = overlay.text;
-    logoSize.value = String(overlay.logoSize);
-    if (overlay.logoOnRight === undefined) overlay.logoOnRight = overlay.layout === "logo-right";
-    if (overlay.justify === undefined) overlay.justify = 50;
-    delete overlay.layout;
-    logoOnRight.checked = overlay.logoOnRight;
-    justify.value = String(overlay.justify);
+    const defaultHtml = prefix === "header"
+      ? '<div style="display:flex;align-items:center;width:100%;height:100%;padding:0 24px;font:700 22px system-ui,sans-serif;color:var(--pmaker-text)"><span>Presentation title</span></div>'
+      : '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;font:500 14px system-ui,sans-serif;color:var(--pmaker-text)"><span>Speaker / course</span><span>Course · Date</span></div>';
+    htmlEditor.value = overlay.contentHtml ?? actions.getLegacyContentHtml?.(overlay) ?? defaultHtml;
 
-    function refreshLogoOptions(): void {
-      const selected = overlay.logo ?? "";
-      const paths = new Set(actions.getLogoAssets?.() ?? []);
-      if (overlay.logo) paths.add(overlay.logo);
-      logo.replaceChildren();
-      const noLogo = document.createElement("option");
-      noLogo.value = "";
-      noLogo.textContent = "No logo";
-      logo.append(noLogo);
-      for (const path of paths) {
-        const option = document.createElement("option");
-        option.value = path;
-        option.textContent = path.split("/").pop() ?? path;
-        logo.append(option);
-      }
-      logo.value = selected;
-      logoStatus.textContent = overlay.logo
-        ? (overlay.logo.split("/").pop() ?? overlay.logo)
-        : "Optional image stored in this presentation.";
+    function updateHtmlState(): void {
+      const isApplied = overlay.contentHtml !== undefined && htmlEditor.value === overlay.contentHtml;
+      applyHtml.disabled = isApplied;
+      htmlStatus.textContent = isApplied
+        ? "HTML content is applied to the presentation."
+        : overlay.contentHtml === undefined
+          ? "Legacy content · apply to switch to the HTML editor."
+          : "Edits are local until you apply them.";
     }
-    function refreshDimensions(): void {
-      width.value = String(Math.round(overlay.bounds.width * slideSize.width));
-      height.value = String(Math.round(overlay.bounds.height * slideSize.height));
-    }
-    function refresh(): void {
-      enabled.checked = overlay.enabled;
-      options.hidden = !overlay.enabled;
-      text.value = overlay.text;
-      logoSize.value = String(overlay.logoSize);
-      logoOnRight.checked = overlay.logoOnRight;
-      justify.value = String(overlay.justify);
-      updateJustifyLabel();
-      refreshLogoOptions();
-      refreshDimensions();
-      status.textContent = overlay.enabled ? "Enabled" : "Disabled";
-    }
-
-    overlay.bounds.x = (1 - overlay.bounds.width) / 2;
-    overlay.bounds.y = overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025;
 
     enabled.addEventListener("change", () => {
       overlay.enabled = enabled.checked;
@@ -318,90 +271,41 @@ export function mountPresentationSettingsSidebar(
       changed();
       actions.onContentChange?.();
     });
-    text.addEventListener("input", () => {
-      overlay.text = text.value.slice(0, 1000);
-      changed();
-    });
-    logo.addEventListener("change", () => {
-      overlay.logo = logo.value || undefined;
-      refreshLogoOptions();
-      changed();
-    });
-    logoSize.addEventListener("change", () => {
-      overlay.logoSize = clampNumber(logoSize.value, 12, 256, overlay.logoSize);
-      logoSize.value = String(overlay.logoSize);
-      changed();
-    });
-    logoOnRight.addEventListener("change", () => {
-      overlay.logoOnRight = logoOnRight.checked;
-      changed();
-    });
-    function updateJustifyLabel(): void {
-      const value = Number(justify.value);
-      justifyValue.value = value === 50 ? "Center" : value < 50 ? value + " · Left" : value + " · Right";
-    }
-    justify.addEventListener("input", () => {
-      overlay.justify = clampNumber(justify.value, 0, 100, 50);
-      updateJustifyLabel();
-      changed();
-    });
-    width.addEventListener("change", () => {
-      const pixels = clampNumber(width.value, 80, slideSize.width, overlay.bounds.width * slideSize.width);
-      overlay.bounds.width = pixels / slideSize.width;
-      overlay.bounds.x = (1 - overlay.bounds.width) / 2;
-      refreshDimensions();
-      changed();
-    });
-    height.addEventListener("change", () => {
-      const maximumHeight = slideSize.height * 0.975;
-      const pixels = clampNumber(height.value, 32, maximumHeight, overlay.bounds.height * slideSize.height);
-      overlay.bounds.height = pixels / slideSize.height;
-      overlay.bounds.y = overlay.type === "header" ? 0.025 : 1 - overlay.bounds.height - 0.025;
-      refreshDimensions();
-      changed();
-    });
 
-    uploadButton.disabled = !actions.onAddLogo;
-    uploadButton.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-      const supportedImage = ["png", "jpg", "jpeg", "webp", "gif", "svg", "avif"].includes(extension);
-      if (!file.type.startsWith("image/") || !supportedImage || file.size > 10 * 1024 * 1024) {
-        logoStatus.textContent = "Choose an image smaller than 10 MB.";
-        fileInput.value = "";
+    htmlEditor.addEventListener("input", updateHtmlState);
+    htmlEditor.addEventListener("keydown", (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        applyHtml.click();
+      }
+    });
+    applyHtml.addEventListener("click", () => {
+      if (htmlEditor.value.length > 20000) {
+        htmlStatus.textContent = "Keep the HTML under 20,000 characters.";
         return;
       }
-      if (!actions.onAddLogo) {
-        logoStatus.textContent = "Image upload is unavailable.";
-        return;
-      }
-      uploadButton.disabled = true;
-      logoStatus.textContent = "Adding image…";
-      try {
-        overlay.logo = await actions.onAddLogo(file);
-        refreshLogoOptions();
-        changed();
-      } catch {
-        logoStatus.textContent = "Could not add this image.";
-      } finally {
-        uploadButton.disabled = false;
-        fileInput.value = "";
-      }
+      overlay.contentHtml = htmlEditor.value;
+      delete overlay.text;
+      delete overlay.logo;
+      delete overlay.logoSize;
+      delete overlay.justify;
+      delete overlay.logoOnRight;
+      delete overlay.layout;
+      changed();
+      updateHtmlState();
+      htmlStatus.textContent = "HTML content applied and saved in the open document.";
     });
 
-    refresh();
-    const styleEditor = mountStyleEditor(
-      get("#" + prefix + "-customize-slot"), overlay.style,
-      () => { renderStylePresets(); changed(); }
-    );
     const renderStylePresets = mountStylePresets(
-      get<HTMLElement>("#" + prefix + "-style-presets"), overlay.style, palette, changed, "text",
-      () => styleEditor.update()
+      get<HTMLElement>("#" + prefix + "-style-presets"),
+      overlay.style,
+      palette,
+      changed,
+      "text"
     );
+    renderStylePresets();
+    updateHtmlState();
   }
-
   function mountStylePresets(
     target: HTMLElement,
     style: SlideCounterOverlayStyle,

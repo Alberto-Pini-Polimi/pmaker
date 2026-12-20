@@ -135,22 +135,20 @@ they are not copied into individual slide HTML files.
 The `presentation.overlays` array supports three semantic components:
 
 - `slide-counter`: current slide number, optionally with the total.
-- `header`: shared text with an optional logo, fixed to the top edge.
-- `footer`: shared text with an optional logo, fixed to the bottom edge.
+- `header`: document-wide custom HTML content.
+- `footer`: document-wide custom HTML content.
 
-Each overlay stores `enabled`, normalized `bounds`, `safeMargin` and a
-constrained `style`. Header and footer additionally store `text`, optional
-`logo` (a relative path to an image inside the archive), `logoSize`,
-`justify` (horizontal content alignment from 0 to 100) and `logoOnRight`.
-Their width and height can be edited in slide pixels; their top/bottom position
-is fixed by the renderer. The previous `layout` field is accepted as a legacy
-value when reading existing documents.
+Each overlay stores `enabled`, a normalized movable `bounds` rectangle,
+`safeMargin` and a constrained `style`. Header and footer additionally store
+`contentHtml`, an HTML fragment (maximum 20,000 characters) rendered inside
+an isolated sandboxed iframe. Their style presets control the container fill,
+border and shape; the HTML fragment controls its inner content. Older v1
+documents may still contain the legacy text, logo, alignment and layout fields;
+they continue to render until custom HTML is applied in the inspector.
 
-The inspector's three accordion sections start collapsed. The eight position
-anchors and direct preview move/resize remain specific to the slide counter.
-Header and footer have three palette-aware style presets and manual overrides.
-Uploaded logos are stored under `assets/overlays/`, so they are included in
-every saved or exported `.pmaker` file.
+All three overlays can be moved and resized directly on the preview. The
+inspector's three accordion sections start collapsed and provide palette-aware
+style presets for header and footer.
 
 
 A missing `presentation` property in an early version-1 document is interpreted

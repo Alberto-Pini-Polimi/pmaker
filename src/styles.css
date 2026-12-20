@@ -3112,3 +3112,66 @@ body[data-pmaker-theme="dark"] .presentation-settings-dialog .overlay-setting-fi
   background: #1d2432;
 }
 .app-shell[data-theme="dark"] .overlay-style-preset-card.is-selected { background: #20382d; }
+
+/* Custom header/footer fragments are isolated in their own sandboxed frame. */
+.presentation-overlay-html {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.presentation-overlay-layer.is-editing .presentation-overlay.is-editing .presentation-overlay-html {
+  pointer-events: none;
+}
+.overlay-html-editor {
+  display: block;
+  width: 100%;
+  min-height: 156px;
+  max-height: 300px;
+  resize: vertical;
+  padding: 10px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  outline: 0;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+}
+.overlay-html-editor:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.overlay-html-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.overlay-html-status {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+.overlay-html-apply {
+  min-height: 31px;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  font-size: 10px;
+}
+.overlay-html-apply:disabled { opacity: .48; cursor: not-allowed; }
+.app-shell[data-theme="dark"] .overlay-html-editor {
+  border-color: var(--line-strong);
+  background: #222938;
+  color: #e6eaf2;
+}

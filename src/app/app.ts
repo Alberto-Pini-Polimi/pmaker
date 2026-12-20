@@ -5,6 +5,7 @@ import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   getPresentationSettings,
   type DeckManifest,
+  type HeaderFooterOverlay,
   type OverlayBounds,
   type PresentationSettings,
   type PresentationOverlay,
@@ -553,19 +554,7 @@ export function mountApp(root: HTMLElement): void {
           syncOverlayPositionFooter();
         },
         onContentChange: () => settingsScrollbar?.refresh(),
-        getLogoAssets: () => session?.document.files
-          .filter((file) => /\.(?:png|jpe?g|webp|gif|svg|avif)$/i.test(file.path))
-          .map((file) => file.path) ?? [],
-        onAddLogo: async (file) => {
-          if (!session) throw new Error("No presentation is open.");
-          const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
-          const path = "assets/overlays/" + crypto.randomUUID() + "." + extension;
-          session.document.files.push({
-            path,
-            data: new Uint8Array(await file.arrayBuffer())
-          });
-          return path;
-        }
+        getLegacyContentHtml: (overlay) => createLegacyOverlayMarkup(overlay)
       }
     );
     syncOverlayPositionFooter();
@@ -596,9 +585,7 @@ export function mountApp(root: HTMLElement): void {
 
   function syncOverlayPositionFooter(): void {
     const anyOverlayEnabled = Boolean(session &&
-      getPresentationSettings(session.document.manifest).overlays.some(
-        (overlay) => overlay.type === "slide-counter" && overlay.enabled
-      )
+      getPresentationSettings(session.document.manifest).overlays.some((overlay) => overlay.enabled)
     );
     overlayEditPositionFooterButton.hidden = !anyOverlayEnabled || overlayEditing;
     finishOverlayEditingButton.hidden = !overlayEditing;
@@ -666,38 +653,23 @@ export function mountApp(root: HTMLElement): void {
           element.setAttribute("aria-label", "Slide " + currentNumber);
         }
       } else {
-        element.className = "presentation-overlay presentation-text-overlay " + overlay.type + "-overlay";
-        element.setAttribute("aria-label", (overlay.type === "header" ? "Header: " : "Footer: ") + overlay.text);
-        const content = document.createElement("div");
-        content.className = "presentation-overlay-content";
-        const justify = overlay.justify ?? 50;
-        content.style.left = justify + "%";
-        content.style.transform = "translate(-" + justify + "%, -50%)";
-        const text = document.createElement("span");
-        text.className = "presentation-overlay-text";
-        text.textContent = overlay.text;
-        text.style.textAlign = overlay.style.textAlign;
-        const logoUrl = overlay.logo ? getOverlayLogoDataUrl(overlay.logo) : undefined;
-        if (logoUrl) {
-          const logo = document.createElement("img");
-          logo.className = "presentation-overlay-logo";
-          logo.src = logoUrl;
-          logo.alt = "";
-          logo.draggable = false;
-          logo.style.width = overlay.logoSize + "px";
-          logo.style.height = overlay.logoSize + "px";
-          if (overlay.logoOnRight ?? overlay.layout === "logo-right") content.append(text, logo);
-          else content.append(logo, text);
-        } else {
-          content.append(text);
-        }
-        element.append(content);
+        element.className = "presentation-overlay presentation-html-overlay " + overlay.type + "-overlay";
+        element.setAttribute("aria-label", "Presentation " + overlay.type + " content");
+        const frame = document.createElement("iframe");
+        frame.className = "presentation-overlay-html";
+        frame.title = "Presentation " + overlay.type + " content";
+        frame.setAttribute("sandbox", "allow-scripts allow-forms allow-popups");
+        frame.referrerPolicy = "no-referrer";
+        frame.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media";
+        frame.allowFullscreen = true;
+        frame.srcdoc = createOverlaySrcDoc(overlay.contentHtml ?? createLegacyOverlayMarkup(overlay), overlay.style);
+        element.append(frame);
       }
       applyOverlayAppearance(element, overlay);
-      if (overlayEditing && overlay.type === "slide-counter") {
+      if (overlayEditing) {
         element.classList.add("is-editing");
         element.setAttribute("role", "group");
-        element.setAttribute("aria-label", "Slide counter. Drag to move; drag the bottom-right handle to resize.");
+        element.setAttribute("aria-label", "Presentation " + overlay.type + ". Drag to move; drag the bottom-right handle to resize.");
         const safeArea = document.createElement("span");
         safeArea.className = "overlay-safe-boundary";
         safeArea.style.inset = `${-overlay.safeMargin}px`;
@@ -708,7 +680,6 @@ export function mountApp(root: HTMLElement): void {
         resizeHandle.setAttribute("aria-hidden", "true");
         element.append(safeArea, resizeHandle);
         bindOverlayPointerEditing(element, overlay);
-        if (!overlay.enabled) element.classList.add("is-disabled");
       }
       presentationOverlayLayer.append(element);
     }
@@ -718,17 +689,8 @@ export function mountApp(root: HTMLElement): void {
 
   function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
     const { bounds, style } = overlay;
-    if (overlay.type === "slide-counter") {
-      element.style.left = `${bounds.x * 100}%`;
-      element.style.top = `${bounds.y * 100}%`;
-    } else {
-      const width = bounds.width;
-      const height = bounds.height;
-      element.style.left = `${(1 - width) * 50}%`;
-      element.style.top = overlay.type === "header"
-        ? "2.5%"
-        : `${(1 - height - 0.025) * 100}%`;
-    }
+    element.style.left = `${bounds.x * 100}%`;
+    element.style.top = `${bounds.y * 100}%`;
     element.style.width = `${bounds.width * 100}%`;
     element.style.height = `${bounds.height * 100}%`;
     element.style.color = style.textColor;
@@ -770,6 +732,43 @@ export function mountApp(root: HTMLElement): void {
       binary += String.fromCharCode(...chunk);
     }
     return "data:" + mime + ";base64," + btoa(binary);
+  }
+
+  function escapeOverlayMarkup(value: string): string {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function createLegacyOverlayMarkup(overlay: HeaderFooterOverlay): string {
+    const logoUrl = overlay.logo ? getOverlayLogoDataUrl(overlay.logo) : undefined;
+    const logoMarkup = logoUrl
+      ? '<img src="' + logoUrl + '" alt="" style="width:' + (overlay.logoSize ?? 32) +
+        'px;height:' + (overlay.logoSize ?? 32) + 'px;object-fit:contain">'
+      : "";
+    const textMarkup = "<span>" + escapeOverlayMarkup(overlay.text ?? "") + "</span>";
+    const logoOnRight = overlay.logoOnRight ?? overlay.layout === "logo-right";
+    const content = logoOnRight ? textMarkup + logoMarkup : logoMarkup + textMarkup;
+    const justify = Math.max(0, Math.min(100, overlay.justify ?? 50));
+    return '<div style="position:absolute;left:' + justify + '%;top:50%;transform:translate(-' +
+      justify + '%, -50%);display:flex;align-items:center;gap:12px;max-width:100%;' +
+      'font-family:system-ui,sans-serif;font-size:' + overlay.style.fontSize +
+      'px;font-weight:' + overlay.style.fontWeight + ';color:var(--pmaker-text);white-space:nowrap">' +
+      content + "</div>";
+  }
+
+  function createOverlaySrcDoc(markup: string, style: PresentationOverlay["style"]): string {
+    const fontFamily = style.fontFamily === "serif"
+      ? "Georgia,serif"
+      : style.fontFamily === "monospace"
+        ? "ui-monospace,SFMono-Regular,Menlo,monospace"
+        : "Inter,ui-sans-serif,system-ui,sans-serif";
+    return '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>:root{--pmaker-text:' + style.textColor + ';--pmaker-accent:' + style.borderColor + '}' +
+      '*,*::before,*::after{box-sizing:border-box}' +
+      'html,body{width:100%;height:100%;min-height:100%;margin:0;padding:0;overflow:hidden;background:transparent}' +
+      'body{position:relative;color:var(--pmaker-text);font-family:' + fontFamily + ';font-size:' +
+      style.fontSize + 'px;font-weight:' + style.fontWeight + '}iframe{max-width:100%;border:0}</style></head><body>' +
+      markup + "</body></html>";
   }
 
   function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {

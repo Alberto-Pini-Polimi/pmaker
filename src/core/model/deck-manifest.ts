@@ -72,17 +72,17 @@ export interface HeaderFooterOverlay {
   bounds: OverlayBounds;
   /** Extra exclusion margin around the visible overlay, in slide pixels. */
   safeMargin: number;
-  text: string;
-  /** Optional path to an image asset stored in the .pmaker archive. */
-  logo?: string;
-  logoSize: number;
-  /** Horizontal alignment point for the combined logo/text group (0 = left, 50 = center, 100 = right). */
-  justify: number;
-  /** When true, the logo follows the text instead of preceding it. */
-  logoOnRight: boolean;
-  /** Legacy field accepted when reading documents created by the previous overlay editor. */
-  layout?: "logo-left" | "logo-right" | "logo-top";
+  /** HTML fragment rendered inside an isolated, sandboxed iframe. */
+  contentHtml?: string;
   style: SlideCounterOverlayStyle;
+
+  /** Legacy fields retained so existing format-version-1 documents remain readable. */
+  text?: string;
+  logo?: string;
+  logoSize?: number;
+  justify?: number;
+  logoOnRight?: boolean;
+  layout?: "logo-left" | "logo-right" | "logo-top";
 }
 
 export type PresentationOverlay = SlideCounterOverlay | HeaderFooterOverlay;
@@ -141,10 +141,11 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         enabled: false,
         bounds: { x: 0.035, y: 0.025, width: 0.93, height: 0.09 },
         safeMargin: 12,
-        text: "Presentation title",
-        logoSize: 40,
-        justify: 50,
-        logoOnRight: false,
+        contentHtml: [
+          '<div style="display:flex;align-items:center;width:100%;height:100%;padding:0 24px;font:700 22px system-ui,sans-serif;color:var(--pmaker-text)">',
+          '  <span>Presentation title</span>',
+          '</div>'
+        ].join("\n"),
         style: {
           fontFamily: "system",
           fontSize: 22,
@@ -166,10 +167,12 @@ export function createDefaultPresentationSettings(): PresentationSettings {
         enabled: false,
         bounds: { x: 0.035, y: 0.885, width: 0.93, height: 0.09 },
         safeMargin: 12,
-        text: "Presentation footer",
-        logoSize: 32,
-        justify: 50,
-        logoOnRight: false,
+        contentHtml: [
+          '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;font:500 14px system-ui,sans-serif;color:var(--pmaker-text)">',
+          '  <span>Speaker / course</span>',
+          '  <span>Course · Date</span>',
+          '</div>'
+        ].join("\n"),
         style: {
           fontFamily: "system",
           fontSize: 14,
@@ -427,33 +430,33 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
       if (overlayValue.format !== "current-total" && overlayValue.format !== "current") {
         throw new DeckFormatError("slide-counter.format is not supported.");
       }
+    } else if (overlayValue.contentHtml !== undefined) {
+      if (typeof overlayValue.contentHtml !== "string" || overlayValue.contentHtml.length > 20000) {
+        throw new DeckFormatError(label + ".contentHtml must be a string of at most 20000 characters.");
+      }
     } else {
+      // Read older v1 documents until the user applies the new HTML editor.
       if (typeof overlayValue.text !== "string" || overlayValue.text.length > 1000) {
-        throw new DeckFormatError(`${label}.text must be a string of at most 1000 characters.`);
+        throw new DeckFormatError(label + ".text must be a string of at most 1000 characters.");
       }
-      if (
-        overlayValue.logo !== undefined &&
-        (typeof overlayValue.logo !== "string" || !isSafeRelativePath(overlayValue.logo))
-      ) {
-        throw new DeckFormatError(`${label}.logo must be a safe relative asset path.`);
+      if (overlayValue.logo !== undefined &&
+        (typeof overlayValue.logo !== "string" || !isSafeRelativePath(overlayValue.logo))) {
+        throw new DeckFormatError(label + ".logo must be a safe relative asset path.");
       }
-      if (!isFiniteNumber(overlayValue.logoSize) || overlayValue.logoSize < 12 || overlayValue.logoSize > 256) {
-        throw new DeckFormatError(`${label}.logoSize must be between 12 and 256 pixels.`);
+      if (overlayValue.logoSize !== undefined &&
+        (!isFiniteNumber(overlayValue.logoSize) || overlayValue.logoSize < 12 || overlayValue.logoSize > 256)) {
+        throw new DeckFormatError(label + ".logoSize must be between 12 and 256 pixels.");
       }
       if (overlayValue.logoOnRight !== undefined && typeof overlayValue.logoOnRight !== "boolean") {
-        throw new DeckFormatError(`${label}.logoOnRight must be a boolean.`);
+        throw new DeckFormatError(label + ".logoOnRight must be a boolean.");
       }
-      if (
-        overlayValue.justify !== undefined &&
-        (!isFiniteNumber(overlayValue.justify) || overlayValue.justify < 0 || overlayValue.justify > 100)
-      ) {
-        throw new DeckFormatError(`${label}.justify must be between 0 and 100.`);
+      if (overlayValue.justify !== undefined &&
+        (!isFiniteNumber(overlayValue.justify) || overlayValue.justify < 0 || overlayValue.justify > 100)) {
+        throw new DeckFormatError(label + ".justify must be between 0 and 100.");
       }
-      if (
-        overlayValue.logoOnRight === undefined &&
-        !["logo-left", "logo-right", "logo-top"].includes(String(overlayValue.layout))
-      ) {
-        throw new DeckFormatError(`${label}.logoOnRight or a supported legacy layout is required.`);
+      if (overlayValue.logoOnRight === undefined &&
+        !["logo-left", "logo-right", "logo-top"].includes(String(overlayValue.layout))) {
+        throw new DeckFormatError(label + ".logoOnRight or a supported legacy layout is required.");
       }
     }
   }
