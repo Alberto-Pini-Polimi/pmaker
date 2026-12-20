@@ -40,7 +40,7 @@ import {
 import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
-import tutorialArchiveDataUrl from "../../examples/pmaker-tutorial.pmaker?inline";
+import tutorialArchiveDataUrl from "../../examples/pmaker-tutorial.pmaker?url&inline";
 
 interface DocumentSession {
   document: PmakerDocument;
