@@ -367,7 +367,7 @@ export function mountPresentationSettingsSidebar(
     });
 
     refresh();
-    const styleEditor = mountStyleEditor(
+    mountStyleEditor(
       get("#" + prefix + "-customize-slot"), overlay.style, changed
     );
   }
