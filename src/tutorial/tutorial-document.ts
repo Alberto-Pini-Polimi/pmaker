@@ -2,7 +2,7 @@ import type { PmakerDocument } from "../core/model/pmaker-document";
 import { TUTORIAL_MANIFEST } from "./tutorial-manifest";
 import tutorialStyles from "./tutorial.css?raw";
 import pmakerUiStyles from "../styles.css?raw";
-import brandMark from "../../public/pm-monogram-soft.svg?raw";
+import brandMark from "../assets/pm-monogram-soft.svg?raw";
 import gameStyles from "./game.css?raw";
 import gameScript from "./game.js?raw";
 import slide01 from "./slides/01-welcome.html?raw";

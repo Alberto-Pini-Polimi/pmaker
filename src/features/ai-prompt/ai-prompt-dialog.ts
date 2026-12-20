@@ -23,18 +23,34 @@ export function mountAiPromptDialog(
   dialog.innerHTML = `
     <form class="ai-prompt-dialog-form">
       <header class="ai-prompt-dialog-header">
-        <div>
-          <p class="ai-prompt-eyebrow">PMaker · AI WORKFLOW</p>
-          <h2 id="ai-prompt-title">Work with an AI agent</h2>
-          <p class="ai-prompt-description" id="ai-prompt-description">Choose how the selected slide should be handled.</p>
+        <div class="ai-prompt-heading">
+          <p class="ai-prompt-eyebrow">PMaker · AI STUDIO</p>
+          <h2 id="ai-prompt-title">Shape this slide</h2>
+          <p class="ai-prompt-description" id="ai-prompt-description">Choose a mode and describe the result.</p>
+        </div>
+        <div class="ai-prompt-hero-art" aria-hidden="true">
+          <svg viewBox="0 0 172 112" fill="none">
+            <rect class="ai-art-frame" x="7" y="12" width="106" height="88" rx="13"/>
+            <rect class="ai-art-card" x="18" y="23" width="84" height="66" rx="7"/>
+            <rect class="ai-art-line" x="28" y="33" width="35" height="5" rx="2.5"/>
+            <rect class="ai-art-accent" x="28" y="45" width="23" height="30" rx="4"/>
+            <rect class="ai-art-line" x="57" y="46" width="34" height="4" rx="2"/>
+            <rect class="ai-art-line" x="57" y="56" width="27" height="4" rx="2"/>
+            <rect class="ai-art-line" x="57" y="66" width="31" height="4" rx="2"/>
+            <path class="ai-art-path" d="M111 49h17m-6-6 6 6-6 6"/>
+            <circle class="ai-art-orbit" cx="143" cy="31" r="20"/>
+            <path class="ai-art-spark" d="m143 18 3.5 9.5L156 31l-9.5 3.5L143 44l-3.5-9.5L130 31l9.5-3.5L143 18Z"/>
+            <rect class="ai-art-tag" x="119" y="72" width="45" height="22" rx="8"/>
+            <path class="ai-art-tag-mark" d="M131 83h21m-5-5 5 5-5 5"/>
+          </svg>
         </div>
         <button class="ai-prompt-close" type="button" data-close aria-label="Close dialog" title="Close">×</button>
       </header>
 
       <div class="ai-prompt-step-indicator" aria-label="Workflow steps">
-        <span class="ai-prompt-step is-active" data-step="configure"><b>1</b> Prepare prompt</span>
+        <span class="ai-prompt-step is-active" data-step="configure"><b>1</b> Prompt</span>
         <span class="ai-prompt-step-divider"></span>
-        <span class="ai-prompt-step" data-step="response"><b>2</b> Review response</span>
+        <span class="ai-prompt-step" data-step="response"><b>2</b> Response</span>
       </div>
 
       <section class="ai-prompt-screen ai-prompt-config-screen" data-screen="configure">
@@ -42,21 +58,36 @@ export function mountAiPromptDialog(
           <p class="ai-prompt-context" id="ai-prompt-context"></p>
 
           <fieldset class="ai-prompt-operation">
-            <legend>What should happen to this slide?</legend>
+            <legend>Choose a mode</legend>
             <div class="ai-prompt-operation-options">
               <label class="ai-prompt-operation-card">
                 <input type="radio" name="ai-operation" value="modify" checked>
+                <span class="ai-prompt-operation-art" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none">
+                    <rect x="7" y="7" width="26" height="26" rx="6"/>
+                    <path d="M13 15h13M13 20h8"/>
+                    <path d="m22 27 7-7 3 3-7 7-4 1 1-4Z"/>
+                  </svg>
+                </span>
                 <span class="ai-prompt-operation-card-content">
-                  <span class="ai-prompt-operation-title">Modify this slide</span>
-                  <span class="ai-prompt-operation-description">Keep its content and structure. Apply only the changes you describe.</span>
+                  <span class="ai-prompt-operation-title">Edit in place</span>
+                  <span class="ai-prompt-operation-description">Keep the slide. Make targeted changes.</span>
                 </span>
                 <span class="ai-prompt-operation-check" aria-hidden="true">✓</span>
               </label>
               <label class="ai-prompt-operation-card">
                 <input type="radio" name="ai-operation" value="replace">
+                <span class="ai-prompt-operation-art" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none">
+                    <rect x="8" y="9" width="21" height="23" rx="5"/>
+                    <path d="M14 15h9M14 20h7"/>
+                    <path d="M25 7h3a4 4 0 0 1 4 4v3m-4-3 4 3 3-4"/>
+                    <path d="M29 24h4m-2-2v4"/>
+                  </svg>
+                </span>
                 <span class="ai-prompt-operation-card-content">
-                  <span class="ai-prompt-operation-title">Replace this slide completely</span>
-                  <span class="ai-prompt-operation-description">Start over with a new composition, while matching the deck's theme and overlay-safe area.</span>
+                  <span class="ai-prompt-operation-title">Rebuild from scratch</span>
+                  <span class="ai-prompt-operation-description">Create a new composition in the deck's style.</span>
                 </span>
                 <span class="ai-prompt-operation-check" aria-hidden="true">✓</span>
               </label>
@@ -64,9 +95,9 @@ export function mountAiPromptDialog(
           </fieldset>
 
           <label class="ai-prompt-field ai-prompt-request-field" for="ai-prompt-request">
-            <span id="ai-prompt-request-label">What should change?</span>
+            <span id="ai-prompt-request-label">Change request</span>
             <textarea id="ai-prompt-request" rows="4" maxlength="8000" required
-              placeholder="Describe the changes, what to keep and what to improve…"></textarea>
+              placeholder="List the changes you want…"></textarea>
           </label>
 
           <div class="ai-prompt-options">
@@ -113,17 +144,17 @@ export function mountAiPromptDialog(
           <label class="ai-prompt-reference">
             <input id="ai-prompt-reference" type="checkbox" checked>
             <span><b>Match the surrounding slides</b>
-              <small id="ai-prompt-reference-description">Use nearby slides as references for the deck's theme and visual style.</small>
+              <small id="ai-prompt-reference-description">Borrow the deck's visual style.</small>
             </span>
           </label>
-          <p class="ai-prompt-privacy">The generated prompt includes the slide counter's reserved area. Nothing is sent or changed yet.</p>
+          <p class="ai-prompt-privacy">Nothing changes until you apply.</p>
         </div>
 
         <footer class="ai-prompt-dialog-footer">
           <p id="ai-prompt-config-status" class="ai-prompt-status" role="status" aria-live="polite"></p>
           <div class="ai-prompt-actions">
             <button class="ai-prompt-button ai-prompt-button-secondary" type="button" data-close>Cancel</button>
-            <button class="ai-prompt-button ai-prompt-button-primary" id="ai-prompt-copy" type="submit">Copy prompt &amp; send to agent</button>
+            <button class="ai-prompt-button ai-prompt-button-primary" id="ai-prompt-copy" type="submit">Copy prompt</button>
           </div>
         </footer>
       </section>
@@ -131,19 +162,25 @@ export function mountAiPromptDialog(
       <section class="ai-prompt-screen ai-prompt-response-screen" data-screen="response" hidden>
         <div class="ai-prompt-dialog-body">
           <div class="ai-prompt-response-intro">
-            <span class="ai-prompt-response-icon" aria-hidden="true">✓</span>
-            <div><h3>Prompt copied</h3><p>Send it to your AI agent, then paste its complete HTML response below.</p></div>
+            <span class="ai-prompt-response-icon" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <rect x="8" y="5" width="20" height="27" rx="4"/>
+                <path d="M13 13h10M13 19h8"/>
+                <path d="m22 27 4 4 8-10"/>
+              </svg>
+            </span>
+            <div><h3>Prompt ready</h3><p>Send it to your agent, then paste the HTML reply here.</p></div>
           </div>
           <div class="ai-prompt-response-meta">
             <span id="ai-prompt-response-mode"></span>
-            <button class="ai-prompt-text-button" type="button" id="ai-prompt-copy-again">Copy prompt again</button>
+            <button class="ai-prompt-text-button" type="button" id="ai-prompt-copy-again">Copy prompt</button>
           </div>
           <label class="ai-prompt-field ai-prompt-agent-field" for="ai-prompt-agent-response">
-            <span>Agent response · complete HTML document</span>
+            <span>Complete HTML response</span>
             <textarea id="ai-prompt-agent-response" rows="14" maxlength="1000000" spellcheck="false"
-              placeholder="Paste the agent's complete HTML response here…"></textarea>
+              placeholder="Paste complete HTML here…"></textarea>
           </label>
-          <p class="ai-prompt-agent-hint">Your current slide stays unchanged until you apply. A single complete HTML document is required; multiple slides and partial snippets are rejected.</p>
+          <p class="ai-prompt-agent-hint">One complete slide document · up to 1 MB</p>
         </div>
         <footer class="ai-prompt-dialog-footer ai-prompt-response-footer">
           <p id="ai-prompt-response-status" class="ai-prompt-status" role="status" aria-live="polite"></p>
@@ -202,18 +239,18 @@ export function mountAiPromptDialog(
     stepConfigure.classList.toggle("is-active", !isResponse);
     stepResponse.classList.toggle("is-active", isResponse);
     description.textContent = isResponse
-      ? "Paste the response from your AI agent and apply it to the selected slide."
-      : "Choose how the selected slide should be handled.";
+      ? "Paste your agent's HTML reply."
+      : "Choose a mode and describe the slide.";
     if (isResponse) responseInput.focus();
     else requestInput.focus();
   }
 
   function updateOperationUI(): void {
     operation = selectedValue<AiPromptOperation>("ai-operation", "modify");
-    requestLabel.textContent = operation === "modify" ? "What should change?" : "What should this slide contain?";
+    requestLabel.textContent = operation === "modify" ? "What should change?" : "New slide brief";
     requestInput.placeholder = operation === "modify"
       ? "Describe the changes, what to keep and what to improve…"
-      : "Describe the new message, content, audience and visual idea…";
+      : "Describe the new slide…";
     applyButton.textContent = operation === "modify" ? "Apply changes" : "Replace slide";
     responseMode.textContent = operation === "modify"
       ? "Applying changes to " + (activeContext?.slideTitle ?? "current slide")
