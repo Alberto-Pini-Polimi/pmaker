@@ -142,7 +142,7 @@
     window.clearTimeout(idleTimer);
     idleTimer = window.setTimeout(function () {
       document.body.classList.add('is-idle');
-    }, 2500);
+    }, 1200);
   }
 
   frame.addEventListener('load', function () {
@@ -156,8 +156,8 @@
     var message = event.data;
     if (!message || typeof message !== 'object') return;
     if (message.pmakerPlayer === 'key') {
+      // Keyboard and clicks move the slides without bringing the controls back.
       handleKey(message.key);
-      wake();
     } else if (message.pmakerPlayer === 'activity') {
       wake();
     } else if (message.slideui === 'build-state') {

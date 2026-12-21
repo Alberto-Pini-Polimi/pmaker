@@ -859,7 +859,7 @@ export function mountApp(root: HTMLElement): void {
       presentationHintTimer = window.setTimeout(() => {
         presentationHint.hidden = true;
         presentationHintTimer = undefined;
-      }, 2600);
+      }, 1500);
       requestAnimationFrame(() => {
         updatePreviewScale();
         previewFrame.focus();

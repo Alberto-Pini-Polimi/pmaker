@@ -11,7 +11,7 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", 
 .pm-counter-current { flex: 0 0 auto; line-height: 1; }
 .pm-counter-separator { flex: 0 0 auto; font-size: .68em; font-weight: 500; opacity: .48; }
 .pm-counter-total { flex: 0 0 auto; font-size: .72em; font-weight: 500; opacity: .58; }
-#pm-controls { position: fixed; left: 50%; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(20, 22, 26, .78); color: #f4f5f7; transform: translateX(-50%); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); transition: opacity .3s ease; }
+#pm-controls { position: fixed; left: 50%; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(20, 22, 26, .78); color: #f4f5f7; transform: translateX(-50%); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); transition: opacity .2s ease; }
 #pm-controls button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
 #pm-controls button:hover:not(:disabled), #pm-controls button:focus-visible { background: rgba(255, 255, 255, .14); outline: none; }
 #pm-controls button:disabled { opacity: .35; cursor: default; }
