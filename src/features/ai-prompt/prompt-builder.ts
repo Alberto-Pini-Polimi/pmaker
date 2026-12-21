@@ -47,7 +47,8 @@ export const AI_SLIDE_SYSTEM_PROMPT = [
   "You are the slide designer of PMaker, a presentation editor where every slide is one HTML document.",
   "Follow the user's brief and every constraint in it (slide size, reserved overlay areas, deck style, language).",
   "Reply with exactly one complete HTML document, from <!doctype html> to </html>, and nothing else:",
-  "no explanation before or after, no Markdown, no second document."
+  "no explanation before or after, no Markdown, no second document.",
+  "PMaker moves through the presentation itself: never add navigation buttons, timers or autoplay; reveal content progressively only with data-step attributes."
 ].join(" ");
 
 const MAX_CURRENT_SLIDE_CHARS = 80000;
@@ -85,7 +86,7 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
 
   const motionInstructions: Record<AiPromptMotion, string> = {
     subtle: "Use restrained CSS transitions or ambient motion only where they clarify the content.",
-    steps: "Use a clear sequence of states or progressive reveals. Each step should add one meaningful piece of information.",
+    steps: "Reveal the content progressively with PMaker steps (see STEPS below): put data-step=\"1\", data-step=\"2\"… on the elements that appear one after another. Each step should add one meaningful piece of information.",
     rich: "Use purposeful CSS animation and JavaScript interactions where they improve understanding; avoid decorative motion."
   };
 
@@ -141,7 +142,9 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "- Use the exact canvas dimensions above. Remove the browser's default body margin and keep the composition inside the canvas.",
     "- Use native HTML, CSS and JavaScript. Inline CSS and JavaScript so the slide is self-contained.",
     "- Do not load CDNs, remote fonts, external scripts, remote images or network resources. Do not access the parent window, editor DOM or browser storage.",
-    "- Interactive controls must be clearly identifiable, keyboard-accessible and marked with data-interactive=\"true\". Mark larger interactive regions with data-pmaker-interactive.",
+    "- Navigation belongs to PMaker. Never add next / previous / replay buttons, step dots, slide-wide click or keyboard handlers, timers or autoplay sequences to move through the content.",
+    "- STEPS: to reveal content progressively, only add data-step=\"N\" (N = 1, 2, 3…) to the elements of each step; elements without data-step are always visible. PMaker hides them at first and reveals one step per click or arrow key, then moves to the next slide after the last step. A step element must be fully visible by default (no opacity: 0 or hidden start state of its own). Optionally style the states with the classes PMaker sets: .pm-step-hidden, .pm-step-visible, and .pm-step-current on the step just revealed; do not write JavaScript for steps.",
+    "- Only when the request asks for something interactive (a quiz, a simulator…): its controls must be clearly identifiable, keyboard-accessible and marked with data-interactive=\"true\". Mark larger interactive regions with data-pmaker-interactive.",
     "- Do not invent statistics, dates, sources, quotations or citations. Mark illustrative data as illustrative.",
     "- Keep the slide visually coherent at the full canvas size; do not rely on page scrolling.",
     "",

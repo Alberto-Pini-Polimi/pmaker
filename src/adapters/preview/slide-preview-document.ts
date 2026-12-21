@@ -1,4 +1,5 @@
 import type { PmakerDocument } from "../../core/model/pmaker-document";
+import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
 
 interface ResolvedReference {
   path: string;
@@ -46,6 +47,7 @@ export function createSlidePreviewSrcDoc(
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
   inlineSlideResources(parsed, document, slidePath);
+  injectStepRuntime(parsed);
   injectPreviewTextEditing(parsed, slideId, previewRevision);
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
@@ -62,7 +64,16 @@ export function createStandaloneSlideDocument(
 ): Document {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   inlineSlideResources(parsed, document, slidePath);
+  injectStepRuntime(parsed);
   return parsed;
+}
+
+/** Adds PMaker's native data-step runtime at the end of the slide. */
+function injectStepRuntime(parsed: Document): void {
+  const script = parsed.createElement("script");
+  script.setAttribute("data-pmaker-steps", "");
+  script.textContent = stepRuntimeScript;
+  parsed.body.append(script);
 }
 
 function inlineSlideResources(
