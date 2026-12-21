@@ -260,3 +260,34 @@ HTML document of the answer to the target slide.
   The result replaces the target slide even if another slide is selected, as
   one undo step; it is dropped if the slide was deleted or another
   presentation was opened meanwhile.
+
+## Create in 3 steps (phase 4)
+
+`src/features/three-step/` turns a pasted text into a deck: structure (plan),
+content (text of each slide, no design), design (finished HTML slide).
+
+- The plan is edited as text (`# Chapter` / `- Title :: brief`); the AI's JSON
+  answer is converted to that format. Creating the plan adds draft slides
+  (`<meta name="pmaker-draft">`) that show their content plainly, so the deck
+  can be read at every stage. Draft slides are never used as style references.
+- Content is stored in the archive as `pmaker/content.json` (source text and,
+  per slide id: brief, title, points, exact data, speaker notes, stage, and the
+  content used for the current design). See `src/core/model/deck-content.ts`.
+- Design uses the regular slide prompt (rebuild) with the content as request,
+  then `slide-check.ts` checks the result: own navigation, internet resources
+  and, laid out in a hidden frame without scripts, text outside the canvas,
+  cut off by its container or over an overlay's reserved area. One repair is
+  asked with FIND/REPLACE blocks; the better version is kept.
+- Once designed, the HTML is the reference. Editing a slide's content marks it
+  "to update"; the update is a targeted edit of the existing HTML.
+- "Generate everything" chains the three steps with Claude. Every step also
+  has a copy/paste route. Before a change of several designed slides, their
+  HTML is copied to `backups/<date_time>/` inside the .pmaker.
+
+### Targeted modifications
+
+"Edit in place" in the AI prompt now asks for FIND/REPLACE blocks
+(`src/features/ai-prompt/edit-blocks.ts`) instead of a whole document, so
+manual retouching is kept. A pasted answer may be blocks or a complete
+document. With a connected Claude, if the blocks do not apply, the complete
+document is asked once.

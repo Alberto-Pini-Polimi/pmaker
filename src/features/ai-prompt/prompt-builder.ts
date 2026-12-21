@@ -37,6 +37,11 @@ export interface AiPromptOptions {
   composition: AiPromptComposition;
   motion: AiPromptMotion;
   useDeckStyleReferences: boolean;
+  /**
+   * How a modification is returned: targeted FIND/REPLACE blocks (default,
+   * keeps manual retouching) or the complete document (fallback).
+   */
+  modifyFormat?: "edits" | "document";
 }
 
 /**
@@ -50,6 +55,19 @@ export const AI_SLIDE_SYSTEM_PROMPT = [
   "no explanation before or after, no Markdown, no second document.",
   "PMaker moves through the presentation itself: never add navigation buttons, timers or autoplay; reveal content progressively only with data-step attributes."
 ].join(" ");
+
+/** System prompt for targeted modifications (FIND/REPLACE blocks). */
+export const AI_EDIT_SYSTEM_PROMPT = [
+  "You are the slide editor of PMaker, a presentation editor where every slide is one HTML document.",
+  "You change existing slides with targeted FIND/REPLACE blocks so that everything you do not touch stays exactly as it is.",
+  "Follow the user's request and every constraint in the brief (slide size, reserved overlay areas, deck style, language).",
+  "Reply with the blocks only: no explanation, no complete document.",
+  "PMaker moves through the presentation itself: never add navigation buttons, timers or autoplay; reveal content progressively only with data-step attributes."
+].join(" ");
+
+export function systemPromptFor(options: Pick<AiPromptOptions, "operation" | "modifyFormat">): string {
+  return options.operation === "modify" && options.modifyFormat !== "document" ? AI_EDIT_SYSTEM_PROMPT : AI_SLIDE_SYSTEM_PROMPT;
+}
 
 const MAX_CURRENT_SLIDE_CHARS = 80000;
 const MAX_STYLE_REFERENCE_CHARS = 6000;
@@ -90,7 +108,15 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     rich: "Use purposeful CSS animation and JavaScript interactions where they improve understanding; avoid decorative motion."
   };
 
-  const operationInstruction = options.operation === "modify"
+  const editBlocks = options.operation === "modify" && options.modifyFormat !== "document";
+  const operationInstruction = editBlocks
+    ? [
+        "MODIFY THE CURRENT SLIDE WITH TARGETED CHANGES.",
+        "The HTML of the current slide is the reference: it may contain manual retouching that must be kept.",
+        "Apply only the changes requested by the user, as FIND/REPLACE blocks (see OUTPUT FORMAT). Everything outside the blocks stays exactly as it is.",
+        "Keep its subject, correct information and established styling. Do not redesign unrelated sections or remove correct content."
+      ].join("\n")
+    : options.operation === "modify"
     ? [
         "MODIFY THE CURRENT SLIDE IN PLACE.",
         "Return exactly one complete HTML document for the currently selected slide.",
@@ -203,13 +229,30 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     sections.push("", "DECK STYLE", "No neighbouring slide HTML was included. Match the requested theme and use a restrained, coherent visual system.");
   }
 
-  sections.push(
-    "",
-    "OUTPUT FORMAT",
-    "- Return exactly one complete HTML document in one fenced html code block.",
-    "- Do not include commentary, explanations or Markdown outside the code block.",
-    "- Check document structure, CSS selectors, JavaScript syntax, canvas bounds, accessibility and every displayed value before returning."
-  );
+  if (editBlocks) {
+    sections.push(
+      "",
+      "OUTPUT FORMAT — FIND/REPLACE BLOCKS",
+      "- Return one or more blocks exactly in this form, and nothing else:",
+      "<<<<<<< FIND",
+      "exact lines copied from the current slide HTML",
+      "=======",
+      "the new lines that replace them",
+      ">>>>>>> REPLACE",
+      "- Each FIND part must be copied character for character from the current slide and appear only once in it: include enough surrounding lines to make it unique, but keep it short.",
+      "- To add CSS, FIND the last rule before </style> and REPLACE it with itself plus the new rules. To add an element, FIND its neighbour and REPLACE it with the neighbour plus the new element.",
+      "- Blocks are applied in order. Do not return the complete document and do not use Markdown code fences.",
+      "- Check that the result stays valid HTML inside the canvas and outside the reserved areas."
+    );
+  } else {
+    sections.push(
+      "",
+      "OUTPUT FORMAT",
+      "- Return exactly one complete HTML document in one fenced html code block.",
+      "- Do not include commentary, explanations or Markdown outside the code block.",
+      "- Check document structure, CSS selectors, JavaScript syntax, canvas bounds, accessibility and every displayed value before returning."
+    );
+  }
 
   return sections.join("\n");
 }

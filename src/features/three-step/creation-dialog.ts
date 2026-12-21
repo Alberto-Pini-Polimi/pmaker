@@ -1,0 +1,721 @@
+import { readDeckContent, writeDeckContent, type SlideContentFields } from "../../core/model/deck-content";
+import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
+import { resolveSlideAnswer, EditBlockError } from "../ai-prompt/edit-blocks";
+import {
+  buildAiPrompt,
+  systemPromptFor,
+  type AiPromptLanguage,
+  type AiPromptMotion,
+  type AiPromptOptions
+} from "../ai-prompt/prompt-builder";
+import type { AiTaskContext, CreationHost } from "./creation-host";
+import {
+  buildContentPrompt,
+  buildContentUpdateRequest,
+  buildDesignRequest,
+  buildOutlinePrompt,
+  CONTENT_SYSTEM_PROMPT,
+  OUTLINE_SYSTEM_PROMPT,
+  parseContentAnswer
+} from "./creation-prompts";
+import {
+  applySlideDesign,
+  backupSlides,
+  createSlidesFromOutline,
+  listCreationSlides,
+  readSlideHtml,
+  setSlideContent,
+  type CreationSlide
+} from "./creation-workflow";
+import { formatOutlineText, parseOutlineAnswer, parseOutlineText, type OutlineChapter } from "./outline";
+import { buildRepairRequest, findStaticSlideIssues, measureSlideIssues, type SlideIssue } from "./slide-check";
+
+type CreationStep = "structure" | "content" | "design";
+type DesignMode = "create" | "update" | "rebuild";
+
+export interface CreationDialogHandle {
+  open(step?: CreationStep, opener?: HTMLElement): void;
+  close(): void;
+}
+
+/**
+ * "Create in 3 steps": structure (plan from a pasted text), content (text of
+ * each slide, no design) and design (finished HTML slide, checked and
+ * repaired once). Every step works with a connected Claude or by copy/paste.
+ */
+export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): CreationDialogHandle {
+  const dialog = document.createElement("dialog");
+  dialog.className = "presenter-dialog creation-dialog";
+  dialog.setAttribute("aria-labelledby", "creation-title");
+  dialog.innerHTML = `
+    <div class="creation-form">
+      <header class="dialog-header">
+        <div>
+          <div class="eyebrow" ${i18nText("CREATE IN 3 STEPS")}></div>
+          <h2 id="creation-title" ${i18nText("From a text to a finished deck")}></h2>
+        </div>
+        <div class="creation-header-actions">
+          <button type="button" class="button button-primary creation-run-all" ${i18nAttr("title", "Chain structure, content and design with Claude")} ${i18nText("Generate everything")}></button>
+          <button type="button" class="dialog-close" ${i18nAttr("aria-label", "Close")}>×</button>
+        </div>
+      </header>
+      <nav class="creation-steps" ${i18nAttr("aria-label", "Steps")}>
+        <button type="button" class="creation-step" data-step="structure"><b>1</b> <span ${i18nText("Structure")}></span></button>
+        <span class="creation-step-divider"></span>
+        <button type="button" class="creation-step" data-step="content"><b>2</b> <span ${i18nText("Content")}></span></button>
+        <span class="creation-step-divider"></span>
+        <button type="button" class="creation-step" data-step="design"><b>3</b> <span ${i18nText("Design")}></span></button>
+      </nav>
+      <p class="creation-status" role="status" aria-live="polite"></p>
+      <div class="creation-body"></div>
+    </div>
+  `;
+  appHost.append(dialog);
+
+  const body = dialog.querySelector<HTMLElement>(".creation-body")!;
+  const status = dialog.querySelector<HTMLElement>(".creation-status")!;
+  const runAllButton = dialog.querySelector<HTMLButtonElement>(".creation-run-all")!;
+  let step: CreationStep = "structure";
+  let returnFocus: HTMLElement | undefined;
+  /** Outline being edited at the structure step (kept while the dialog is closed). */
+  let outlineText = "";
+  let slideCount = 0;
+  let motion: AiPromptMotion = "steps";
+  const checks = new Map<string, SlideIssue[]>();
+  const openPaste = new Set<string>();
+
+  dialog.querySelector(".dialog-close")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => returnFocus?.focus());
+  dialog.querySelectorAll<HTMLButtonElement>(".creation-step").forEach((button) => {
+    button.addEventListener("click", () => {
+      step = button.dataset.step as CreationStep;
+      setStatus("");
+      render();
+    });
+  });
+  runAllButton.addEventListener("click", () => void runEverything());
+  host.onAiBusyChange(() => {
+    if (dialog.open) render();
+  });
+
+  function language(): string {
+    return host.presentationLanguage();
+  }
+
+  function promptLanguage(): AiPromptLanguage {
+    const base = language().toLowerCase().split("-")[0];
+    return base === "fr" || base === "en" || base === "it" ? base : "auto";
+  }
+
+  function setStatus(text: string, kind: "info" | "error" | "success" = "info"): void {
+    status.textContent = text;
+    status.dataset.kind = kind;
+  }
+
+  // ---------------------------------------------------------------- render
+
+  function render(): void {
+    const document = host.document();
+    if (!document) {
+      dialog.close();
+      return;
+    }
+    const connected = Boolean(host.connectedLabel());
+    const busy = host.aiBusy();
+    runAllButton.hidden = !connected;
+    runAllButton.disabled = busy;
+    dialog.querySelectorAll<HTMLButtonElement>(".creation-step").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.step === step);
+      button.setAttribute("aria-current", button.dataset.step === step ? "step" : "false");
+    });
+    applyTranslations(dialog);
+    if (step === "structure") renderStructure(connected, busy);
+    else if (step === "content") renderContent(connected, busy);
+    else renderDesign(connected, busy);
+  }
+
+  function renderStructure(connected: boolean, busy: boolean): void {
+    const document = host.document()!;
+    const content = readDeckContent(document);
+    const totalSlides = document.manifest.chapters.reduce((sum, chapter) => sum + chapter.slides.length, 0);
+    const pristine = totalSlides <= 1 && Object.keys(content.slides).length === 0;
+    const outline = parseOutlineText(outlineText, t("Chapter 1"));
+    const count = outline.reduce((sum, chapter) => sum + chapter.slides.length, 0);
+    body.innerHTML = `
+      <label class="creation-field">
+        <span>${esc(t("Source text"))}</span>
+        <textarea class="creation-source" rows="7" placeholder="${esc(t("Paste the text to present: notes, an article, a report…"))}"></textarea>
+      </label>
+      <div class="creation-row">
+        <label class="creation-inline">
+          <span>${esc(t("Number of slides"))}</span>
+          <select class="app-settings-select creation-count">
+            <option value="0">${esc(t("Automatic"))}</option>
+            ${[3, 5, 8, 10, 12, 15].map((value) => `<option value="${value}">${value}</option>`).join("")}
+          </select>
+        </label>
+        <span class="creation-spacer"></span>
+        <button type="button" class="button ${connected ? "button-secondary" : "button-primary"} creation-copy-outline">${esc(t("Copy the plan prompt"))}</button>
+        ${connected ? `<button type="button" class="button button-primary creation-ask-outline" ${busy ? "disabled" : ""}>${esc(t("Propose the plan with Claude"))}</button>` : ""}
+      </div>
+      <label class="creation-field">
+        <span>${esc(t("Plan — one line per slide, editable"))}</span>
+        <textarea class="creation-outline" rows="10" spellcheck="false" placeholder="${esc(t("# Chapter\n- Slide title :: what the slide must convey\n\nYou can also paste the AI's answer here."))}"></textarea>
+      </label>
+      <div class="creation-row">
+        <label class="creation-check" ${pristine ? "hidden" : ""}>
+          <input type="checkbox" class="creation-replace">
+          <span>${esc(t("Replace the existing slides (a backup copy is kept in the .pmaker)"))}</span>
+        </label>
+        <span class="creation-spacer"></span>
+        <button type="button" class="button button-primary creation-create" ${count ? "" : "disabled"}>${esc(createLabel(count))}</button>
+      </div>
+    `;
+    const source = body.querySelector<HTMLTextAreaElement>(".creation-source")!;
+    const countSelect = body.querySelector<HTMLSelectElement>(".creation-count")!;
+    const outlineInput = body.querySelector<HTMLTextAreaElement>(".creation-outline")!;
+    const createButton = body.querySelector<HTMLButtonElement>(".creation-create")!;
+    source.value = content.sourceText;
+    countSelect.value = String(slideCount);
+    outlineInput.value = outlineText;
+
+    source.addEventListener("change", () => {
+      const current = readDeckContent(host.document()!);
+      current.sourceText = source.value;
+      writeDeckContent(host.document()!, current);
+      host.changed({ coalesceKey: "creation-source" });
+    });
+    countSelect.addEventListener("change", () => {
+      slideCount = Number(countSelect.value) || 0;
+    });
+    outlineInput.addEventListener("input", () => {
+      outlineText = outlineInput.value;
+      const total = parseOutlineText(outlineText, t("Chapter 1")).reduce((sum, chapter) => sum + chapter.slides.length, 0);
+      createButton.disabled = total === 0;
+      createButton.textContent = createLabel(total);
+    });
+    // A pasted JSON answer becomes the editable text format.
+    outlineInput.addEventListener("blur", () => {
+      if (!/^\s*[{`]/.test(outlineInput.value)) return;
+      const parsed = parseOutlineAnswer(outlineInput.value, t("Chapter 1"));
+      if (parsed.length) {
+        outlineText = formatOutlineText(parsed);
+        outlineInput.value = outlineText;
+        outlineInput.dispatchEvent(new Event("input"));
+      }
+    });
+    body.querySelector(".creation-copy-outline")!.addEventListener("click", () => {
+      if (!source.value.trim()) {
+        setStatus(t("Paste the source text first."), "error");
+        source.focus();
+        return;
+      }
+      void copyPrompt(() => buildOutlinePrompt({
+        sourceText: source.value,
+        deckTitle: host.document()!.manifest.title,
+        language: language(),
+        slideCount
+      }), t("Plan prompt copied. Paste the AI's answer in the Plan field."));
+    });
+    body.querySelector(".creation-ask-outline")?.addEventListener("click", () => {
+      void askOutline(source.value);
+    });
+    createButton.addEventListener("click", () => {
+      const replace = pristine || body.querySelector<HTMLInputElement>(".creation-replace")!.checked;
+      createFromOutline(parseOutlineAnswer(outlineInput.value, t("Chapter 1")), replace, source.value);
+      step = "content";
+      render();
+    });
+  }
+
+  function renderContent(connected: boolean, busy: boolean): void {
+    const slides = listCreationSlides(host.document()!);
+    if (slides.length === 0) {
+      body.innerHTML = `<p class="creation-empty">${esc(t("Create the slides from a plan first (step 1)."))}</p>`;
+      return;
+    }
+    const missing = slides.filter((item) => item.content.stage === "outline").length;
+    body.innerHTML = `
+      <p class="dialog-description">${esc(t("The text of each slide, without design: title, key points, exact data and speaker notes. Edit freely; the design step uses it."))}</p>
+      <div class="creation-row">
+        <button type="button" class="button ${connected ? "button-secondary" : "button-primary"} creation-copy-content">${esc(t("Copy the content prompt"))}</button>
+        <button type="button" class="button button-secondary creation-toggle-paste">${esc(t("Paste the answer"))}</button>
+        <span class="creation-spacer"></span>
+        ${connected ? `<button type="button" class="button button-primary creation-ask-content" ${busy ? "disabled" : ""}>${esc(missing ? t("Write the missing content with Claude ({count})", { count: missing }) : t("Rewrite all content with Claude"))}</button>` : ""}
+      </div>
+      <div class="creation-paste" hidden>
+        <textarea rows="5" spellcheck="false" placeholder="${esc(t("Paste the AI's JSON answer here…"))}"></textarea>
+        <button type="button" class="button button-primary creation-apply-content">${esc(t("Apply the answer"))}</button>
+      </div>
+      <ol class="creation-list">
+        ${slides.map((item, index) => `
+          <li class="creation-card" data-slide="${esc(item.slide.id)}">
+            <div class="creation-card-head">
+              <span class="creation-number">${index + 1}</span>
+              <input class="creation-title-input" value="${esc(item.content.title)}" aria-label="${esc(t("Title"))}">
+              ${stageBadge(item)}
+            </div>
+            ${item.content.brief ? `<p class="creation-brief">${esc(item.content.brief)}</p>` : ""}
+            <div class="creation-card-grid">
+              <label><span>${esc(t("Key points (one per line)"))}</span><textarea rows="4" data-field="points">${esc(item.content.points.join("\n"))}</textarea></label>
+              <label><span>${esc(t("Exact data (one per line)"))}</span><textarea rows="4" data-field="data">${esc(item.content.data.join("\n"))}</textarea></label>
+              <label class="creation-notes"><span>${esc(t("Speaker notes"))}</span><textarea rows="3" data-field="notes">${esc(item.content.notes)}</textarea></label>
+            </div>
+          </li>`).join("")}
+      </ol>
+    `;
+    const pasteBox = body.querySelector<HTMLElement>(".creation-paste")!;
+    body.querySelector(".creation-toggle-paste")!.addEventListener("click", () => {
+      pasteBox.hidden = !pasteBox.hidden;
+      if (!pasteBox.hidden) pasteBox.querySelector("textarea")!.focus();
+    });
+    body.querySelector(".creation-copy-content")!.addEventListener("click", () => {
+      void copyPrompt(() => contentPrompt(slides.filter((item) => item.content.stage === "outline").length ? slides.filter((item) => item.content.stage === "outline") : slides),
+        t("Content prompt copied. Paste the AI's answer with “Paste the answer”."));
+    });
+    body.querySelector(".creation-apply-content")!.addEventListener("click", () => {
+      try {
+        const count = applyContentAnswer(pasteBox.querySelector("textarea")!.value, slides.map((item) => item.slide.id));
+        setStatus(t("Content applied to {count} slides.", { count }), "success");
+        render();
+      } catch (error) {
+        setStatus(errorText(error), "error");
+      }
+    });
+    body.querySelector(".creation-ask-content")?.addEventListener("click", () => {
+      const targets = missing ? slides.filter((item) => item.content.stage === "outline") : slides;
+      void runContent(targets.map((item) => item.slide.id));
+    });
+    body.querySelectorAll<HTMLElement>(".creation-card").forEach((card) => {
+      const slideId = card.dataset.slide!;
+      const save = () => {
+        const fields: SlideContentFields = {
+          title: card.querySelector<HTMLInputElement>(".creation-title-input")!.value.trim(),
+          points: lines(card.querySelector<HTMLTextAreaElement>('[data-field="points"]')!.value),
+          data: lines(card.querySelector<HTMLTextAreaElement>('[data-field="data"]')!.value),
+          notes: card.querySelector<HTMLTextAreaElement>('[data-field="notes"]')!.value.trim()
+        };
+        setSlideContent(host.document()!, slideId, fields, language());
+        host.changed({ structure: true, slideIds: [slideId], coalesceKey: `creation-content:${slideId}` });
+        const item = listCreationSlides(host.document()!).find((entry) => entry.slide.id === slideId);
+        if (item) card.querySelector(".creation-stage")!.outerHTML = stageBadge(item);
+      };
+      card.querySelectorAll("input, textarea").forEach((field) => field.addEventListener("change", save));
+    });
+  }
+
+  function renderDesign(connected: boolean, busy: boolean): void {
+    const slides = listCreationSlides(host.document()!);
+    if (slides.length === 0) {
+      body.innerHTML = `<p class="creation-empty">${esc(t("Create the slides from a plan first (step 1)."))}</p>`;
+      return;
+    }
+    const pending = slides.filter((item) => item.content.stage !== "design" || item.outdated);
+    body.innerHTML = `
+      <p class="dialog-description">${esc(t("Claude turns each slide's content into a finished slide in the deck style, away from the overlay areas. Each slide is checked (text out of the slide, cut off or over an overlay) and repaired once. Once designed, the HTML is the reference: later content changes are applied as targeted edits."))}</p>
+      <div class="creation-row">
+        <label class="creation-inline">
+          <span>${esc(t("Animation"))}</span>
+          <select class="app-settings-select creation-motion">
+            <option value="steps">${esc(t("Step by step"))}</option>
+            <option value="subtle">${esc(t("Subtle"))}</option>
+          </select>
+        </label>
+        <span class="creation-spacer"></span>
+        ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : `<span class="creation-hint">${esc(t("Without a connected AI: copy each slide's prompt, then paste the answer."))}</span>`}
+      </div>
+      <ol class="creation-list creation-design-list">
+        ${slides.map((item, index) => {
+          const issues = checks.get(item.slide.id);
+          const designed = item.content.stage === "design";
+          return `
+          <li class="creation-design-row" data-slide="${esc(item.slide.id)}">
+            <div class="creation-card-head">
+              <span class="creation-number">${index + 1}</span>
+              <button type="button" class="creation-open-slide" title="${esc(t("Open this slide"))}">${esc(item.slide.title ?? item.content.title)}</button>
+              ${stageBadge(item)}
+              <span class="creation-spacer"></span>
+              ${connected ? `
+                ${!designed ? `<button type="button" class="button button-secondary creation-design" data-mode="create" ${busy ? "disabled" : ""}>${esc(t("Design"))}</button>` : ""}
+                ${item.outdated ? `<button type="button" class="button button-secondary creation-design" data-mode="update" ${busy ? "disabled" : ""}>${esc(t("Apply the new content"))}</button>` : ""}
+                ${designed ? `<button type="button" class="button button-secondary creation-design" data-mode="rebuild" ${busy ? "disabled" : ""}>${esc(t("Redo from scratch"))}</button>` : ""}
+              ` : `
+                <button type="button" class="button button-secondary creation-copy-design">${esc(item.outdated ? t("Copy the update prompt") : designed ? t("Copy the rebuild prompt") : t("Copy its prompt"))}</button>
+                <button type="button" class="button button-secondary creation-toggle-design-paste">${esc(t("Paste the result"))}</button>
+              `}
+            </div>
+            ${issues?.length ? `<ul class="creation-issues">${issues.map((issue) => `<li>${esc(issueText(issue))}</li>`).join("")}</ul>` : ""}
+            ${issues?.length && !connected ? `<button type="button" class="button button-secondary creation-copy-repair">${esc(t("Copy the correction prompt"))}</button>` : ""}
+            <div class="creation-paste" ${openPaste.has(item.slide.id) ? "" : "hidden"}>
+              <textarea rows="4" spellcheck="false" placeholder="${esc(t("Paste the answer: a complete HTML document or FIND/REPLACE blocks…"))}"></textarea>
+              <button type="button" class="button button-primary creation-apply-design">${esc(t("Apply to this slide"))}</button>
+            </div>
+          </li>`;
+        }).join("")}
+      </ol>
+    `;
+    const motionSelect = body.querySelector<HTMLSelectElement>(".creation-motion")!;
+    motionSelect.value = motion;
+    motionSelect.addEventListener("change", () => {
+      motion = motionSelect.value as AiPromptMotion;
+    });
+    body.querySelector(".creation-design-all")?.addEventListener("click", () => {
+      void runDesign(pending.map((item) => ({ slideId: item.slide.id, mode: item.outdated ? "update" as const : "create" as const })));
+    });
+    body.querySelectorAll<HTMLElement>(".creation-design-row").forEach((row) => {
+      const slideId = row.dataset.slide!;
+      const item = slides.find((entry) => entry.slide.id === slideId)!;
+      const mode: DesignMode = item.outdated ? "update" : item.content.stage === "design" ? "rebuild" : "create";
+      row.querySelector(".creation-open-slide")!.addEventListener("click", () => host.selectSlide(slideId));
+      row.querySelectorAll<HTMLButtonElement>(".creation-design").forEach((button) => {
+        button.addEventListener("click", () => void runDesign([{ slideId, mode: button.dataset.mode as DesignMode }]));
+      });
+      row.querySelector(".creation-copy-design")?.addEventListener("click", () => {
+        void copyPrompt(() => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
+      });
+      row.querySelector(".creation-copy-repair")?.addEventListener("click", () => {
+        void copyPrompt(() => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
+          t("Correction prompt copied. Paste it in the same AI chat, then paste its answer here."));
+      });
+      const paste = row.querySelector<HTMLElement>(".creation-paste")!;
+      row.querySelector(".creation-toggle-design-paste")?.addEventListener("click", () => {
+        paste.hidden = !paste.hidden;
+        if (paste.hidden) openPaste.delete(slideId);
+        else {
+          openPaste.add(slideId);
+          paste.querySelector("textarea")!.focus();
+        }
+      });
+      row.querySelector(".creation-apply-design")!.addEventListener("click", () => {
+        void applyPastedDesign(slideId, paste.querySelector("textarea")!.value);
+      });
+    });
+  }
+
+  function stageBadge(item: CreationSlide): string {
+    const [label, kind] = item.outdated
+      ? [t("Design to update"), "outdated"]
+      : item.content.stage === "design"
+        ? [t("Designed"), "design"]
+        : item.content.stage === "content"
+          ? [t("Content written"), "content"]
+          : [t("Plan only"), "outline"];
+    return `<span class="creation-stage" data-stage="${kind}">${esc(label)}</span>`;
+  }
+
+  // --------------------------------------------------------------- actions
+
+  async function copyPrompt(build: () => string, done: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(build());
+      setStatus(done, "success");
+    } catch (error) {
+      setStatus(errorText(error), "error");
+    }
+  }
+
+  function createFromOutline(outline: OutlineChapter[], replace: boolean, sourceText: string): string[] {
+    const document = host.document()!;
+    if (outline.length === 0) throw new Error(t("The plan is empty."));
+    if (replace) {
+      const existing = document.manifest.chapters.flatMap((chapter) => chapter.slides.map((slide) => slide.id));
+      if (existing.length > 1) backupSlides(document, existing);
+    }
+    const created = createSlidesFromOutline(document, outline, { replace, language: language(), sourceText });
+    host.changed({ structure: true });
+    if (created[0]) host.selectSlide(created[0]);
+    outlineText = formatOutlineText(outline);
+    setStatus(t("{count} slides created. Step 2: write their content.", { count: created.length }), "success");
+    return created;
+  }
+
+  function contentPrompt(targets: CreationSlide[]): string {
+    const document = host.document()!;
+    const all = listCreationSlides(document);
+    const outline: OutlineChapter[] = [];
+    for (const item of all) {
+      let chapter = outline[outline.length - 1];
+      if (!chapter || chapter.title !== item.chapterTitle) {
+        chapter = { title: item.chapterTitle, slides: [] };
+        outline.push(chapter);
+      }
+      chapter.slides.push({ title: item.content.title, brief: item.content.brief });
+    }
+    return buildContentPrompt({
+      sourceText: readDeckContent(document).sourceText,
+      deckTitle: document.manifest.title,
+      language: language(),
+      outline,
+      slides: targets.map((item) => ({ id: item.slide.id, chapter: item.chapterTitle, title: item.content.title, brief: item.content.brief }))
+    });
+  }
+
+  function applyContentAnswer(answer: string, ids: string[]): number {
+    const document = host.document()!;
+    const found = parseContentAnswer(answer, ids);
+    const content = readDeckContent(document);
+    for (const [id, fields] of found) {
+      const entry = content.slides[id];
+      if (!entry) continue;
+      setSlideContent(document, id, { ...fields, title: fields.title || entry.title }, language(), content);
+    }
+    host.changed({ structure: true, slideIds: [...found.keys()] });
+    return found.size;
+  }
+
+  function designOptions(operation: AiPromptOptions["operation"], request: string, modifyFormat?: "edits" | "document"): AiPromptOptions {
+    return {
+      operation,
+      request,
+      language: promptLanguage(),
+      theme: "match",
+      composition: "auto",
+      motion,
+      useDeckStyleReferences: true,
+      modifyFormat
+    };
+  }
+
+  /** Prompt (and fallback) for one slide's design step. */
+  function designRequest(slideId: string, mode: DesignMode): { system: string; prompt: string; fallback?: { system: string; prompt: string } } {
+    const entry = readDeckContent(host.document()!).slides[slideId];
+    const context = host.promptContext(slideId);
+    if (!entry || !context) throw new Error(t("The selected slide no longer exists."));
+    if (mode === "update" && entry.designedFrom) {
+      const request = buildContentUpdateRequest(entry.designedFrom, entry, language());
+      const edits = designOptions("modify", request, "edits");
+      const full = designOptions("modify", request, "document");
+      return {
+        system: systemPromptFor(edits),
+        prompt: buildAiPrompt(edits, context),
+        fallback: { system: systemPromptFor(full), prompt: buildAiPrompt(full, context) }
+      };
+    }
+    const options = designOptions("replace", buildDesignRequest(entry, language()));
+    return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
+  }
+
+  function repairRequest(slideId: string, html: string, issues: SlideIssue[]): { system: string; prompt: string } {
+    const context = host.promptContext(slideId, html);
+    if (!context) throw new Error(t("The selected slide no longer exists."));
+    const options = designOptions("modify", buildRepairRequest(issues), "edits");
+    return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
+  }
+
+  async function checkSlide(slideId: string, html: string): Promise<SlideIssue[]> {
+    const context = host.promptContext(slideId, html);
+    const statics = findStaticSlideIssues(html);
+    const measured = context ? await measureSlideIssues(html, context.layoutConstraints) : [];
+    return [...statics, ...measured];
+  }
+
+  async function applyPastedDesign(slideId: string, answer: string): Promise<void> {
+    const document = host.document()!;
+    try {
+      const current = readSlideHtml(document, slideId) ?? "";
+      const html = resolveSlideAnswer(answer, current);
+      applySlideDesign(document, slideId, html);
+      host.changed({ structure: true, slideIds: [slideId] });
+      const issues = await checkSlide(slideId, html);
+      checks.set(slideId, issues);
+      openPaste.delete(slideId);
+      setStatus(issues.length ? t("Slide applied, with {count} problems to correct.", { count: issues.length }) : t("Slide applied and checked: no problem found."), issues.length ? "error" : "success");
+      render();
+    } catch (error) {
+      setStatus(errorText(error), "error");
+    }
+  }
+
+  async function askOutline(sourceText: string): Promise<void> {
+    if (!sourceText.trim()) {
+      setStatus(t("Paste the source text first."), "error");
+      return;
+    }
+    let prompt: string;
+    try {
+      prompt = buildOutlinePrompt({ sourceText, deckTitle: host.document()!.manifest.title, language: language(), slideCount });
+    } catch (error) {
+      setStatus(errorText(error), "error");
+      return;
+    }
+    const startDocument = host.document();
+    await host.runAiTask(t("Claude is proposing the plan…"), async (context) => {
+      const outline = await outlineWithClaude(context, prompt);
+      if (host.document() !== startDocument) return;
+      outlineText = formatOutlineText(outline);
+      setStatus(t("Plan proposed: check it, edit it, then create the slides."), "success");
+      if (dialog.open) render();
+    });
+  }
+
+  async function outlineWithClaude(context: AiTaskContext, prompt: string): Promise<OutlineChapter[]> {
+    const answer = await context.ask(OUTLINE_SYSTEM_PROMPT, prompt);
+    const outline = parseOutlineAnswer(answer, t("Chapter 1"));
+    if (outline.length === 0) throw new Error(t("Claude's answer contains no usable plan."));
+    return outline;
+  }
+
+  async function runContent(slideIds: string[]): Promise<void> {
+    const startDocument = host.document();
+    await host.runAiTask(t("Claude is writing the content of {count} slides…", { count: slideIds.length }), async (context) => {
+      await contentWithClaude(context, slideIds);
+      if (host.document() === startDocument) setStatus(t("Content written. Check it, then go to step 3."), "success");
+    });
+  }
+
+  async function contentWithClaude(context: AiTaskContext, slideIds: string[]): Promise<void> {
+    const startDocument = host.document();
+    const targets = listCreationSlides(startDocument!).filter((item) => slideIds.includes(item.slide.id));
+    // Large decks are written in batches of 8 slides to keep answers short.
+    for (let start = 0; start < targets.length; start += 8) {
+      const batch = targets.slice(start, start + 8);
+      if (targets.length > 8) {
+        context.setLabel(t("Claude is writing the content ({from}–{to} of {total})…", { from: start + 1, to: start + batch.length, total: targets.length }));
+      }
+      const answer = await context.ask(CONTENT_SYSTEM_PROMPT, contentPrompt(batch));
+      if (host.document() !== startDocument) return;
+      applyContentAnswer(answer, batch.map((item) => item.slide.id));
+      if (dialog.open) render();
+    }
+  }
+
+  async function runDesign(jobs: Array<{ slideId: string; mode: DesignMode }>): Promise<void> {
+    if (jobs.length === 0) return;
+    await host.runAiTask(t("Claude is designing…"), async (context) => {
+      await designWithClaude(context, jobs);
+    });
+  }
+
+  async function designWithClaude(context: AiTaskContext, jobs: Array<{ slideId: string; mode: DesignMode }>): Promise<void> {
+    const startDocument = host.document()!;
+    const alreadyDesigned = jobs.filter((job) => job.mode !== "create").map((job) => job.slideId);
+    if (alreadyDesigned.length > 1) {
+      backupSlides(startDocument, alreadyDesigned);
+    }
+    let withIssues = 0;
+    for (const [index, job] of jobs.entries()) {
+      if (host.document() !== startDocument) return;
+      const title = listCreationSlides(startDocument).find((item) => item.slide.id === job.slideId)?.slide.title ?? "";
+      context.setLabel(jobs.length > 1
+        ? t("Claude is designing “{title}” ({index} of {total})…", { title, index: index + 1, total: jobs.length })
+        : t("Claude is designing “{title}”…", { title }));
+      const request = designRequest(job.slideId, job.mode);
+      const current = readSlideHtml(startDocument, job.slideId) ?? "";
+      let html: string;
+      const answer = await context.ask(request.system, request.prompt);
+      try {
+        html = resolveSlideAnswer(answer, current);
+      } catch (error) {
+        if (!(error instanceof EditBlockError) || !request.fallback) throw error;
+        html = resolveSlideAnswer(await context.ask(request.fallback.system, request.fallback.prompt), current);
+      }
+      let issues = await checkSlide(job.slideId, html);
+      if (issues.length) {
+        context.setLabel(t("Claude is correcting “{title}”…", { title }));
+        try {
+          const repair = repairRequest(job.slideId, html, issues);
+          const repaired = resolveSlideAnswer(await context.ask(repair.system, repair.prompt), html);
+          const remaining = await checkSlide(job.slideId, repaired);
+          if (remaining.length <= issues.length) {
+            html = repaired;
+            issues = remaining;
+          }
+        } catch (error) {
+          if (context.signal.aborted) throw error;
+          // Keep the first version; its problems stay listed.
+        }
+      }
+      if (host.document() !== startDocument) return;
+      applySlideDesign(startDocument, job.slideId, html);
+      checks.set(job.slideId, issues);
+      if (issues.length) withIssues += 1;
+      host.changed({ structure: true, slideIds: [job.slideId] });
+      if (dialog.open) render();
+    }
+    setStatus(withIssues
+      ? t("Design finished. {count} slides still have problems: see the list.", { count: withIssues })
+      : t("Design finished. Every slide was checked."), withIssues ? "error" : "success");
+    host.showMessage(t("Design finished. Ctrl+Z undoes the last slide."), "success");
+  }
+
+  /** "Generate everything": structure, content and design in one go. */
+  async function runEverything(): Promise<void> {
+    const document = host.document();
+    if (!document) return;
+    const sourceText = body.querySelector<HTMLTextAreaElement>(".creation-source")?.value ?? readDeckContent(document).sourceText;
+    const existing = listCreationSlides(document);
+    if (!sourceText.trim() && existing.length === 0) {
+      step = "structure";
+      render();
+      setStatus(t("Paste the source text first."), "error");
+      return;
+    }
+    await host.runAiTask(t("Claude is proposing the plan…"), async (context) => {
+      let slideIds = existing.map((item) => item.slide.id);
+      if (existing.length === 0) {
+        const outline = await outlineWithClaude(context, buildOutlinePrompt({ sourceText, deckTitle: document.manifest.title, language: language(), slideCount }));
+        const totalSlides = document.manifest.chapters.reduce((sum, chapter) => sum + chapter.slides.length, 0);
+        slideIds = createFromOutline(outline, totalSlides <= 1, sourceText);
+        step = "content";
+        if (dialog.open) render();
+      }
+      const toWrite = listCreationSlides(document).filter((item) => slideIds.includes(item.slide.id) && item.content.stage === "outline");
+      if (toWrite.length) {
+        context.setLabel(t("Claude is writing the content of {count} slides…", { count: toWrite.length }));
+        await contentWithClaude(context, toWrite.map((item) => item.slide.id));
+      }
+      step = "design";
+      if (dialog.open) render();
+      const toDesign = listCreationSlides(document)
+        .filter((item) => slideIds.includes(item.slide.id) && (item.content.stage !== "design" || item.outdated))
+        .map((item) => ({ slideId: item.slide.id, mode: item.outdated ? "update" as const : "create" as const }));
+      await designWithClaude(context, toDesign);
+    });
+  }
+
+  function issueText(issue: SlideIssue): string {
+    const labels: Record<SlideIssue["kind"], string> = {
+      navigation: t("Navigation of its own"),
+      network: t("Internet resource"),
+      outside: t("Text outside the slide"),
+      clipped: t("Text cut off"),
+      overlay: t("Text over an overlay")
+    };
+    const quoted = /“([^”]*)”/.exec(issue.message)?.[1];
+    return labels[issue.kind] + (quoted ? ` — “${quoted}”` : "");
+  }
+
+  return {
+    open(requested, opener) {
+      if (!host.document()) return;
+      returnFocus = opener;
+      if (requested) step = requested;
+      else {
+        const slides = listCreationSlides(host.document()!);
+        step = slides.length === 0 ? "structure" : slides.some((item) => item.content.stage === "outline") ? "content" : "design";
+      }
+      setStatus("");
+      render();
+      if (!dialog.open) dialog.showModal();
+    },
+    close() {
+      dialog.close();
+    }
+  };
+}
+
+function createLabel(count: number): string {
+  return count === 0 ? t("Create the slides") : count === 1 ? t("Create 1 slide") : t("Create {count} slides", { count });
+}
+
+function lines(value: string): string[] {
+  return value.split(/\r?\n/).map((line) => line.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean);
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function esc(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}

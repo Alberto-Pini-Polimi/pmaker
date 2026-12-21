@@ -50,8 +50,12 @@ import { openAppSettingsDialog } from "../features/app-settings/app-settings-dia
 import { AiConnection } from "../features/ai-connection/ai-connection";
 import { describeAiConnection, openAiConnectDialog } from "../features/ai-connection/ai-connect-dialog";
 import { ClaudeStopError } from "../adapters/ai/claude-api-generator";
-import { extractSingleHtmlDocument } from "../features/ai-prompt/agent-response";
-import { AI_SLIDE_SYSTEM_PROMPT } from "../features/ai-prompt/prompt-builder";
+import { EditBlockError, resolveSlideAnswer } from "../features/ai-prompt/edit-blocks";
+import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
+import type { AiTaskContext } from "../features/three-step/creation-host";
+import { readSlideHtml } from "../features/three-step/creation-workflow";
+import { isDraftSlideHtml } from "../features/three-step/draft-slide";
+import { mountCreationDialog } from "../features/three-step/creation-dialog";
 import {
   DocumentHistory,
   restoreDocumentSnapshot,
@@ -155,6 +159,7 @@ export function mountApp(root: HTMLElement): void {
           <p ${i18nText("Start a blank presentation, open an existing .pmaker file, or follow an animated tour of the editor.")}></p>
           <div class="welcome-actions">
             <button class="button button-primary button-large" id="welcome-blank" type="button" ${i18nText("New presentation")}></button>
+            <button class="button button-secondary button-large" id="welcome-create" type="button" ${i18nAttr("title", "Paste a text: PMaker builds the plan, the content, then the slides")} ${i18nText("Create from a text")}></button>
             <button class="button button-secondary button-large" id="welcome-open" type="button" ${i18nText("Open .pmaker")}></button>
             <button class="button button-secondary button-large" id="welcome-new" type="button" ${i18nText("Start guided tour")}></button>
           </div>
@@ -241,6 +246,16 @@ export function mountApp(root: HTMLElement): void {
                     </svg>
                     <span ${i18nText("AI prompt")}></span>
                   </button>
+                  <button id="creation-open" class="ai-prompt-trigger creation-trigger" type="button" disabled
+                    aria-haspopup="dialog"
+                    ${i18nAttr("title", "Create in 3 steps: structure, content, design")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 6h5M4 12h9M4 18h13"></path>
+                      <circle cx="18" cy="6" r="2"></circle>
+                      <path d="m17 12 2 2 3-4"></path>
+                    </svg>
+                    <span ${i18nText("3 steps")}></span>
+                  </button>
                   <button id="presentation-overlays" class="ai-prompt-trigger overlays-trigger" type="button" disabled
                     aria-expanded="false" aria-controls="presentation-settings-sidebar"
                     ${i18nAttr("title", "Overlays shared by every slide (slide counter…)")}>
@@ -308,6 +323,7 @@ export function mountApp(root: HTMLElement): void {
   const newButton = requireElement<HTMLButtonElement>(root, "#new-presentation");
   const welcomeNewButton = requireElement<HTMLButtonElement>(root, "#welcome-new");
   const welcomeBlankButton = requireElement<HTMLButtonElement>(root, "#welcome-blank");
+  const welcomeCreateButton = requireElement<HTMLButtonElement>(root, "#welcome-create");
   const openButton = requireElement<HTMLButtonElement>(root, "#open-presentation");
   const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
@@ -359,6 +375,7 @@ export function mountApp(root: HTMLElement): void {
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
   const aiPromptButton = requireElement<HTMLButtonElement>(root, "#ai-prompt-open");
+  const creationButton = requireElement<HTMLButtonElement>(root, "#creation-open");
   const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
   const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
@@ -395,7 +412,7 @@ export function mountApp(root: HTMLElement): void {
         ? t("Claude · subscription")
         : t("Claude · API key");
     },
-    generate: (slideId, prompt) => void runAiJob(slideId, prompt)
+    generate: (slideId, request) => void runAiJob(slideId, request)
   });
 
   const aiConnection = new AiConnection();
@@ -405,13 +422,14 @@ export function mountApp(root: HTMLElement): void {
   const aiJobLabel = requireElement<HTMLElement>(root, "#ai-job-label");
   const aiJobCancel = requireElement<HTMLButtonElement>(root, "#ai-job-cancel");
   let aiJob: {
-    slideId: string;
-    title: string;
+    /** Text of the chip, e.g. "Claude is writing “Welcome”…". */
+    label: string;
     controller: AbortController;
     startedAt: number;
     characters: number;
     timer: number;
   } | undefined;
+  const aiJobListeners = new Set<() => void>();
 
   function renderAiConnection(): void {
     const { state, mode } = aiConnection.getState();
@@ -432,31 +450,28 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
     const seconds = Math.round((Date.now() - aiJob.startedAt) / 1000);
-    aiJobLabel.textContent = t("Claude is writing “{title}”… {seconds} s", { title: aiJob.title, seconds }) +
+    aiJobLabel.textContent = `${aiJob.label} ${seconds} s` +
       (aiJob.characters > 0 ? ` · ${aiJob.characters.toLocaleString(getLanguage())} ${t("characters")}` : "");
     aiJobChip.hidden = false;
   }
 
   /**
-   * Generates a slide in the background: the person keeps editing, and the
-   * result replaces the target slide when it arrives (one undo step).
+   * Runs AI work in the background: the person keeps editing, the chip shows
+   * progress and can cancel. Only one task runs at a time.
    */
-  async function runAiJob(slideId: string, prompt: string): Promise<void> {
-    if (!session) return;
+  async function runAiTask(label: string, task: (context: AiTaskContext) => Promise<void>): Promise<boolean> {
+    if (!session) return false;
     if (aiJob) {
-      showMessage(t("Claude is already working on a slide. Wait for it or cancel it first."), "error");
-      return;
+      showMessage(t("Claude is already working. Wait for it or cancel it first."), "error");
+      return false;
     }
     const generator = aiConnection.generator();
     if (!generator) {
       showMessage(t("Claude is not connected."), "error");
-      return;
+      return false;
     }
-    const startedSession = session;
-    const slide = findSlide(session.document.manifest, slideId);
     const job = {
-      slideId,
-      title: slide?.title?.trim() || t("current slide"),
+      label,
       controller: new AbortController(),
       startedAt: Date.now(),
       characters: 0,
@@ -464,50 +479,98 @@ export function mountApp(root: HTMLElement): void {
     };
     aiJob = job;
     renderAiJob();
-
+    aiJobListeners.forEach((listener) => listener());
     try {
-      const answer = await generator.generate(
-        { system: AI_SLIDE_SYSTEM_PROMPT, user: prompt },
-        {
+      await task({
+        generator,
+        signal: job.controller.signal,
+        setLabel: (text) => {
+          job.label = text;
+          job.characters = 0;
+          renderAiJob();
+        },
+        ask: (system, user) => generator.generate({ system, user }, {
           signal: job.controller.signal,
           onText: (chunk) => {
             job.characters += chunk.length;
           }
-        }
-      );
-      const html = extractSingleHtmlDocument(answer);
-      if (session !== startedSession) {
-        showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
-        return;
-      }
-      const target = findSlide(session.document.manifest, slideId);
-      const file = target ? session.document.files.find((entry) => entry.path === target.file) : undefined;
-      if (!file) {
-        showMessage(t("The slide was deleted while Claude was working: the result was not applied."), "error");
-        return;
-      }
-      file.data = new TextEncoder().encode(html);
-      if (session.selectedSlideId === slideId) {
-        editor.value = html;
-        updateEditorMetadata();
-        updateCursorPosition();
-        editorVerticalScrollbar.refresh();
-        editorHorizontalScrollbar.refresh();
-        renderPreview();
-      }
-      markDirty();
-      showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title: job.title }), "success");
+        })
+      });
+      return true;
     } catch (error) {
       if (job.controller.signal.aborted) {
-        showMessage(t("Generation cancelled. Nothing was changed."), "success");
+        showMessage(t("Generation cancelled. What was finished is kept."), "success");
       } else {
         showMessage(describeAiError(error), "error");
       }
+      return false;
     } finally {
       window.clearInterval(job.timer);
       if (aiJob === job) aiJob = undefined;
       renderAiJob();
+      aiJobListeners.forEach((listener) => listener());
     }
+  }
+
+  /** Writes a slide's new HTML and refreshes the editor if it is open. */
+  function writeSlideFile(slideId: string, html: string): boolean {
+    if (!session) return false;
+    const target = findSlide(session.document.manifest, slideId);
+    const file = target ? session.document.files.find((entry) => entry.path === target.file) : undefined;
+    if (!file) return false;
+    file.data = new TextEncoder().encode(html);
+    refreshOpenSlide(slideId);
+    return true;
+  }
+
+  function refreshOpenSlide(slideId: string): void {
+    if (!session || session.selectedSlideId !== slideId) return;
+    const target = findSlide(session.document.manifest, slideId);
+    const file = target ? session.document.files.find((entry) => entry.path === target.file) : undefined;
+    if (!file) return;
+    editor.value = new TextDecoder().decode(file.data);
+    updateEditorMetadata();
+    updateCursorPosition();
+    editorVerticalScrollbar.refresh();
+    editorHorizontalScrollbar.refresh();
+    renderPreview();
+  }
+
+  /**
+   * Asks Claude for one slide. Targeted changes (FIND/REPLACE) are applied
+   * to the slide as it is when the answer arrives; if they do not fit, the
+   * complete document is asked once.
+   */
+  async function askSlide(context: AiTaskContext, slideId: string, request: AiSlideRequest): Promise<string> {
+    const answer = await context.ask(request.system, request.prompt);
+    const current = readSlideHtml(session!.document, slideId) ?? "";
+    try {
+      return resolveSlideAnswer(answer, current);
+    } catch (error) {
+      if (!(error instanceof EditBlockError) || !request.fallback) throw error;
+      const full = await context.ask(request.fallback.system, request.fallback.prompt);
+      return resolveSlideAnswer(full, current);
+    }
+  }
+
+  /** One slide written or modified by Claude in the background (one undo step). */
+  async function runAiJob(slideId: string, request: AiSlideRequest): Promise<void> {
+    if (!session) return;
+    const startedSession = session;
+    const title = findSlide(session.document.manifest, slideId)?.title?.trim() || t("current slide");
+    await runAiTask(t("Claude is writing “{title}”…", { title }), async (context) => {
+      const html = await askSlide(context, slideId, request);
+      if (session !== startedSession) {
+        showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+        return;
+      }
+      if (!writeSlideFile(slideId, html)) {
+        showMessage(t("The slide was deleted while Claude was working: the result was not applied."), "error");
+        return;
+      }
+      markDirty();
+      showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title }), "success");
+    });
   }
 
   function describeAiError(error: unknown): string {
@@ -525,6 +588,30 @@ export function mountApp(root: HTMLElement): void {
     const message = error instanceof Error ? error.message : String(error);
     return t("Claude could not finish: {reason}", { reason: message });
   }
+
+  const creationDialog = mountCreationDialog(appShell, {
+    document: () => session?.document,
+    presentationLanguage: () => session?.document.manifest.language || getLanguage(),
+    connectedLabel: () => {
+      if (!aiConnection.isConnected()) return undefined;
+      return aiConnection.getState().mode === "subscription" ? t("Claude · subscription") : t("Claude · API key");
+    },
+    aiBusy: () => Boolean(aiJob),
+    onAiBusyChange: (listener) => {
+      aiJobListeners.add(listener);
+      return () => aiJobListeners.delete(listener);
+    },
+    runAiTask,
+    promptContext: (slideId, html) => getAiPromptContext(slideId, html),
+    changed: ({ structure, slideIds, coalesceKey }) => {
+      if (!session) return;
+      for (const slideId of slideIds ?? []) refreshOpenSlide(slideId);
+      if (structure) renderExplorer();
+      markDirty(coalesceKey);
+    },
+    selectSlide: (slideId) => selectSlide(slideId),
+    showMessage
+  });
 
   aiConnection.onChange(renderAiConnection);
   aiConnectButton.addEventListener("click", () => openAiConnectDialog(appShell, aiConnection, aiConnectButton));
@@ -579,6 +666,7 @@ export function mountApp(root: HTMLElement): void {
     newButton.disabled = true;
     welcomeNewButton.disabled = true;
     welcomeBlankButton.disabled = true;
+    welcomeCreateButton.disabled = true;
     openButton.disabled = true;
     welcomeOpenButton.disabled = true;
   }
@@ -1194,14 +1282,21 @@ export function mountApp(root: HTMLElement): void {
     return segments.length > 0 ? segments.join("/") : undefined;
   }
 
-  function getAiPromptContext(): AiPromptContext | undefined {
-    if (!session?.selectedSlideId) return undefined;
+  /**
+   * Everything the slide prompt needs for one slide (the selected one by
+   * default). Draft slides of the 3-step creation are never used as style
+   * references.
+   */
+  function getAiPromptContext(slideId = session?.selectedSlideId, htmlOverride?: string): AiPromptContext | undefined {
+    if (!session || !slideId) return undefined;
 
     const manifest = session.document.manifest;
     const slides = getSlides();
-    const slideIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+    const slideIndex = slides.findIndex((slide) => slide.id === slideId);
     const selectedSlide = slides[slideIndex];
     if (!selectedSlide || slideIndex < 0) return undefined;
+    const currentHtml = htmlOverride ??
+      (slideId === session.selectedSlideId ? editor.value : readSlideHtml(session.document, slideId) ?? "");
 
     const chapterIndex = manifest.chapters.findIndex((chapter) =>
       chapter.slides.some((slide) => slide.id === selectedSlide.id)
@@ -1222,24 +1317,26 @@ export function mountApp(root: HTMLElement): void {
       });
 
     const styleReferences: AiStyleReference[] = candidates
-      .slice(0, 2)
       .flatMap(({ slide }) => {
         const file = session!.document.files.find((entry) => entry.path === slide.file);
         if (!file) return [];
+        const html = new TextDecoder().decode(file.data);
+        if (isDraftSlideHtml(html)) return [];
         return [{
           title: slide.title ?? slide.file,
-          html: new TextDecoder().decode(file.data),
+          html,
           source: "neighbor" as const,
-          stylesheets: collectSlideStylesheets(slide.file, new TextDecoder().decode(file.data))
+          stylesheets: collectSlideStylesheets(slide.file, html)
         }];
-      });
+      })
+      .slice(0, 2);
 
-    if (styleReferences.length === 0 && slides.length === 1) {
+    if (styleReferences.length === 0 && slides.length === 1 && !isDraftSlideHtml(currentHtml)) {
       styleReferences.push({
         title: selectedSlide.title ?? "Current slide",
-        html: editor.value,
+        html: currentHtml,
         source: "current-slide-fallback",
-        stylesheets: collectSlideStylesheets(selectedSlide.file, editor.value)
+        stylesheets: collectSlideStylesheets(selectedSlide.file, currentHtml)
       });
     }
 
@@ -1252,8 +1349,8 @@ export function mountApp(root: HTMLElement): void {
       slidePosition: slideIndex + 1,
       totalSlides: slides.length,
       slideSize: { ...manifest.slideSize },
-      currentSlideHtml: editor.value,
-      currentSlideStylesheets: collectSlideStylesheets(selectedSlide.file, editor.value),
+      currentSlideHtml: currentHtml,
+      currentSlideStylesheets: collectSlideStylesheets(selectedSlide.file, currentHtml),
       styleReferences,
       layoutConstraints: getPresentationLayoutConstraints(manifest)
     };
@@ -1330,7 +1427,7 @@ export function mountApp(root: HTMLElement): void {
     showMessage(t("Guided tour opened. Try the real editor controls as you follow along."), "success");
   };
 
-  const startBlankPresentation = (trigger: HTMLElement): void => {
+  const startBlankPresentation = (trigger: HTMLElement, then?: () => void): void => {
     if (!support.supported || !confirmDiscard()) return;
 
     openNewPresentationDialog(appShell, (title) => {
@@ -1348,6 +1445,7 @@ export function mountApp(root: HTMLElement): void {
       };
       displayDocument();
       showMessage(t("New presentation created. Save it to choose where the .pmaker file goes."), "success");
+      then?.();
     }, trigger);
   };
 
@@ -1517,6 +1615,7 @@ export function mountApp(root: HTMLElement): void {
     exportHtmlButton.disabled = false;
     toggleCodeViewButton.disabled = false;
     overlaysButton.disabled = false;
+    creationButton.disabled = false;
     setPreviewOnly(true);
     pageTitleUpdate();
     renderExplorer();
@@ -2152,6 +2251,8 @@ export function mountApp(root: HTMLElement): void {
     newButton.disabled = busy || !support.supported;
     welcomeNewButton.disabled = busy || !support.supported;
     welcomeBlankButton.disabled = busy || !support.supported;
+    welcomeCreateButton.disabled = busy || !support.supported;
+    creationButton.disabled = busy || !session;
     openButton.disabled = busy || !support.supported;
     welcomeOpenButton.disabled = busy || !support.supported;
     saveButton.disabled = busy || !session || !support.supported;
@@ -2216,6 +2317,8 @@ export function mountApp(root: HTMLElement): void {
 
   newButton.addEventListener("click", () => startBlankPresentation(newButton));
   welcomeBlankButton.addEventListener("click", () => startBlankPresentation(welcomeBlankButton));
+  welcomeCreateButton.addEventListener("click", () => startBlankPresentation(welcomeCreateButton, () => creationDialog.open("structure", creationButton)));
+  creationButton.addEventListener("click", () => creationDialog.open(undefined, creationButton));
   welcomeNewButton.addEventListener("click", createTutorial);
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());

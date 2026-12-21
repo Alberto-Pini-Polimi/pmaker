@@ -1,10 +1,11 @@
 import {
   buildAiPrompt,
+  systemPromptFor,
   type AiPromptContext,
   type AiPromptOperation,
   type AiPromptOptions
 } from "./prompt-builder";
-import { extractSingleHtmlDocument } from "./agent-response";
+import { resolveSlideAnswer } from "./edit-blocks";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export interface AiPromptDialogHandle {
@@ -18,7 +19,16 @@ export interface AiPromptDirectGeneration {
   /** Label of the connected AI, or undefined when nothing is connected. */
   connectedLabel(): string | undefined;
   /** Starts the generation in the background; the dialog closes. */
-  generate(slideId: string, prompt: string, operation: AiPromptOperation): void;
+  generate(slideId: string, request: AiSlideRequest): void;
+}
+
+/** A slide request ready to send, with a complete-document fallback for targeted edits. */
+export interface AiSlideRequest {
+  system: string;
+  prompt: string;
+  operation: AiPromptOperation;
+  /** Asked once if the targeted changes cannot be applied. */
+  fallback?: { system: string; prompt: string };
 }
 
 export function mountAiPromptDialog(
@@ -193,7 +203,7 @@ export function mountAiPromptDialog(
           <label class="ai-prompt-field ai-prompt-agent-field" for="ai-prompt-agent-response">
             <span ${i18nText("Complete HTML response")}></span>
             <textarea id="ai-prompt-agent-response" rows="14" maxlength="1000000" spellcheck="false"
-              ${i18nAttr("placeholder", "Paste complete HTML here…")}></textarea>
+              ${i18nAttr("placeholder", "Paste the reply here: a complete HTML document or FIND/REPLACE blocks…")}></textarea>
           </label>
           <p class="ai-prompt-agent-hint" ${i18nText("One complete slide document · up to 1 MB")}></p>
         </div>
@@ -312,14 +322,23 @@ export function mountAiPromptDialog(
       requestInput.focus();
       return;
     }
-    let prompt: string;
+    let slideRequest: AiSlideRequest;
     try {
-      prompt = buildAiPrompt(readPromptOptions(request), activeContext);
+      const options = readPromptOptions(request);
+      slideRequest = {
+        system: systemPromptFor(options),
+        prompt: buildAiPrompt(options, activeContext),
+        operation
+      };
+      if (operation === "modify") {
+        const fallback = { ...options, modifyFormat: "document" as const };
+        slideRequest.fallback = { system: systemPromptFor(fallback), prompt: buildAiPrompt(fallback, activeContext) };
+      }
     } catch (error) {
       setStatus(configStatus, error instanceof Error ? error.message : String(error), "error");
       return;
     }
-    direct.generate(activeContext.slideId, prompt, operation);
+    direct.generate(activeContext.slideId, slideRequest);
     dialog.close();
   }
 
@@ -441,7 +460,7 @@ export function mountAiPromptDialog(
 
     let html: string;
     try {
-      html = extractSingleHtmlDocument(responseInput.value);
+      html = resolveSlideAnswer(responseInput.value, activeContext.currentSlideHtml);
     } catch (error) {
       setStatus(responseStatus, error instanceof Error ? error.message : String(error), "error");
       responseInput.focus();
