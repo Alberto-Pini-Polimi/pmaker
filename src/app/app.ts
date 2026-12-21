@@ -119,7 +119,7 @@ export function mountApp(root: HTMLElement): void {
             <kbd>Ctrl S</kbd>
           </button>
         </div>
-        <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" ${i18nAttr("title", "Present current slide")}>
+        <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" ${i18nAttr("title", "Present from the current slide (Esc to stop)")}>
           <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.8"></rect><path d="M12 17v4M8 21h8M8 9l2.5 2.5L16 7"></path></svg>
           <span class="presentation-action-label" ${i18nText("Present")}></span>
         </button>
@@ -594,7 +594,7 @@ export function mountApp(root: HTMLElement): void {
     const context = getAiPromptContext();
     if (context) aiPromptDialog.open(context, aiPromptButton);
   });
-  presentButton.addEventListener("click", () => void enterPresentationMode());
+  presentButton.addEventListener("click", () => void startPlayerPresentation());
   overlaysButton.addEventListener("click", () => {
     if (!session) return;
     if (presentationSettingsSidebar.hidden) openOverlaysSidebar();
@@ -871,22 +871,84 @@ export function mountApp(root: HTMLElement): void {
     }
   }
 
-  async function enterPresentationMode(): Promise<void> {
-    if (!session?.selectedSlideId || presentationMode) return;
+  /**
+   * Presents the whole deck from the current slide with the same player as
+   * the exported HTML file, in full screen above the editor.
+   */
+  async function startPlayerPresentation(): Promise<void> {
+    if (!session?.selectedSlideId || document.querySelector(".player-presentation")) return;
     if (overlayEditing) setOverlayEditing(false);
+    const slides = getSlides();
+    const startNumber = Math.max(1, slides.findIndex((slide) => slide.id === session!.selectedSlideId) + 1);
 
-    if (typeof previewPanel.requestFullscreen === "function") {
-      try {
-        await previewPanel.requestFullscreen({ navigationUI: "hide" });
-      } catch {
-        // Fall back to an in-app full-window presentation surface.
+    let html: string;
+    try {
+      html = exportPresentationHtml(session.document, {
+        scope: { kind: "all" },
+        language: session.document.manifest.language ?? getLanguage(),
+        labels: {
+          previous: t("Previous"),
+          next: t("Next"),
+          fullscreen: t("Full screen (F)"),
+          controls: t("Presentation controls")
+        },
+        embedded: true
+      }).html;
+    } catch (error) {
+      showError(error);
+      return;
+    }
+
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const host = document.createElement("div");
+    host.className = "player-presentation";
+    const frame = document.createElement("iframe");
+    frame.title = t("Presentation player");
+    frame.setAttribute("sandbox", "allow-scripts allow-popups");
+    frame.setAttribute("allow", "fullscreen");
+    frame.allowFullscreen = true;
+    frame.src = `${url}#${startNumber}`;
+    host.append(frame);
+    document.body.append(host);
+    presentButton.setAttribute("aria-pressed", "true");
+
+    let closed = false;
+    const close = (): void => {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      if (document.fullscreenElement === host) void document.exitFullscreen().catch(() => undefined);
+      host.remove();
+      URL.revokeObjectURL(url);
+      presentButton.setAttribute("aria-pressed", "false");
+      presentButton.focus({ preventScroll: true });
+    };
+    const onMessage = (event: MessageEvent<unknown>): void => {
+      if (event.source !== frame.contentWindow) return;
+      const data = event.data as Record<string, unknown> | null;
+      if (data && data["pmakerPlayer"] === "exit") close();
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
       }
-    }
+    };
+    const onFullscreenChange = (): void => {
+      if (!document.fullscreenElement) close();
+    };
+    window.addEventListener("message", onMessage);
+    window.addEventListener("keydown", onKey, true);
+    frame.addEventListener("load", () => frame.contentWindow?.focus());
 
-    if (document.fullscreenElement !== previewPanel) {
-      appShell.classList.add("presentation-mode-fallback");
+    try {
+      await host.requestFullscreen({ navigationUI: "hide" });
+      document.addEventListener("fullscreenchange", onFullscreenChange);
+    } catch {
+      // The player still covers the whole window.
     }
-    setPresentationMode(true);
   }
 
   function exitPresentationMode(): void {

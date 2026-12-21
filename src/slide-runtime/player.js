@@ -131,7 +131,11 @@
       case 'End': show(slides.length - 1, true); return true;
       case 'f': case 'F': toggleFullscreen(); return true;
       case 'Escape':
-        if (isFullscreen()) toggleFullscreen();
+        if (deck.embedded && window.parent !== window) {
+          window.parent.postMessage({ pmakerPlayer: 'exit' }, '*');
+        } else if (isFullscreen()) {
+          toggleFullscreen();
+        }
         return true;
     }
     return false;

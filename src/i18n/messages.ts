@@ -325,7 +325,9 @@ export const messages = {
   "Write permission was not granted for this .pmaker file.": { fr: "L'autorisation d'écrire dans ce fichier .pmaker n'a pas été accordée.", it: "Non è stato concesso il permesso di scrivere in questo file .pmaker." },
   "Describe what should change or be created.": { fr: "Décrivez ce qu'il faut modifier ou créer.", it: "Descrivi cosa modificare o creare." },
   "This slide's HTML is too large to include safely in a modification prompt. Reduce the source size or choose a full rebuild.": { fr: "Le HTML de cette slide est trop long pour un prompt de modification. Réduisez la source ou choisissez une reconstruction complète.", it: "L'HTML di questa slide è troppo lungo per un prompt di modifica. Riduci il sorgente o scegli una ricostruzione completa." },
-  "The selected slide no longer exists.": { fr: "La slide sélectionnée n'existe plus.", it: "La slide selezionata non esiste più." }
+  "The selected slide no longer exists.": { fr: "La slide sélectionnée n'existe plus.", it: "La slide selezionata non esiste più." },
+  "Presentation player": { fr: "Lecteur de présentation", it: "Lettore della presentazione" },
+  "Present from the current slide (Esc to stop)": { fr: "Présenter à partir de la slide actuelle (Échap pour arrêter)", it: "Presenta dalla slide corrente (Esc per uscire)" }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

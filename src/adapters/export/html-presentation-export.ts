@@ -20,6 +20,11 @@ export interface HtmlExportOptions {
   labels: HtmlExportLabels;
   /** BCP 47 language of the presentation, written on <html lang>. */
   language?: string;
+  /**
+   * True when the player runs inside PMaker (Present button): Escape asks
+   * the editor to close it instead of only leaving full screen.
+   */
+  embedded?: boolean;
 }
 
 export interface HtmlExportResult {
@@ -82,6 +87,7 @@ export function exportPresentationHtml(
 
   const deckData = {
     title: manifest.title,
+    embedded: options.embedded === true,
     slideSize: manifest.slideSize,
     slides,
     overlays,

@@ -3770,3 +3770,7 @@ html[data-pmaker-theme="dark"] body {
   .preview-toolbar-leading .ai-prompt-trigger span { display: none; }
   .preview-toolbar-divider, #preview-step-position { display: none; }
 }
+
+/* Present: the same player as the exported HTML, above the editor */
+.player-presentation { position: fixed; z-index: 20000; inset: 0; background: #0b0d10; }
+.player-presentation iframe { display: block; width: 100%; height: 100%; border: 0; }
