@@ -3585,3 +3585,73 @@ html[data-pmaker-theme="dark"] body {
   .ai-prompt-dialog-footer { padding-right: 15px; padding-left: 15px; }
   .ai-prompt-button { min-height: 36px; padding: 0 10px; font-size: 11px; }
 }
+
+/* Overlays live in the preview toolbar; application settings in the header. */
+.overlays-trigger.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.header-divider-settings { margin: 0 2px; }
+
+/* Application settings and new presentation dialogs (reuse the presenter dialog shell). */
+.app-settings-list { display: grid; gap: 10px; }
+.app-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-soft, #fafbfc);
+}
+.app-settings-copy { display: grid; gap: 3px; min-width: 0; }
+.app-settings-copy strong { color: var(--ink); font-size: 13px; }
+.app-settings-copy small { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.app-settings-select {
+  min-width: 150px;
+  height: 33px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.app-settings-segmented {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+}
+.app-settings-choice { position: relative; cursor: pointer; }
+.app-settings-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.app-settings-choice span {
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  padding: 0 11px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.app-settings-choice input:checked + span { background: var(--accent-soft); color: var(--accent-strong); }
+.app-settings-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.new-presentation-field { display: grid; gap: 6px; color: var(--ink); font-size: 12px; font-weight: 650; }
+.new-presentation-field .dialog-name-input { height: 38px; font-size: 14px; }
+
+.app-shell[data-theme="dark"] .app-settings-row { border-color: var(--line); background: #222938; }
+.app-shell[data-theme="dark"] .app-settings-select,
+.app-shell[data-theme="dark"] .app-settings-segmented,
+.app-shell[data-theme="dark"] .new-presentation-field .dialog-name-input {
+  border-color: var(--line-strong);
+  background: #1b202c;
+  color: #e6eaf2;
+}
+.app-shell[data-theme="dark"] .app-settings-copy small { color: #a4acbb; }
+.app-shell[data-theme="dark"] .overlays-trigger.is-active { color: #a9e3bf; }

@@ -5,6 +5,7 @@ import {
   type Presenter,
   type SlideReference
 } from "../../core/model/deck-manifest";
+import { t } from "../../i18n/i18n";
 
 export interface DeckExplorerActions {
   onCreateSlide(chapterId: string): void;
@@ -40,12 +41,12 @@ export function renderDeckExplorer(
 
   const heading = document.createElement("span");
   heading.className = "explorer-heading";
-  heading.textContent = "SLIDES";
+  heading.textContent = t("SLIDES");
 
-  const chapterButton = createToolbarButton("+ Chapter", "Add a chapter");
+  const chapterButton = createToolbarButton(t("+ Chapter"), t("Add a chapter"));
   chapterButton.addEventListener("click", actions.onCreateChapter);
 
-  const slideButton = createToolbarButton("+ Slide", "Add a slide to the current chapter");
+  const slideButton = createToolbarButton(t("+ Slide"), t("Add a slide to the current chapter"));
   slideButton.addEventListener("click", () => {
     const currentChapter = findChapter(manifest, selectedSlideId) ?? manifest.chapters[0];
     if (currentChapter) actions.onCreateSlide(currentChapter.id);
@@ -71,18 +72,18 @@ export function renderDeckExplorer(
     const dragHandle = document.createElement("span");
     dragHandle.className = "drag-handle";
     dragHandle.textContent = "⠿";
-    dragHandle.title = "Drag to reorder chapter";
+    dragHandle.title = t("Drag to reorder chapter");
 
     const chapterName = document.createElement("span");
     chapterName.className = "chapter-name";
     chapterName.textContent = chapter.title;
-    chapterName.title = "Double-click to rename chapter";
+    chapterName.title = t("Double-click to rename chapter");
 
     const chapterCount = document.createElement("span");
     chapterCount.className = "chapter-count";
     chapterCount.textContent = String(chapter.slides.length);
 
-    const addToChapter = createIconButton("+", "Add slide to chapter");
+    const addToChapter = createIconButton("+", t("Add slide to chapter"));
     addToChapter.addEventListener("click", () => actions.onCreateSlide(chapter.id));
 
     chapterHeader.append(dragHandle, chapterName, chapterCount, addToChapter);
@@ -98,18 +99,18 @@ export function renderDeckExplorer(
       event.preventDefault();
       showContextMenu(event.clientX, event.clientY, [
         {
-          label: "Rename chapter",
+          label: t("Rename chapter"),
           action: () => {
-            const value = window.prompt("Chapter name", chapter.title);
+            const value = window.prompt(t("Chapter name"), chapter.title);
             if (value?.trim()) actions.onRenameChapter(chapter.id, value);
           }
         },
         {
-          label: "Add slide",
+          label: t("Add slide"),
           action: () => actions.onCreateSlide(chapter.id)
         },
         {
-          label: "Delete chapter",
+          label: t("Delete chapter"),
           icon: "trash",
           danger: true,
           action: () => actions.onDeleteChapter(chapter.id)
@@ -211,7 +212,7 @@ export function renderDeckExplorer(
   if (manifest.chapters.length === 0) {
     const empty = document.createElement("div");
     empty.className = "explorer-empty";
-    empty.textContent = "No chapters yet. Add one to start building your deck.";
+    empty.textContent = t("No chapters yet. Add one to start building your deck.");
     list.append(empty);
   }
 
@@ -225,14 +226,14 @@ export function renderDeckExplorer(
 
   const presenterHeading = document.createElement("div");
   presenterHeading.className = "presenter-heading";
-  presenterHeading.textContent = "PRESENTER";
+  presenterHeading.textContent = t("PRESENTER");
 
   const manageButton = document.createElement("button");
   manageButton.type = "button";
   manageButton.className = "presenter-manage-button";
   manageButton.append(
     createPresenterActionIcon("M10.9 2.7a2.1 2.1 0 0 1 3 3L6 13.6l-3.5.9.9-3.5 7.5-8.3Z"),
-    document.createTextNode("Manage")
+    document.createTextNode(t("Manage"))
   );
   manageButton.addEventListener("click", actions.onManagePresenters);
 
@@ -250,13 +251,13 @@ export function renderDeckExplorer(
     inherited.value = "inherit";
     const chapterPresenter = getPresenter(manifest.presenters ?? [], selectedChapter.presenterId);
     inherited.textContent = chapterPresenter
-      ? `Chapter default · ${chapterPresenter.name}`
-      : "Use chapter default";
+      ? t("Chapter default · {name}", { name: chapterPresenter.name })
+      : t("Use chapter default");
     select.append(inherited);
 
     const none = document.createElement("option");
     none.value = "none";
-    none.textContent = "No presenter";
+    none.textContent = t("No presenter");
     select.append(none);
 
     for (const presenter of manifest.presenters ?? []) {
@@ -283,7 +284,7 @@ export function renderDeckExplorer(
   } else {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "Select a slide first";
+    option.textContent = t("Select a slide first");
     select.append(option);
   }
 
@@ -294,7 +295,7 @@ export function renderDeckExplorer(
   wholeChapterButton.className = "presenter-chapter-action";
   wholeChapterButton.append(
     createPresenterActionIcon("M4 3v5a3 3 0 0 0 3 3h9m-4-4 4 4-4 4"),
-    document.createTextNode("Apply to chapter")
+    document.createTextNode(t("Apply to chapter"))
   );
   wholeChapterButton.disabled = !selectedChapter;
   wholeChapterButton.addEventListener("click", () => {
@@ -331,7 +332,7 @@ function createSlideRow(
   const main = document.createElement("button");
   main.type = "button";
   main.className = "slide-row-main";
-  main.title = "Select slide";
+  main.title = t("Select slide");
 
   const number = document.createElement("span");
   number.className = "slide-number";
@@ -370,22 +371,22 @@ function createSlideRow(
     event.preventDefault();
     showContextMenu(event.clientX, event.clientY, [
       {
-        label: "Open slide",
+        label: t("Open slide"),
         action: () => actions.onSelectSlide(slide.id)
       },
       {
-        label: "Rename",
+        label: t("Rename"),
         action: () => {
-          const value = window.prompt("Slide name", slide.title ?? fileName(slide.file));
+          const value = window.prompt(t("Slide name"), slide.title ?? fileName(slide.file));
           if (value?.trim()) actions.onRenameSlide(slide.id, value);
         }
       },
       {
-        label: "Duplicate",
+        label: t("Duplicate"),
         action: () => actions.onDuplicateSlide(slide.id)
       },
       {
-        label: "Move to chapter",
+        label: t("Move to chapter"),
         submenu: chapters
           .filter((chapter) => chapter.id !== chapterId)
           .map((chapter) => ({
@@ -394,7 +395,7 @@ function createSlideRow(
           }))
       },
       {
-        label: "Delete slide",
+        label: t("Delete slide"),
         icon: "trash",
         danger: true,
         action: () => actions.onDeleteSlide(slide.id)
@@ -552,7 +553,7 @@ function showContextMenu(
       if (item.submenu.length === 0) {
         const empty = document.createElement("div");
         empty.className = "context-menu-empty";
-        empty.textContent = "No other chapters";
+        empty.textContent = t("No other chapters");
         submenu.append(empty);
       } else {
         for (const child of item.submenu) {

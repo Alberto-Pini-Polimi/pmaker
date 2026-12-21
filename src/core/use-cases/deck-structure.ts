@@ -1,10 +1,13 @@
 import type { DeckChapter, DeckManifest, SlideReference } from "../model/deck-manifest";
 import type { PmakerDocument } from "../model/pmaker-document";
 
-export function createChapter(manifest: DeckManifest): DeckChapter {
+export function createChapter(
+  manifest: DeckManifest,
+  title = `Chapter ${manifest.chapters.length + 1}`
+): DeckChapter {
   const chapter: DeckChapter = {
     id: createId("chapter"),
-    title: `Chapter ${manifest.chapters.length + 1}`,
+    title,
     slides: []
   };
 

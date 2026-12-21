@@ -5,6 +5,7 @@ import {
   type AiPromptOptions
 } from "./prompt-builder";
 import { extractSingleHtmlDocument } from "./agent-response";
+import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export interface AiPromptDialogHandle {
   open(context: AiPromptContext, opener?: HTMLElement): void;
@@ -24,9 +25,9 @@ export function mountAiPromptDialog(
     <form class="ai-prompt-dialog-form">
       <header class="ai-prompt-dialog-header">
         <div class="ai-prompt-heading">
-          <p class="ai-prompt-eyebrow">PMaker · AI STUDIO</p>
-          <h2 id="ai-prompt-title">Shape this slide</h2>
-          <p class="ai-prompt-description" id="ai-prompt-description">Choose a mode and describe the result.</p>
+          <p class="ai-prompt-eyebrow" ${i18nText("PMaker · AI STUDIO")}></p>
+          <h2 id="ai-prompt-title" ${i18nText("Shape this slide")}></h2>
+          <p class="ai-prompt-description" id="ai-prompt-description" ${i18nText("Choose a mode and describe the result.")}></p>
         </div>
         <div class="ai-prompt-hero-art" aria-hidden="true">
           <svg viewBox="0 0 172 112" fill="none">
@@ -44,13 +45,13 @@ export function mountAiPromptDialog(
             <path class="ai-art-tag-mark" d="M131 83h21m-5-5 5 5-5 5"/>
           </svg>
         </div>
-        <button class="ai-prompt-close" type="button" data-close aria-label="Close dialog" title="Close">×</button>
+        <button class="ai-prompt-close" type="button" data-close ${i18nAttr("aria-label", "Close dialog")} ${i18nAttr("title", "Close")}>×</button>
       </header>
 
-      <div class="ai-prompt-step-indicator" aria-label="Workflow steps">
-        <span class="ai-prompt-step is-active" data-step="configure"><b>1</b> Prompt</span>
+      <div class="ai-prompt-step-indicator" ${i18nAttr("aria-label", "Workflow steps")}>
+        <span class="ai-prompt-step is-active" data-step="configure"><b>1</b> <span ${i18nText("Prompt")}></span></span>
         <span class="ai-prompt-step-divider"></span>
-        <span class="ai-prompt-step" data-step="response"><b>2</b> Response</span>
+        <span class="ai-prompt-step" data-step="response"><b>2</b> <span ${i18nText("Response")}></span></span>
       </div>
 
       <section class="ai-prompt-screen ai-prompt-config-screen" data-screen="configure">
@@ -58,7 +59,7 @@ export function mountAiPromptDialog(
           <p class="ai-prompt-context" id="ai-prompt-context"></p>
 
           <fieldset class="ai-prompt-operation">
-            <legend>Choose a mode</legend>
+            <legend ${i18nText("Choose a mode")}></legend>
             <div class="ai-prompt-operation-options">
               <label class="ai-prompt-operation-card">
                 <input type="radio" name="ai-operation" value="modify" checked>
@@ -70,8 +71,8 @@ export function mountAiPromptDialog(
                   </svg>
                 </span>
                 <span class="ai-prompt-operation-card-content">
-                  <span class="ai-prompt-operation-title">Edit in place</span>
-                  <span class="ai-prompt-operation-description">Keep the slide. Make targeted changes.</span>
+                  <span class="ai-prompt-operation-title" ${i18nText("Edit in place")}></span>
+                  <span class="ai-prompt-operation-description" ${i18nText("Keep the slide. Make targeted changes.")}></span>
                 </span>
                 <span class="ai-prompt-operation-check" aria-hidden="true">✓</span>
               </label>
@@ -86,8 +87,8 @@ export function mountAiPromptDialog(
                   </svg>
                 </span>
                 <span class="ai-prompt-operation-card-content">
-                  <span class="ai-prompt-operation-title">Rebuild from scratch</span>
-                  <span class="ai-prompt-operation-description">Create a new composition in the deck's style.</span>
+                  <span class="ai-prompt-operation-title" ${i18nText("Rebuild from scratch")}></span>
+                  <span class="ai-prompt-operation-description" ${i18nText("Create a new composition in the deck's style.")}></span>
                 </span>
                 <span class="ai-prompt-operation-check" aria-hidden="true">✓</span>
               </label>
@@ -95,66 +96,66 @@ export function mountAiPromptDialog(
           </fieldset>
 
           <label class="ai-prompt-field ai-prompt-request-field" for="ai-prompt-request">
-            <span id="ai-prompt-request-label">Change request</span>
+            <span id="ai-prompt-request-label" ${i18nText("Change request")}></span>
             <textarea id="ai-prompt-request" rows="4" maxlength="8000" required
-              placeholder="List the changes you want…"></textarea>
+              ${i18nAttr("placeholder", "List the changes you want…")}></textarea>
           </label>
 
           <div class="ai-prompt-options">
             <fieldset class="ai-prompt-choice-group">
-              <legend>Language</legend>
+              <legend ${i18nText("Language")}></legend>
               <div class="ai-prompt-choice-row">
-                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="auto" checked><span>Auto</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="en"><span>English</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="it"><span>Italian</span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="auto" checked><span ${i18nText("Auto")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="en"><span ${i18nText("English")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="it"><span ${i18nText("Italian")}></span></label>
               </div>
             </fieldset>
 
             <fieldset class="ai-prompt-choice-group">
-              <legend>Theme</legend>
+              <legend ${i18nText("Theme")}></legend>
               <div class="ai-prompt-choice-row">
-                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="match" checked><span>Match deck</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="light"><span>Light</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="dark"><span>Dark</span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="match" checked><span ${i18nText("Match deck")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="light"><span ${i18nText("Light")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-theme" value="dark"><span ${i18nText("Dark")}></span></label>
               </div>
             </fieldset>
 
             <fieldset class="ai-prompt-choice-group">
-              <legend>Visual direction</legend>
+              <legend ${i18nText("Visual direction")}></legend>
               <div class="ai-prompt-choice-row ai-prompt-choice-wrap">
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="auto" checked><span>Auto</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="editorial"><span>Editorial</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="diagram"><span>Diagram</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="data"><span>Data</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="dashboard"><span>Dashboard</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="interactive"><span>Interactive</span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="auto" checked><span ${i18nText("Auto")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="editorial"><span ${i18nText("Editorial")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="diagram"><span ${i18nText("Diagram")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="data"><span ${i18nText("Data")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="dashboard"><span ${i18nText("Dashboard")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-composition" value="interactive"><span ${i18nText("Interactive")}></span></label>
               </div>
             </fieldset>
 
             <fieldset class="ai-prompt-choice-group">
-              <legend>Motion</legend>
+              <legend ${i18nText("Motion")}></legend>
               <div class="ai-prompt-choice-row">
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="subtle"><span>Subtle</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="steps" checked><span>Step by step</span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="rich"><span>Rich</span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="subtle"><span ${i18nText("Subtle")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="steps" checked><span ${i18nText("Step by step")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="rich"><span ${i18nText("Rich")}></span></label>
               </div>
             </fieldset>
           </div>
 
           <label class="ai-prompt-reference">
             <input id="ai-prompt-reference" type="checkbox" checked>
-            <span><b>Match the surrounding slides</b>
-              <small id="ai-prompt-reference-description">Borrow the deck's visual style.</small>
+            <span><b ${i18nText("Match the surrounding slides")}></b>
+              <small id="ai-prompt-reference-description" ${i18nText("Borrow the deck's visual style.")}></small>
             </span>
           </label>
-          <p class="ai-prompt-privacy">Nothing changes until you apply.</p>
+          <p class="ai-prompt-privacy" ${i18nText("Nothing changes until you apply.")}></p>
         </div>
 
         <footer class="ai-prompt-dialog-footer">
           <p id="ai-prompt-config-status" class="ai-prompt-status" role="status" aria-live="polite"></p>
           <div class="ai-prompt-actions">
-            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" data-close>Cancel</button>
-            <button class="ai-prompt-button ai-prompt-button-primary" id="ai-prompt-copy" type="submit">Copy prompt</button>
+            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" data-close ${i18nText("Cancel")}></button>
+            <button class="ai-prompt-button ai-prompt-button-primary" id="ai-prompt-copy" type="submit" ${i18nText("Copy prompt")}></button>
           </div>
         </footer>
       </section>
@@ -169,31 +170,32 @@ export function mountAiPromptDialog(
                 <path d="m22 27 4 4 8-10"/>
               </svg>
             </span>
-            <div><h3>Prompt ready</h3><p>Send it to your agent, then paste the HTML reply here.</p></div>
+            <div><h3 ${i18nText("Prompt ready")}></h3><p ${i18nText("Send it to your agent, then paste the HTML reply here.")}></p></div>
           </div>
           <div class="ai-prompt-response-meta">
             <span id="ai-prompt-response-mode"></span>
-            <button class="ai-prompt-text-button" type="button" id="ai-prompt-copy-again">Copy prompt</button>
+            <button class="ai-prompt-text-button" type="button" id="ai-prompt-copy-again" ${i18nText("Copy prompt")}></button>
           </div>
           <label class="ai-prompt-field ai-prompt-agent-field" for="ai-prompt-agent-response">
-            <span>Complete HTML response</span>
+            <span ${i18nText("Complete HTML response")}></span>
             <textarea id="ai-prompt-agent-response" rows="14" maxlength="1000000" spellcheck="false"
-              placeholder="Paste complete HTML here…"></textarea>
+              ${i18nAttr("placeholder", "Paste complete HTML here…")}></textarea>
           </label>
-          <p class="ai-prompt-agent-hint">One complete slide document · up to 1 MB</p>
+          <p class="ai-prompt-agent-hint" ${i18nText("One complete slide document · up to 1 MB")}></p>
         </div>
         <footer class="ai-prompt-dialog-footer ai-prompt-response-footer">
           <p id="ai-prompt-response-status" class="ai-prompt-status" role="status" aria-live="polite"></p>
           <div class="ai-prompt-actions">
-            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" id="ai-prompt-back">Back</button>
-            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" id="ai-prompt-paste">Paste</button>
-            <button class="ai-prompt-button ai-prompt-button-primary" type="button" id="ai-prompt-apply" disabled>Apply changes</button>
+            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" id="ai-prompt-back" ${i18nText("Back")}></button>
+            <button class="ai-prompt-button ai-prompt-button-secondary" type="button" id="ai-prompt-paste" ${i18nText("Paste")}></button>
+            <button class="ai-prompt-button ai-prompt-button-primary" type="button" id="ai-prompt-apply" disabled ${i18nText("Apply changes")}></button>
           </div>
         </footer>
       </section>
     </form>
   `;
 
+  applyTranslations(dialog);
   host.append(dialog);
 
   const form = requireElement<HTMLFormElement>(dialog, "form");
@@ -239,25 +241,25 @@ export function mountAiPromptDialog(
     stepConfigure.classList.toggle("is-active", !isResponse);
     stepResponse.classList.toggle("is-active", isResponse);
     description.textContent = isResponse
-      ? "Paste your agent's HTML reply."
-      : "Choose a mode and describe the slide.";
+      ? t("Paste your agent's HTML reply.")
+      : t("Choose a mode and describe the slide.");
     if (isResponse) responseInput.focus();
     else requestInput.focus();
   }
 
   function updateOperationUI(): void {
     operation = selectedValue<AiPromptOperation>("ai-operation", "modify");
-    requestLabel.textContent = operation === "modify" ? "What should change?" : "New slide brief";
+    requestLabel.textContent = operation === "modify" ? t("What should change?") : t("New slide brief");
     requestInput.placeholder = operation === "modify"
-      ? "Describe the changes, what to keep and what to improve…"
-      : "Describe the new slide…";
-    applyButton.textContent = operation === "modify" ? "Apply changes" : "Replace slide";
+      ? t("Describe the changes, what to keep and what to improve…")
+      : t("Describe the new slide…");
+    applyButton.textContent = operation === "modify" ? t("Apply changes") : t("Replace slide");
     responseMode.textContent = operation === "modify"
-      ? "Applying changes to " + (activeContext?.slideTitle ?? "current slide")
-      : "Rebuilding " + (activeContext?.slideTitle ?? "current slide");
+      ? t("Applying changes to {title}", { title: activeContext?.slideTitle ?? t("current slide") })
+      : t("Rebuilding {title}", { title: activeContext?.slideTitle ?? t("current slide") });
     referenceDescription.textContent = activeContext?.styleReferences.length
-      ? "Use nearby slides as references for the deck's theme and visual style."
-      : "No other slides are available as style references.";
+      ? t("Use nearby slides as references for the deck's theme and visual style.")
+      : t("No other slides are available as style references.");
     referenceCheckbox.disabled = !activeContext?.styleReferences.length;
   }
 
@@ -289,7 +291,7 @@ export function mountAiPromptDialog(
     try {
       fallback.select();
       if (!document.execCommand("copy")) {
-        throw new Error("Clipboard access is unavailable. Select and copy the prompt manually.");
+        throw new Error(t("Clipboard access is unavailable. Select and copy the prompt manually."));
       }
     } finally {
       fallback.remove();
@@ -302,7 +304,7 @@ export function mountAiPromptDialog(
 
     const request = requestInput.value.trim();
     if (!request) {
-      setStatus(configStatus, "Describe what should change or be created first.", "error");
+      setStatus(configStatus, t("Describe what should change or be created first."), "error");
       requestInput.focus();
       updateCopyButton();
       return;
@@ -327,7 +329,7 @@ export function mountAiPromptDialog(
 
     copying = true;
     updateCopyButton();
-    setStatus(configStatus, "Copying prompt…");
+    setStatus(configStatus, t("Copying prompt…"));
 
     try {
       await copyPromptToClipboard(generatedPrompt);
@@ -347,10 +349,10 @@ export function mountAiPromptDialog(
     if (!generatedPrompt || copying) return;
     copying = true;
     copyAgainButton.disabled = true;
-    setStatus(responseStatus, "Copying prompt…");
+    setStatus(responseStatus, t("Copying prompt…"));
     try {
       await copyPromptToClipboard(generatedPrompt);
-      setStatus(responseStatus, "Prompt copied again.", "success");
+      setStatus(responseStatus, t("Prompt copied again."), "success");
     } catch (error) {
       setStatus(responseStatus, error instanceof Error ? error.message : String(error), "error");
     } finally {
@@ -362,24 +364,24 @@ export function mountAiPromptDialog(
 
   async function pasteAgentResponse(): Promise<void> {
     if (!window.isSecureContext || !navigator.clipboard?.readText) {
-      setStatus(responseStatus, "Clipboard reading is unavailable here. Use Ctrl+V or ⌘V in the field.", "error");
+      setStatus(responseStatus, t("Clipboard reading is unavailable here. Use Ctrl+V or ⌘V in the field."), "error");
       responseInput.focus();
       return;
     }
 
     pasteButton.disabled = true;
-    setStatus(responseStatus, "Reading clipboard…");
+    setStatus(responseStatus, t("Reading clipboard…"));
     try {
       const value = await navigator.clipboard.readText();
       if (!value.trim()) {
-        setStatus(responseStatus, "The clipboard is empty.", "error");
+        setStatus(responseStatus, t("The clipboard is empty."), "error");
       } else {
         responseInput.value = value;
         responseInput.dispatchEvent(new Event("input", { bubbles: true }));
-        setStatus(responseStatus, "Clipboard content inserted.", "success");
+        setStatus(responseStatus, t("Clipboard content inserted."), "success");
       }
     } catch {
-      setStatus(responseStatus, "Clipboard permission was denied. Use Ctrl+V or ⌘V in the field.", "error");
+      setStatus(responseStatus, t("Clipboard permission was denied. Use Ctrl+V or ⌘V in the field."), "error");
       responseInput.focus();
     } finally {
       pasteButton.disabled = false;
@@ -458,8 +460,10 @@ export function mountAiPromptDialog(
     setStatus(configStatus, "");
     setStatus(responseStatus, "");
     operation = selectedValue<AiPromptOperation>("ai-operation", "modify");
+    applyTranslations(dialog);
     contextLabel.textContent =
-      context.slideTitle + " · Slide " + context.slidePosition + " of " + context.totalSlides +
+      context.slideTitle + " · " +
+      t("Slide {current} of {total}", { current: context.slidePosition, total: context.totalSlides }) +
       " · " + context.slideSize.width + " × " + context.slideSize.height;
     updateOperationUI();
     updateCopyButton();

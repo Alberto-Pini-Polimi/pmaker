@@ -5,6 +5,7 @@ import {
   type SlideCounterOverlay,
   type SlideCounterOverlayStyle
 } from "../../core/model/deck-manifest";
+import { t, type MessageKey } from "../../i18n/i18n";
 
 
 export interface PresentationSettingsSidebarActions {
@@ -15,8 +16,8 @@ export interface PresentationSettingsSidebarActions {
 
 interface StylePreset {
   id: string;
-  name: string;
-  description: string;
+  name: MessageKey;
+  description: MessageKey;
   style: SlideCounterOverlayStyle;
 }
 
@@ -100,19 +101,19 @@ export function mountPresentationSettingsSidebar(
 
 
   container.innerHTML = [
-    '<div class="presentation-settings-intro"><span class="settings-eyebrow">DOCUMENT UI</span><h2>Overlays</h2><p>One native slide counter shared by every slide.</p></div>',
+    '<div class="presentation-settings-intro"><p>' + t("Independent elements shown above every slide, in the presentation's style.") + '</p></div>',
 
     '<section class="overlay-accordion">',
-    '<button type="button" class="overlay-accordion-trigger" id="counter-accordion-trigger" aria-expanded="false" aria-controls="counter-accordion-content"><span><strong>Slide counter</strong><small id="counter-status">Enabled</small></span><i aria-hidden="true">⌄</i></button>',
+    '<button type="button" class="overlay-accordion-trigger" id="counter-accordion-trigger" aria-expanded="false" aria-controls="counter-accordion-content"><span><strong>' + t("Slide counter") + '</strong><small id="counter-status">' + t("Enabled") + '</small></span><i aria-hidden="true">⌄</i></button>',
     '<div class="overlay-accordion-content" id="counter-accordion-content" hidden>',
-    '<label class="settings-switch-row"><span>Show slide counter</span><input id="overlay-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
+    '<label class="settings-switch-row"><span>' + t("Show slide counter") + '</span><input id="overlay-enabled" type="checkbox"><i aria-hidden="true"></i></label>',
     '<div class="settings-counter-options" id="overlay-settings-options">',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Number format</h3><p>Current slide only, or current and total</p></div></div><div class="settings-format-picker" id="overlay-format-picker" role="group" aria-label="Number format">',
-    '<button type="button" class="settings-format-option" data-format="current" aria-label="Current slide only" title="Current slide only"><span class="format-icon"><b>03</b></span></button>',
-    '<button type="button" class="settings-format-option" data-format="current-total" aria-label="Current slide and total" title="Current slide and total"><span class="format-icon"><b>03</b><i>/ 18</i></span></button></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Style</h3><p>Choose a starting point</p></div></div><div class="overlay-style-preset-grid" id="overlay-preset-grid"></div></section>',
-    '<section class="settings-section"><div class="settings-section-heading"><div><h3>Position</h3><p>Choose an anchor or drag it on the slide</p></div></div><div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="Predefined counter positions"></div></section>',
-    '<section class="settings-section settings-appearance-section"><div class="settings-section-heading"><div><h3>Appearance</h3><p>Fine-tune the counter</p></div></div><div id="counter-customize-slot"></div><label class="settings-field settings-safe-margin"><span>Reserved space around counter</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>' + t("Number format") + '</h3><p>' + t("Current slide only, or current and total") + '</p></div></div><div class="settings-format-picker" id="overlay-format-picker" role="group" aria-label="' + t("Number format") + '">',
+    '<button type="button" class="settings-format-option" data-format="current" aria-label="' + t("Current slide only") + '" title="' + t("Current slide only") + '"><span class="format-icon"><b>03</b></span></button>',
+    '<button type="button" class="settings-format-option" data-format="current-total" aria-label="' + t("Current slide and total") + '" title="' + t("Current slide and total") + '"><span class="format-icon"><b>03</b><i>/ 18</i></span></button></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>' + t("Style") + '</h3><p>' + t("Choose a starting point") + '</p></div></div><div class="overlay-style-preset-grid" id="overlay-preset-grid"></div></section>',
+    '<section class="settings-section"><div class="settings-section-heading"><div><h3>' + t("Position") + '</h3><p>' + t("Choose an anchor or drag it on the slide") + '</p></div></div><div class="overlay-position-grid" id="overlay-position-grid" role="group" aria-label="' + t("Predefined counter positions") + '"></div></section>',
+    '<section class="settings-section settings-appearance-section"><div class="settings-section-heading"><div><h3>' + t("Appearance") + '</h3><p>' + t("Fine-tune the counter") + '</p></div></div><div id="counter-customize-slot"></div><label class="settings-field settings-safe-margin"><span>' + t("Reserved space around counter") + '</span><div class="settings-number-unit"><input id="overlay-safe-margin" type="number" min="0" max="256" step="1"><span>px</span></div></label></section>',
     '</div></div></section>'
   ].join("");
 
@@ -171,7 +172,7 @@ export function mountPresentationSettingsSidebar(
     renderPositionSelection(counterPositionGrid, counter.bounds);
   }
   function renderStatuses(): void {
-    counterStatus.textContent = counter.enabled ? "Enabled" : "Disabled";
+    counterStatus.textContent = counter.enabled ? t("Enabled") : t("Disabled");
     counterStatus.classList.toggle("is-enabled", counter.enabled);
   }
   function notify(): void {
@@ -224,9 +225,9 @@ export function mountPresentationSettingsSidebar(
       const copy = document.createElement("span");
       copy.className = "overlay-style-preset-copy";
       const title = document.createElement("strong");
-      title.textContent = preset.name;
+      title.textContent = t(preset.name);
       const description = document.createElement("small");
-      description.textContent = preset.description;
+      description.textContent = t(preset.description);
       copy.append(title, description);
       button.append(preview, copy);
       button.addEventListener("click", () => {
@@ -255,8 +256,8 @@ export function mountPresentationSettingsSidebar(
       button.dataset.position = position.id;
       button.style.gridColumn = String(position.column + 1);
       button.style.gridRow = String(position.row + 1);
-      button.title = position.label;
-      button.setAttribute("aria-label", position.label);
+      button.title = t(position.label);
+      button.setAttribute("aria-label", t(position.label));
       button.innerHTML = '<span class="position-map"><i></i></span>';
       button.addEventListener("click", () => {
         const marginX = 0.035, marginY = 0.04;
@@ -285,28 +286,28 @@ export function mountPresentationSettingsSidebar(
     trigger.type = "button";
     trigger.className = "appearance-editor-trigger";
     trigger.setAttribute("aria-expanded", "false");
-    trigger.innerHTML = '<strong>Customize style</strong><span class="appearance-trigger-chevron" aria-hidden="true">⌄</span>';
+    trigger.innerHTML = '<strong>' + t("Customize style") + '</strong><span class="appearance-trigger-chevron" aria-hidden="true">⌄</span>';
     const editor = document.createElement("div");
     editor.className = "overlay-style-editor";
     editor.hidden = true;
     editor.innerHTML = [
       '<div class="style-editor-color-row">',
-      '<label class="style-editor-color"><span>Text</span><input data-style="textColor" type="color"></label>',
-      '<label class="style-editor-color"><span>Fill</span><input data-style="backgroundColor" type="color"></label>',
-      '<label class="style-editor-color"><span>Border</span><input data-style="borderColor" type="color"></label>',
+      '<label class="style-editor-color"><span>' + t("Text") + '</span><input data-style="textColor" type="color"></label>',
+      '<label class="style-editor-color"><span>' + t("Fill") + '</span><input data-style="backgroundColor" type="color"></label>',
+      '<label class="style-editor-color"><span>' + t("Border") + '</span><input data-style="borderColor" type="color"></label>',
       '</div>',
       '<div class="style-editor-control-row">',
-      '<label class="appearance-control"><span>Font</span><select data-style="fontFamily"><option value="system">System</option><option value="serif">Serif</option><option value="monospace">Mono</option></select></label>',
-      '<label class="appearance-control"><span>Size</span><input data-style="fontSize" type="number" min="6" max="128" step="1"></label>',
-      '<label class="appearance-control"><span>Weight</span><select data-style="fontWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option></select></label>',
+      '<label class="appearance-control"><span>' + t("Font") + '</span><select data-style="fontFamily"><option value="system">' + t("System") + '</option><option value="serif">' + t("Serif") + '</option><option value="monospace">' + t("Mono") + '</option></select></label>',
+      '<label class="appearance-control"><span>' + t("Size") + '</span><input data-style="fontSize" type="number" min="6" max="128" step="1"></label>',
+      '<label class="appearance-control"><span>' + t("Weight") + '</span><select data-style="fontWeight"><option value="400">' + t("Regular") + '</option><option value="500">' + t("Medium") + '</option><option value="600">' + t("Semibold") + '</option><option value="700">' + t("Bold") + '</option></select></label>',
       '</div>',
       '<div class="style-editor-control-row style-editor-shape-row">',
-      '<label class="appearance-control"><span>Align</span><select data-style="textAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>',
-      '<label class="appearance-control"><span>Opacity %</span><input data-style="backgroundOpacity" type="number" min="0" max="100" step="5"></label>',
-      '<label class="appearance-control"><span>Radius</span><input data-style="borderRadius" type="number" min="0" max="128" step="1"></label>',
-      '<label class="appearance-control"><span>Padding</span><input data-style="padding" type="number" min="0" max="48" step="1"></label>',
-      '<label class="appearance-control"><span>Border px</span><input data-style="borderWidth" type="number" min="0" max="8" step="0.5"></label>',
-      '<label class="appearance-shadow-toggle"><input data-style="shadow" type="checkbox"><span>Shadow</span></label>',
+      '<label class="appearance-control"><span>' + t("Align") + '</span><select data-style="textAlign"><option value="left">' + t("Left") + '</option><option value="center">' + t("Center") + '</option><option value="right">' + t("Right") + '</option></select></label>',
+      '<label class="appearance-control"><span>' + t("Opacity %") + '</span><input data-style="backgroundOpacity" type="number" min="0" max="100" step="5"></label>',
+      '<label class="appearance-control"><span>' + t("Radius") + '</span><input data-style="borderRadius" type="number" min="0" max="128" step="1"></label>',
+      '<label class="appearance-control"><span>' + t("Padding") + '</span><input data-style="padding" type="number" min="0" max="48" step="1"></label>',
+      '<label class="appearance-control"><span>' + t("Border px") + '</span><input data-style="borderWidth" type="number" min="0" max="8" step="0.5"></label>',
+      '<label class="appearance-shadow-toggle"><input data-style="shadow" type="checkbox"><span>' + t("Shadow") + '</span></label>',
       '</div>'
     ].join("");
     target.append(trigger, editor);

@@ -1,4 +1,5 @@
 import type { Presenter } from "../../core/model/deck-manifest";
+import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export function openPresenterManager(
   presenters: Presenter[],
@@ -10,24 +11,22 @@ export function openPresenterManager(
     <form method="dialog" class="presenter-dialog-form">
       <header class="dialog-header">
         <div>
-          <div class="eyebrow">DECK SETTINGS</div>
-          <h2>Presenters</h2>
+          <div class="eyebrow" ${i18nText("DECK SETTINGS")}></div>
+          <h2 ${i18nText("Presenters")}></h2>
         </div>
-        <button type="button" class="dialog-close" aria-label="Close">×</button>
+        <button type="button" class="dialog-close" ${i18nAttr("aria-label", "Close")}>×</button>
       </header>
-      <p class="dialog-description">
-        Manage the people presenting this deck. Assign them to individual slides
-        or apply a default to an entire chapter.
-      </p>
+      <p class="dialog-description" ${i18nText("Manage the people presenting this deck. Assign them to individual slides or apply a default to an entire chapter.")}></p>
       <div class="presenter-manager-list"></div>
-      <button type="button" class="dialog-add-presenter">+ Add presenter</button>
+      <button type="button" class="dialog-add-presenter" ${i18nText("+ Add presenter")}></button>
       <footer class="dialog-actions">
-        <button type="button" class="button button-secondary dialog-cancel">Cancel</button>
-        <button type="submit" class="button button-primary">Save presenters</button>
+        <button type="button" class="button button-secondary dialog-cancel" ${i18nText("Cancel")}></button>
+        <button type="submit" class="button button-primary" ${i18nText("Save presenters")}></button>
       </footer>
     </form>
   `;
 
+  applyTranslations(dialog);
   const form = dialog.querySelector<HTMLFormElement>("form")!;
   const list = dialog.querySelector<HTMLElement>(".presenter-manager-list")!;
   const addButton = dialog.querySelector<HTMLButtonElement>(".dialog-add-presenter")!;
@@ -41,7 +40,7 @@ export function openPresenterManager(
     if (working.length === 0) {
       const empty = document.createElement("p");
       empty.className = "dialog-empty";
-      empty.textContent = "No presenters yet. Add the first one.";
+      empty.textContent = t("No presenters yet. Add the first one.");
       list.append(empty);
     }
 
@@ -52,7 +51,7 @@ export function openPresenterManager(
       const color = document.createElement("input");
       color.type = "color";
       color.value = presenter.color;
-      color.title = "Presenter color";
+      color.title = t("Presenter color");
       color.addEventListener("input", () => {
         presenter.color = color.value;
       });
@@ -60,7 +59,7 @@ export function openPresenterManager(
       const name = document.createElement("input");
       name.type = "text";
       name.className = "dialog-name-input";
-      name.placeholder = "Presenter name";
+      name.placeholder = t("Presenter name");
       name.value = presenter.name;
       name.maxLength = 60;
       name.addEventListener("input", () => {
@@ -70,8 +69,8 @@ export function openPresenterManager(
       const icon = document.createElement("input");
       icon.type = "text";
       icon.className = "dialog-icon-input";
-      icon.placeholder = "Icon";
-      icon.title = "Optional emoji or short icon";
+      icon.placeholder = t("Icon");
+      icon.title = t("Optional emoji or short icon");
       icon.value = presenter.icon ?? "";
       icon.maxLength = 4;
       icon.addEventListener("input", () => {
@@ -82,7 +81,7 @@ export function openPresenterManager(
       remove.type = "button";
       remove.className = "row-icon-button danger-action";
       remove.textContent = "×";
-      remove.title = "Remove presenter";
+      remove.title = t("Remove presenter");
       remove.addEventListener("click", () => {
         working.splice(index, 1);
         render();

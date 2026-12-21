@@ -1,3 +1,5 @@
+import { t } from "../../i18n/i18n";
+
 const MAX_AGENT_RESPONSE_CHARS = 1_000_000;
 
 /**
@@ -6,18 +8,18 @@ const MAX_AGENT_RESPONSE_CHARS = 1_000_000;
  */
 export function extractSingleHtmlDocument(response: string): string {
   const input = response.replace(/^\uFEFF/, "").trim();
-  if (!input) throw new AgentResponseError("Paste the HTML response from your agent first.");
+  if (!input) throw new AgentResponseError(t("Paste the HTML response from your agent first."));
   if (input.length > MAX_AGENT_RESPONSE_CHARS) {
-    throw new AgentResponseError("The response is larger than 1 MB. Ask the agent for a smaller slide.");
+    throw new AgentResponseError(t("The response is larger than 1 MB. Ask the agent for a smaller slide."));
   }
 
   const blocks = [...input.matchAll(/^[ \t]*\x60{3,}[ \t]*(?:html|htm)?[ \t]*\r?\n([\s\S]*?)^[ \t]*\x60{3,}[ \t]*$/gim)];
   if (blocks.length > 1) {
-    throw new AgentResponseError("The response contains more than one code block. This action accepts exactly one slide.");
+    throw new AgentResponseError(t("The response contains more than one code block. This action accepts exactly one slide."));
   }
 
   const source = (blocks[0]?.[1] ?? input).trim();
-  if (!source) throw new AgentResponseError("The HTML code block is empty.");
+  if (!source) throw new AgentResponseError(t("The HTML code block is empty."));
 
   const structure = source
     .replace(/<!--[\s\S]*?-->/g, "")
@@ -26,7 +28,7 @@ export function extractSingleHtmlDocument(response: string): string {
   const htmlOpen = [...structure.matchAll(/<html\b/gi)];
   const htmlClose = [...structure.matchAll(/<\/html\s*>/gi)];
   if (htmlOpen.length !== 1 || htmlClose.length !== 1) {
-    throw new AgentResponseError("The response must contain exactly one complete HTML document, not a fragment or multiple slides.");
+    throw new AgentResponseError(t("The response must contain exactly one complete HTML document, not a fragment or multiple slides."));
   }
 
   const headOpen = structure.search(/<head\b/i);
@@ -44,11 +46,11 @@ export function extractSingleHtmlDocument(response: string): string {
     bodyClose <= bodyOpen ||
     htmlCloseIndex <= bodyClose
   ) {
-    throw new AgentResponseError("The HTML document is incomplete. Make sure it includes html, head and body opening and closing tags.");
+    throw new AgentResponseError(t("The HTML document is incomplete. Make sure it includes html, head and body opening and closing tags."));
   }
 
   if (!/^<!doctype\s+html\b/i.test(source)) {
-    throw new AgentResponseError("The HTML document must start with <!doctype html>.");
+    throw new AgentResponseError(t("The HTML document must start with <!doctype html>."));
   }
 
   return source;

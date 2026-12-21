@@ -28,7 +28,9 @@ PMaker uses one native project format: `.pmaker`. It is a ZIP container holding
 a `deck.json` manifest, editable HTML slides, and all their assets. There is no
 folder-based project workflow.
 
-- **New presentation** creates a document and opens its first slide in the editor.
+- **New presentation** asks for an optional title, creates a blank document
+  (one chapter, one title slide) and opens it in the editor.
+- **Start guided tour** opens the animated tour of the editor.
 - **Open .pmaker** opens an existing document directly in the editor.
 - **Live preview** follows source changes without saving the document.
 - **Save / Ctrl+S** overwrites the currently opened file. For a new document,
@@ -73,6 +75,14 @@ added independently later.
 ## Workspace appearance
 
 The code/preview divider can be dragged to change the split. **Preview only**
-hides the source pane for a slide-focused view. Use the appearance selector to
-choose System (follows the operating system), Light, or Dark. The choice is an
-application preference and is not written into the presentation document.
+hides the source pane for a slide-focused view.
+
+The gear icon at the right of the header opens **Settings** (application
+preferences, stored in the browser and never written into the document):
+
+- **Language**: Français, Italiano or English. The whole interface is
+  translated; messages live in `src/i18n/messages.ts` (key = English text).
+- **Appearance**: Light, Dark, or System (follows the operating system).
+
+Presentation **overlays** (slide counter…) are document content and have their
+own **Overlays** button (layers icon) in the preview toolbar.

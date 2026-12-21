@@ -42,6 +42,19 @@ import { PillScrollbar } from "../ui/pill-scrollbar";
 import { createTutorialDocument } from "../tutorial/tutorial-document";
 import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiPromptContext, AiStyleReference } from "../features/ai-prompt/prompt-builder";
+import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
+import { initAppearance } from "../features/app-settings/appearance";
+import { openAppSettingsDialog } from "../features/app-settings/app-settings-dialog";
+import { openNewPresentationDialog } from "../features/new-presentation/new-presentation-dialog";
+import {
+  applyTranslations,
+  getLanguage,
+  i18nAttr,
+  i18nText,
+  onLanguageChange,
+  t,
+  tCount
+} from "../i18n/i18n";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -60,51 +73,49 @@ export function mountApp(root: HTMLElement): void {
   root.innerHTML = `
     <div class="app-shell">
       <header class="studio-header">
-        <a class="brand" href="#" aria-label="PMaker home">
+        <a class="brand" href="#" ${i18nAttr("aria-label", "PMaker home")}>
           <span class="brand-mark"><img src="./pm-monogram-soft.svg" alt="" /></span>
           <span class="brand-name">pmaker</span>
         </a>
         <span class="header-divider"></span>
-        <button id="deck-title-display" class="deck-title-display" type="button" title="Double-click or press Enter to change the presentation title" aria-label="Double-click or press Enter to change the presentation title" disabled hidden></button>
-        <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" placeholder="Presentation title" aria-label="Presentation title" hidden>
+        <button id="deck-title-display" class="deck-title-display" type="button" ${i18nAttr("title", "Double-click or press Enter to change the presentation title")} disabled hidden></button>
+        <input id="deck-title-input" class="deck-title-input" type="text" maxlength="120" ${i18nAttr("placeholder", "Presentation title")} ${i18nAttr("aria-label", "Presentation title")} hidden>
         <span class="header-spacer"></span>
-        <span id="document-status" class="document-status">No document</span>
-        <div class="file-action-group" role="group" aria-label="Presentation file actions">
-          <button class="header-button file-action-button" id="new-presentation" type="button" title="Open the PMaker guided tour" aria-label="Open guided tour">
+        <span id="document-status" class="document-status"></span>
+        <div class="file-action-group" role="group" ${i18nAttr("aria-label", "Presentation file actions")}>
+          <button class="header-button file-action-button" id="new-presentation" type="button" ${i18nAttr("title", "Start a new blank presentation")} ${i18nAttr("aria-label", "New presentation")}>
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"></path><path d="M13 3v7h7M12 13v6M9 16h6"></path></svg>
-            <span class="file-action-label">New</span>
+            <span class="file-action-label" ${i18nText("New")}></span>
           </button>
-          <button class="header-button file-action-button" id="open-presentation" type="button" title="Open a .pmaker presentation" aria-label="Open presentation">
+          <button class="header-button file-action-button" id="open-presentation" type="button" ${i18nAttr("title", "Open a .pmaker presentation")} ${i18nAttr("aria-label", "Open presentation")}>
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1"></path><path d="M3 10h18l-2 10H5z"></path></svg>
-            <span class="file-action-label">Open</span>
+            <span class="file-action-label" ${i18nText("Open")}></span>
           </button>
-          <button class="header-button file-action-button" id="export-copy" type="button" disabled title="Export a separate copy" aria-label="Export copy">
+          <button class="header-button file-action-button" id="export-copy" type="button" disabled ${i18nAttr("title", "Export a separate copy")} ${i18nAttr("aria-label", "Export copy")}>
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"></path><path d="M12 14h4m-2-2v4"></path></svg>
-            <span class="file-action-label">Export</span>
+            <span class="file-action-label" ${i18nText("Export")}></span>
           </button>
-          <button class="header-button header-button-primary file-action-button file-action-save" id="save-document" type="button" disabled title="Save presentation (Ctrl+S)" aria-label="Save presentation">
+          <button class="header-button header-button-primary file-action-button file-action-save" id="save-document" type="button" disabled ${i18nAttr("title", "Save presentation (Ctrl+S)")} ${i18nAttr("aria-label", "Save presentation")}>
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3z"></path><path d="M7 3v6h10V3M7 21v-7h10v7"></path></svg>
-            <span class="file-action-label">Save</span>
+            <span class="file-action-label" ${i18nText("Save")}></span>
             <kbd>Ctrl S</kbd>
           </button>
         </div>
-        <button class="header-icon-button presentation-settings-button" id="presentation-settings" type="button" disabled aria-label="Presentation settings" title="Presentation settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
-        </button>
-        <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" title="Present current slide">
+        <button class="header-button presentation-action-button" id="present-slides" type="button" disabled aria-pressed="false" ${i18nAttr("title", "Present current slide")}>
           <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.8"></rect><path d="M12 17v4M8 21h8M8 9l2.5 2.5L16 7"></path></svg>
-          <span class="presentation-action-label">Present</span>
+          <span class="presentation-action-label" ${i18nText("Present")}></span>
         </button>
-        <button class="header-icon-button" id="toggle-code-view" type="button" disabled aria-pressed="false" aria-label="Hide code editor" title="Hide code editor">
+        <button class="header-icon-button" id="toggle-code-view" type="button" disabled aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>
         </button>
-        <button class="header-icon-button" id="theme-toggle" type="button" aria-label="Color theme: System" title="Color theme: System">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+        <span class="header-divider header-divider-settings"></span>
+        <button class="header-icon-button app-settings-button" id="app-settings" type="button" aria-haspopup="dialog" ${i18nAttr("title", "Settings")} ${i18nAttr("aria-label", "Settings")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
         </button>
       </header>
 
       <div id="browser-warning" class="browser-warning" role="alert" hidden>
-        <strong>Unsupported browser environment</strong>
+        <strong ${i18nText("Unsupported browser environment")}></strong>
         <span id="browser-warning-text"></span>
       </div>
 
@@ -113,18 +124,19 @@ export function mountApp(root: HTMLElement): void {
       <section id="welcome-panel" class="welcome-panel">
         <div class="welcome-card">
           <div class="welcome-mark"><img src="./pm-monogram-soft.svg" alt="" /></div>
-          <h1>Make ideas<br>presentable.</h1>
-          <p>Start with an editable, animated tour of the editor. Learn the structure, presenters, overlays and presentation mode as you go.</p>
+          <h1><span ${i18nText("Make ideas")}></span><br><span ${i18nText("presentable.")}></span></h1>
+          <p ${i18nText("Start a blank presentation, open an existing .pmaker file, or follow an animated tour of the editor.")}></p>
           <div class="welcome-actions">
-            <button class="button button-primary button-large" id="welcome-new" type="button">Start guided tour</button>
-            <button class="button button-secondary button-large" id="welcome-open" type="button">Open .pmaker</button>
+            <button class="button button-primary button-large" id="welcome-blank" type="button" ${i18nText("New presentation")}></button>
+            <button class="button button-secondary button-large" id="welcome-open" type="button" ${i18nText("Open .pmaker")}></button>
+            <button class="button button-secondary button-large" id="welcome-new" type="button" ${i18nText("Start guided tour")}></button>
           </div>
         </div>
       </section>
 
       <div id="workspace" class="workspace" hidden>
         <aside class="studio-sidebar">
-          <div id="deck-explorer" class="deck-explorer" aria-label="Deck structure"></div>
+          <div id="deck-explorer" class="deck-explorer" ${i18nAttr("aria-label", "Deck structure")}></div>
         </aside>
 
         <div
@@ -132,7 +144,7 @@ export function mountApp(root: HTMLElement): void {
           class="sidebar-resizer"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize sidebar"
+          ${i18nAttr("aria-label", "Resize sidebar")}
           aria-valuemin="210"
           aria-valuemax="500"
           aria-valuenow="278"
@@ -141,13 +153,13 @@ export function mountApp(root: HTMLElement): void {
 
         <main class="studio-main">
           <div class="editor-split">
-            <section class="editor-panel" aria-label="HTML source editor">
+            <section class="editor-panel" ${i18nAttr("aria-label", "HTML source editor")}>
               <div class="editor-wrap">
                 <pre id="editor-gutter" class="editor-gutter" aria-hidden="true">1</pre>
                 <textarea
                   id="html-editor"
                   class="html-editor"
-                  aria-label="Slide HTML source"
+                  ${i18nAttr("aria-label", "Slide HTML source")}
                   autocomplete="off"
                   autocapitalize="off"
                   spellcheck="false"
@@ -156,7 +168,7 @@ export function mountApp(root: HTMLElement): void {
                 ></textarea>
               </div>
               <div class="editor-statusbar">
-                <span id="cursor-position">Ln 1, Col 1</span>
+                <span id="cursor-position"></span>
               </div>
             </section>
 
@@ -165,38 +177,48 @@ export function mountApp(root: HTMLElement): void {
               class="editor-preview-resizer"
               role="separator"
               aria-orientation="vertical"
-              aria-label="Resize code and preview"
+              ${i18nAttr("aria-label", "Resize code and preview")}
               aria-valuemin="260"
               aria-valuemax="1200"
               aria-valuenow="700"
               tabindex="0"
             ></div>
 
-            <section class="preview-panel" aria-label="Slide preview">
-              <div class="preview-toolbar" aria-label="Preview navigation">
+            <section class="preview-panel" ${i18nAttr("aria-label", "Slide preview")}>
+              <div class="preview-toolbar" ${i18nAttr("aria-label", "Preview navigation")}>
                 <div class="preview-toolbar-leading">
-                  <div class="preview-toolbar-controls" role="group" aria-label="Move through data steps and slides">
-                    <button id="preview-previous" class="preview-navigation-button" type="button" disabled title="Previous data step or slide" aria-label="Previous data step or slide">
+                  <div class="preview-toolbar-controls" role="group" ${i18nAttr("aria-label", "Move through data steps and slides")}>
+                    <button id="preview-previous" class="preview-navigation-button" type="button" disabled ${i18nAttr("title", "Previous data step or slide")} ${i18nAttr("aria-label", "Previous data step or slide")}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"></path></svg>
                     </button>
-                    <button id="preview-next" class="preview-navigation-button" type="button" disabled title="Next data step or slide" aria-label="Next data step or slide">
+                    <button id="preview-next" class="preview-navigation-button" type="button" disabled ${i18nAttr("title", "Next data step or slide")} ${i18nAttr("aria-label", "Next data step or slide")}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
                     </button>
                   </div>
                   <button id="ai-prompt-open" class="ai-prompt-trigger" type="button" disabled
                     aria-haspopup="dialog" aria-controls="ai-prompt-dialog"
-                    title="Prepare an AI prompt for this slide">
+                    ${i18nAttr("title", "Prepare an AI prompt for this slide")}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
                       <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path>
                     </svg>
-                    <span>AI prompt</span>
+                    <span ${i18nText("AI prompt")}></span>
+                  </button>
+                  <button id="presentation-overlays" class="ai-prompt-trigger overlays-trigger" type="button" disabled
+                    aria-expanded="false" aria-controls="presentation-settings-sidebar"
+                    ${i18nAttr("title", "Overlays shared by every slide (slide counter…)")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"></path>
+                      <path d="m3 12 9 4.5 9-4.5"></path>
+                      <path d="m3 16.5 9 4.5 9-4.5"></path>
+                    </svg>
+                    <span ${i18nText("Overlays")}></span>
                   </button>
                 </div>
                 <div class="preview-toolbar-position" aria-live="polite">
-                  <span id="preview-slide-position" class="preview-toolbar-slide">Slide — / —</span>
+                  <span id="preview-slide-position" class="preview-toolbar-slide"></span>
                   <span class="preview-toolbar-divider"></span>
-                  <span id="preview-step-position">Step — / —</span>
+                  <span id="preview-step-position"></span>
                 </div>
                 <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
               </div>
@@ -204,31 +226,29 @@ export function mountApp(root: HTMLElement): void {
                 <div class="preview-stage" id="preview-stage">
                   <iframe
                     id="slide-preview"
-                    title="Slide preview"
+                    ${i18nAttr("title", "Slide preview")}
                     sandbox="allow-scripts"
                     referrerpolicy="no-referrer"
                   ></iframe>
-                  <div id="presentation-overlay-layer" class="presentation-overlay-layer" aria-label="Presentation overlays"></div>
+                  <div id="presentation-overlay-layer" class="presentation-overlay-layer" ${i18nAttr("aria-label", "Presentation overlays")}></div>
                 </div>
               </div>
-              <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden>
-                Press Esc to return to the editor
-              </div>
+              <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden ${i18nText("Press Esc to return to the editor")}></div>
             </section>
           </div>
         </main>
-        <aside id="presentation-settings-sidebar" class="presentation-settings-sidebar" aria-label="Presentation settings" hidden>
+        <aside id="presentation-settings-sidebar" class="presentation-settings-sidebar" ${i18nAttr("aria-label", "Presentation overlays")} hidden>
           <header class="presentation-settings-header">
-            <div><span class="settings-eyebrow">SETTINGS</span><h2>Presentation</h2></div>
-            <button type="button" class="presentation-settings-close" aria-label="Close presentation settings">×</button>
+            <div><span class="settings-eyebrow" ${i18nText("PRESENTATION")}></span><h2 ${i18nText("Overlays")}></h2></div>
+            <button type="button" class="presentation-settings-close" ${i18nAttr("aria-label", "Close overlays")}>×</button>
           </header>
           <div id="presentation-settings-scroll" class="presentation-settings-scroll">
             <div id="presentation-settings-content"></div>
           </div>
           <footer class="presentation-settings-footer">
-            <span id="overlay-position-hint">Drag the indicator on the slide to move it.</span>
-            <button type="button" id="overlay-edit-position-link-footer" class="button button-secondary">Adjust position</button>
-            <button type="button" id="finish-overlay-editing" class="button button-primary" hidden>Done</button>
+            <span id="overlay-position-hint"></span>
+            <button type="button" id="overlay-edit-position-link-footer" class="button button-secondary" ${i18nText("Adjust position")}></button>
+            <button type="button" id="finish-overlay-editing" class="button button-primary" hidden ${i18nText("Done")}></button>
           </footer>
         </aside>
       </div>
@@ -237,12 +257,13 @@ export function mountApp(root: HTMLElement): void {
 
   const newButton = requireElement<HTMLButtonElement>(root, "#new-presentation");
   const welcomeNewButton = requireElement<HTMLButtonElement>(root, "#welcome-new");
+  const welcomeBlankButton = requireElement<HTMLButtonElement>(root, "#welcome-blank");
   const openButton = requireElement<HTMLButtonElement>(root, "#open-presentation");
   const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
   const presentButton = requireElement<HTMLButtonElement>(root, "#present-slides");
-  const presentationSettingsButton = requireElement<HTMLButtonElement>(root, "#presentation-settings");
+  const overlaysButton = requireElement<HTMLButtonElement>(root, "#presentation-overlays");
   const presentationSettingsSidebar = requireElement<HTMLElement>(root, "#presentation-settings-sidebar");
   const presentationSettingsScroll = requireElement<HTMLElement>(root, "#presentation-settings-scroll");
   const presentationSettingsContent = requireElement<HTMLElement>(root, "#presentation-settings-content");
@@ -257,8 +278,9 @@ export function mountApp(root: HTMLElement): void {
   const editorSplit = requireElement<HTMLElement>(root, ".editor-split");
   const editorPreviewResizer = requireElement<HTMLElement>(root, "#editor-preview-resizer");
   const toggleCodeViewButton = requireElement<HTMLButtonElement>(root, "#toggle-code-view");
-  const themeToggleButton = requireElement<HTMLButtonElement>(root, "#theme-toggle");
+  const settingsButton = requireElement<HTMLButtonElement>(root, "#app-settings");
   const appShell = requireElement<HTMLElement>(root, ".app-shell");
+  applyTranslations(appShell);
   const documentStatus = requireElement<HTMLElement>(root, "#document-status");
   const browserWarning = requireElement<HTMLElement>(root, "#browser-warning");
   const browserWarningText = requireElement<HTMLElement>(root, "#browser-warning-text");
@@ -287,7 +309,7 @@ export function mountApp(root: HTMLElement): void {
   });
   const aiPromptDialog = mountAiPromptDialog(appShell, (slideId, html) => {
     if (!session || session.selectedSlideId !== slideId) {
-      return "The selected slide changed. Reopen the AI workflow before applying this response.";
+      return t("The selected slide changed. Reopen the AI workflow before applying this response.");
     }
 
     const slide = findSlide(session.document.manifest, slideId);
@@ -295,7 +317,7 @@ export function mountApp(root: HTMLElement): void {
       ? session.document.files.find((file) => file.path === slide.file)
       : undefined;
     if (!slideFile) {
-      return "The selected slide source is no longer available.";
+      return t("The selected slide source is no longer available.");
     }
 
     editor.value = html;
@@ -304,7 +326,7 @@ export function mountApp(root: HTMLElement): void {
     updateCursorPosition();
     editorVerticalScrollbar.refresh();
     editorHorizontalScrollbar.refresh();
-    showMessage("AI response applied to the current slide. Save the presentation to keep it on disk.", "success");
+    showMessage(t("AI response applied to the current slide. Save the presentation to keep it on disk."), "success");
     return undefined;
   });
 
@@ -337,80 +359,24 @@ export function mountApp(root: HTMLElement): void {
   } | undefined;
   let presentationHintTimer: number | undefined;
 
-  type ThemePreference = "system" | "light" | "dark";
-  const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
-
-  const themeIcons: Record<ThemePreference, string> = {
-    system: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>',
-    light: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>',
-    dark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path></svg>'
-  };
-
-  function readThemePreference(): ThemePreference {
-    try {
-      const stored = localStorage.getItem("pmaker-theme");
-      if (stored === "light" || stored === "dark" || stored === "system") return stored;
-    } catch {
-      // The app still works when browser storage is unavailable.
-    }
-    return "system";
-  }
-
-  let themePreference: ThemePreference = readThemePreference();
-
-  function updateThemeToggle(): void {
-    const order: ThemePreference[] = ["system", "light", "dark"];
-    const next = order[(order.indexOf(themePreference) + 1) % order.length];
-    const label = themePreference[0].toUpperCase() + themePreference.slice(1);
-    themeToggleButton.innerHTML = themeIcons[themePreference];
-    themeToggleButton.title = `Theme: ${label} · click to switch to ${next}`;
-    themeToggleButton.setAttribute(
-      "aria-label",
-      `Color theme: ${label}. Activate to switch to ${next}.`
-    );
-  }
-
-  function applyTheme(): void {
-    const resolved = themePreference === "system"
-      ? (systemColorScheme.matches ? "dark" : "light")
-      : themePreference;
-
-    appShell.dataset.theme = resolved;
-    document.body.dataset.pmakerTheme = resolved;
-    document.documentElement.dataset.pmakerTheme = resolved;
-    document.documentElement.style.colorScheme = resolved;
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
-      "content", resolved === "dark" ? "#121620" : "#f5f6f8"
-    );
-    updateThemeToggle();
-  }
-
-  themeToggleButton.addEventListener("click", () => {
-    const order: ThemePreference[] = ["system", "light", "dark"];
-    themePreference = order[(order.indexOf(themePreference) + 1) % order.length];
-    try {
-      localStorage.setItem("pmaker-theme", themePreference);
-    } catch {
-      // Theme selection remains active for the current page session.
-    }
-    applyTheme();
+  const appearance = initAppearance(appShell);
+  settingsButton.addEventListener("click", () => {
+    openAppSettingsDialog(appShell, appearance, settingsButton);
   });
-
-  systemColorScheme.addEventListener("change", () => {
-    if (themePreference === "system") applyTheme();
-  });
-
-  applyTheme();
 
   if (!support.supported) {
     browserWarning.hidden = false;
     newButton.disabled = true;
     welcomeNewButton.disabled = true;
+    welcomeBlankButton.disabled = true;
     openButton.disabled = true;
     welcomeOpenButton.disabled = true;
+  }
+
+  function renderBrowserWarning(): void {
     browserWarningText.textContent = support.secureContext
-      ? "This browser does not provide both required file picker APIs. Use a recent Chromium-based browser such as Chrome or Edge."
-      : "PMaker is not running in a secure context. Open it through HTTPS or localhost.";
+      ? t("This browser does not provide both required file picker APIs. Use a recent Chromium-based browser such as Chrome or Edge.")
+      : t("PMaker is not running in a secure context. Open it through HTTPS or localhost.");
   }
 
   const resizeObserver = new ResizeObserver(updatePreviewScale);
@@ -550,7 +516,7 @@ export function mountApp(root: HTMLElement): void {
     workspace.classList.toggle("preview-only", enabled);
     toggleCodeViewButton.innerHTML = enabled ? showCodeIcon : hideCodeIcon;
     toggleCodeViewButton.setAttribute("aria-pressed", String(enabled));
-    const label = enabled ? "Show code editor" : "Hide code editor";
+    const label = enabled ? t("Show code editor") : t("Hide code editor");
     toggleCodeViewButton.title = label;
     toggleCodeViewButton.setAttribute("aria-label", label);
     requestAnimationFrame(updatePreviewScale);
@@ -567,28 +533,27 @@ export function mountApp(root: HTMLElement): void {
     if (context) aiPromptDialog.open(context, aiPromptButton);
   });
   presentButton.addEventListener("click", () => void enterPresentationMode());
-  presentationSettingsButton.addEventListener("click", () => {
+  overlaysButton.addEventListener("click", () => {
     if (!session) return;
-    if (presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
-    else closePresentationSettingsSidebar();
+    if (presentationSettingsSidebar.hidden) openOverlaysSidebar();
+    else closeOverlaysSidebar();
   });
   presentationSettingsSidebar.querySelector<HTMLButtonElement>(".presentation-settings-close")!
-    .addEventListener("click", closePresentationSettingsSidebar);
+    .addEventListener("click", closeOverlaysSidebar);
   overlayEditPositionFooterButton.addEventListener("click", () => setOverlayEditing(true));
   finishOverlayEditingButton.addEventListener("click", () => {
     setOverlayEditing(false);
-    showMessage("Overlay position saved in the open document.", "success");
+    showMessage(t("Overlay position saved in the open document."), "success");
   });
 
-  function openPresentationSettingsSidebar(): void {
+  function openOverlaysSidebar(): void {
     if (!session) return;
     const settings = session.document.manifest.presentation ??
       getPresentationSettings(session.document.manifest);
     session.document.manifest.presentation = settings;
     presentationSettingsSidebar.hidden = false;
-    presentationSettingsButton.setAttribute("aria-expanded", "true");
-    presentationSettingsButton.setAttribute("aria-label", "Close presentation settings");
-    presentationSettingsButton.classList.add("is-active");
+    overlaysButton.setAttribute("aria-expanded", "true");
+    overlaysButton.classList.add("is-active");
     settingsSidebarHandle?.destroy();
     presentationSettingsContent.replaceChildren();
     settingsSidebarHandle = mountPresentationSettingsSidebar(
@@ -608,13 +573,12 @@ export function mountApp(root: HTMLElement): void {
     settingsScrollbar = new PillScrollbar(presentationSettingsScroll, presentationSettingsSidebar, { axis: "vertical" });
   }
 
-  function closePresentationSettingsSidebar(): void {
+  function closeOverlaysSidebar(): void {
     if (overlayEditing) setOverlayEditing(false);
     presentationSettingsSidebar.hidden = true;
-    presentationSettingsButton.focus({ preventScroll: true });
-    presentationSettingsButton.setAttribute("aria-expanded", "false");
-    presentationSettingsButton.setAttribute("aria-label", "Presentation settings");
-    presentationSettingsButton.classList.remove("is-active");
+    overlaysButton.focus({ preventScroll: true });
+    overlaysButton.setAttribute("aria-expanded", "false");
+    overlaysButton.classList.remove("is-active");
     settingsScrollbar?.destroy();
     settingsScrollbar = undefined;
     settingsSidebarHandle?.destroy();
@@ -626,7 +590,7 @@ export function mountApp(root: HTMLElement): void {
     session.document.manifest.presentation = settings;
     markDirty();
     renderPresentationOverlays();
-    if (notify) showMessage("Presentation settings updated.", "success");
+    if (notify) showMessage(t("Presentation settings updated."), "success");
   }
 
   function syncOverlayPositionFooter(): void {
@@ -644,14 +608,12 @@ export function mountApp(root: HTMLElement): void {
     if (enabled && !session.document.manifest.presentation) {
       session.document.manifest.presentation = getPresentationSettings(session.document.manifest);
     }
-    if (enabled && presentationSettingsSidebar.hidden) openPresentationSettingsSidebar();
+    if (enabled && presentationSettingsSidebar.hidden) openOverlaysSidebar();
     overlayEditing = enabled;
     overlayDragState = undefined;
     previewPanel.classList.toggle("overlay-editing", enabled);
     presentationOverlayLayer.classList.toggle("is-editing", enabled);
-    overlayPositionHint.textContent = enabled
-      ? "Drag the slide counter to move it · use its corner to resize."
-      : "Drag the slide counter on the slide to move it.";
+    renderOverlayPositionHint();
     syncOverlayPositionFooter();
     previewFrame.contentWindow?.postMessage({
       type: "pmaker:set-overlay-edit-mode",
@@ -660,6 +622,12 @@ export function mountApp(root: HTMLElement): void {
     renderPresentationOverlays();
     if (enabled) finishOverlayEditingButton.focus({ preventScroll: true });
     else overlayEditPositionFooterButton.focus({ preventScroll: true });
+  }
+
+  function renderOverlayPositionHint(): void {
+    overlayPositionHint.textContent = overlayEditing
+      ? t("Drag the slide counter to move it · use its corner to resize.")
+      : t("Drag the slide counter on the slide to move it.");
   }
 
   function renderPresentationOverlays(): void {
@@ -696,23 +664,23 @@ export function mountApp(root: HTMLElement): void {
         totalPart.className = "slide-counter-total";
         totalPart.textContent = String(slides.length).padStart(2, "0");
         element.append(separator, totalPart);
-        element.setAttribute("aria-label", "Slide " + currentNumber + " of " + slides.length);
+        element.setAttribute("aria-label", t("Slide {current} of {total}", { current: currentNumber, total: slides.length }));
       } else {
-        element.setAttribute("aria-label", "Slide " + currentNumber);
+        element.setAttribute("aria-label", t("Slide {current}", { current: currentNumber }));
       }
 
       applyOverlayAppearance(element, overlay);
       if (overlayEditing) {
         element.classList.add("is-editing");
         element.setAttribute("role", "group");
-        element.setAttribute("aria-label", "Slide counter. Drag to move; drag the bottom-right handle to resize.");
+        element.setAttribute("aria-label", t("Slide counter. Drag to move; drag the bottom-right handle to resize."));
         const safeArea = document.createElement("span");
         safeArea.className = "overlay-safe-boundary";
         safeArea.style.inset = `${-overlay.safeMargin}px`;
         safeArea.setAttribute("aria-hidden", "true");
         const resizeHandle = document.createElement("span");
         resizeHandle.className = "overlay-resize-handle";
-        resizeHandle.title = "Resize counter";
+        resizeHandle.title = t("Resize counter");
         resizeHandle.setAttribute("aria-hidden", "true");
         element.append(safeArea, resizeHandle);
         bindOverlayPointerEditing(element, overlay);
@@ -1040,9 +1008,12 @@ export function mountApp(root: HTMLElement): void {
     const totalSteps = Math.max(0, previewTotalBuilds - 1);
 
     previewSlidePosition.textContent = hasSlide
-      ? "Slide " + String(slideIndex + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0")
-      : "Slide — / —";
-    previewStepPosition.textContent = "Step " + currentStep + " / " + totalSteps;
+      ? t("Slide {current} / {total}", {
+        current: String(slideIndex + 1).padStart(2, "0"),
+        total: String(slides.length).padStart(2, "0")
+      })
+      : t("Slide {current} / {total}", { current: "—", total: "—" });
+    previewStepPosition.textContent = t("Step {current} / {total}", { current: currentStep, total: totalSteps });
 
     const navigationReady = hasSlide && previewStateReady;
     previewPreviousButton.disabled = !navigationReady ||
@@ -1095,7 +1066,28 @@ export function mountApp(root: HTMLElement): void {
       dirty: true
     };
     displayDocument();
-    showMessage("Guided tour opened. Try the real editor controls as you follow along.", "success");
+    showMessage(t("Guided tour opened. Try the real editor controls as you follow along."), "success");
+  };
+
+  const startBlankPresentation = (trigger: HTMLElement): void => {
+    if (!support.supported || !confirmDiscard()) return;
+
+    openNewPresentationDialog(appShell, (title) => {
+      session = {
+        document: createEmptyPmakerDocument(title, {
+          language: getLanguage(),
+          chapterTitle: t("Chapter 1"),
+          slideTitle: t("Title slide"),
+          eyebrow: t("01 / Introduction"),
+          heading: t("Your presentation starts here."),
+          body: t("Replace this content with your first slide.")
+        }),
+        fileName: `${sanitizeFileName(title) || t("Untitled presentation")}.pmaker`,
+        dirty: true
+      };
+      displayDocument();
+      showMessage(t("New presentation created. Save it to choose where the .pmaker file goes."), "success");
+    }, trigger);
   };
 
   const openDocument = async (): Promise<void> => {
@@ -1113,7 +1105,7 @@ export function mountApp(root: HTMLElement): void {
         dirty: false
       };
       displayDocument();
-      showMessage(`Opened ${opened.fileHandle.name}.`, "success");
+      showMessage(t("Opened {name}.", { name: opened.fileHandle.name }), "success");
     } catch (error) {
       if (!isAbortError(error)) showError(error);
     } finally {
@@ -1146,7 +1138,7 @@ export function mountApp(root: HTMLElement): void {
       session.dirty = false;
       refreshDocumentStatus();
       showMessage(
-        `Saved ${session.fileName} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
+        `${t("Saved {name}", { name: session.fileName })} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
         "success"
       );
     } catch (error) {
@@ -1171,7 +1163,7 @@ export function mountApp(root: HTMLElement): void {
       );
       const { diagnostics } = exported;
       showMessage(
-        `Exported copy: ${exported.fileHandle.name} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
+        `${t("Exported copy: {name}", { name: exported.fileHandle.name })} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
         "success"
       );
     } catch (error) {
@@ -1183,7 +1175,7 @@ export function mountApp(root: HTMLElement): void {
 
   function confirmDiscard(): boolean {
     if (!session?.dirty) return true;
-    return window.confirm("This presentation has unsaved changes. Discard them?");
+    return window.confirm(t("This presentation has unsaved changes. Discard them?"));
   }
 
   function displayDocument(): void {
@@ -1199,7 +1191,7 @@ export function mountApp(root: HTMLElement): void {
     saveButton.disabled = false;
     exportButton.disabled = false;
     toggleCodeViewButton.disabled = false;
-    presentationSettingsButton.disabled = false;
+    overlaysButton.disabled = false;
     setPreviewOnly(true);
     pageTitleUpdate();
     renderExplorer();
@@ -1218,22 +1210,22 @@ export function mountApp(root: HTMLElement): void {
 
     const title = session.document.manifest.title.trim();
     const hasTitle = title.length > 0;
-    titleDisplay.textContent = hasTitle ? title : "Double click here to change title";
+    titleDisplay.textContent = hasTitle ? title : t("Double click here to change title");
     titleDisplay.classList.toggle("is-placeholder", !hasTitle);
     titleDisplay.setAttribute(
       "aria-label",
       hasTitle
-        ? `Presentation title: ${title}. Double-click or press Enter to rename.`
-        : "Presentation has no title. Double-click or press Enter to add one."
+        ? t("Presentation title: {title}. Double-click or press Enter to rename.", { title })
+        : t("Presentation has no title. Double-click or press Enter to add one.")
     );
-    document.title = `${hasTitle ? title : "Untitled presentation"} — pmaker`;
+    document.title = `${hasTitle ? title : t("Untitled presentation")} — pmaker`;
   }
 
   function beginDeckRename(): void {
     if (!session) return;
 
     titleInput.value = session.document.manifest.title;
-    titleInput.placeholder = "Presentation title";
+    titleInput.placeholder = t("Presentation title");
     titleDisplay.hidden = true;
     titleInput.hidden = false;
     titleInput.focus();
@@ -1275,13 +1267,17 @@ export function mountApp(root: HTMLElement): void {
           markDirty();
           renderExplorer();
           selectSlide(slide.id);
-          showMessage("Slide added.", "success");
+          showMessage(t("Slide added."), "success");
         },
         onCreateChapter: () => {
-          const chapter = createChapter(session!.document.manifest);
+          const manifest = session!.document.manifest;
+          const chapter = createChapter(
+            manifest,
+            t("Chapter {number}", { number: manifest.chapters.length + 1 })
+          );
           markDirty();
           renderExplorer();
-          showMessage(`Created ${chapter.title}.`, "success");
+          showMessage(t("Created {title}.", { title: chapter.title }), "success");
         },
         onDeleteChapter: (chapterId) => {
           const chapter = session!.document.manifest.chapters
@@ -1290,15 +1286,19 @@ export function mountApp(root: HTMLElement): void {
 
           const slideCount = chapter.slides.length;
           const confirmation = [
-            `Delete "${chapter.title}"?`,
+            t("Delete “{title}”?", { title: chapter.title }),
             "",
             slideCount > 0
-              ? `This will also delete all ${slideCount} slide${slideCount === 1 ? "" : "s"} in this chapter and remove their HTML source files from the open document.`
-              : "This chapter is empty and will be removed.",
+              ? tCount(
+                slideCount,
+                "This will also delete the only slide in this chapter and remove its HTML source file from the open document.",
+                "This will also delete all {count} slides in this chapter and remove their HTML source files from the open document."
+              )
+              : t("This chapter is empty and will be removed."),
             "",
-            "This action cannot be undone: Ctrl+Z will not restore the chapter or its slides.",
+            t("This action cannot be undone: Ctrl+Z will not restore the chapter or its slides."),
             "",
-            "The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain."
+            t("The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain.")
           ].join("\n");
           if (!window.confirm(confirmation)) return;
 
@@ -1332,8 +1332,8 @@ export function mountApp(root: HTMLElement): void {
 
           showMessage(
             slideCount > 0
-              ? `Chapter and ${slideCount} slide${slideCount === 1 ? "" : "s"} deleted.`
-              : "Chapter deleted.",
+              ? tCount(slideCount, "Chapter and 1 slide deleted.", "Chapter and {count} slides deleted.")
+              : t("Chapter deleted."),
             "success"
           );
         },
@@ -1354,20 +1354,20 @@ export function mountApp(root: HTMLElement): void {
             markDirty();
             renderExplorer();
             selectSlide(duplicate.id);
-            showMessage("Slide duplicated.", "success");
+            showMessage(t("Slide duplicated."), "success");
           } catch (error) {
             showError(error);
           }
         },
         onDeleteSlide: (slideId) => {
           const removedSlide = findSlide(session!.document.manifest, slideId);
-          const title = removedSlide?.title ?? "this slide";
+          const title = removedSlide?.title ?? t("this slide");
           const confirmation = [
-            `Delete "${title}"?`,
+            t("Delete “{title}”?", { title }),
             "",
-            "This action cannot be undone: Ctrl+Z will not restore a deleted slide.",
+            t("This action cannot be undone: Ctrl+Z will not restore a deleted slide."),
             "",
-            "The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain."
+            t("The deletion changes the open document immediately, but the .pmaker file is only updated when you save. Cancel if you are not completely sure, or postpone saving until you are certain.")
           ].join("\n");
           if (!window.confirm(confirmation)) return;
 
@@ -1386,7 +1386,7 @@ export function mountApp(root: HTMLElement): void {
           renderExplorer();
           if (next) selectSlide(next.id);
           else showEmptyEditor();
-          showMessage("Slide deleted.", "success");
+          showMessage(t("Slide deleted."), "success");
         },
         onMoveSlide: (slideId, targetChapterId, targetSlideId, placeAfter) => {
           try {
@@ -1424,7 +1424,7 @@ export function mountApp(root: HTMLElement): void {
           assignChapterPresenter(session!.document.manifest, chapterId, presenterId);
           markDirty();
           renderExplorer();
-          showMessage("Presenter applied to chapter.", "success");
+          showMessage(t("Presenter applied to chapter."), "success");
         },
         onManagePresenters: () => {
           openPresenterManager(session!.document.manifest.presenters ?? [], (presenters) => {
@@ -1442,7 +1442,7 @@ export function mountApp(root: HTMLElement): void {
             session!.document.manifest.presenters = presenters;
             markDirty();
             renderExplorer();
-            showMessage("Presenter list updated.", "success");
+            showMessage(t("Presenter list updated."), "success");
           });
         }
       }
@@ -1465,7 +1465,7 @@ export function mountApp(root: HTMLElement): void {
 
     const file = session.document.files.find((entry) => entry.path === slide.file);
     if (!file) {
-      showError(new Error(`The document is missing slide source: ${slide.file}.`));
+      showError(new Error(t("The document is missing slide source: {file}.", { file: slide.file })));
       return;
     }
 
@@ -1518,7 +1518,7 @@ export function mountApp(root: HTMLElement): void {
     editor.value = "";
     editor.disabled = true;
     editorGutter.textContent = "";
-    cursorPosition.textContent = "Ln 1, Col 1";
+    cursorPosition.textContent = t("Ln {line}, Col {column}", { line: 1, column: 1 });
     previewRevision += 1;
     previewFrame.srcdoc = "";
     renderPresentationOverlays();
@@ -1545,11 +1545,11 @@ export function mountApp(root: HTMLElement): void {
 
   function refreshDocumentStatus(): void {
     if (!session) {
-      documentStatus.textContent = "No document";
+      documentStatus.textContent = t("No document");
       return;
     }
 
-    documentStatus.textContent = session.dirty ? "Unsaved changes" : "Saved";
+    documentStatus.textContent = session.dirty ? t("Unsaved changes") : t("Saved");
     documentStatus.classList.toggle("is-dirty", session.dirty);
   }
 
@@ -1579,7 +1579,10 @@ export function mountApp(root: HTMLElement): void {
   function updateCursorPosition(): void {
     const beforeCursor = editor.value.slice(0, editor.selectionStart);
     const lines = beforeCursor.split("\n");
-    cursorPosition.textContent = `Ln ${lines.length}, Col ${(lines.at(-1)?.length ?? 0) + 1}`;
+    cursorPosition.textContent = t("Ln {line}, Col {column}", {
+      line: lines.length,
+      column: (lines.at(-1)?.length ?? 0) + 1
+    });
   }
 
   function schedulePreview(): void {
@@ -1720,14 +1723,15 @@ export function mountApp(root: HTMLElement): void {
     aiPromptButton.disabled = busy || !session?.selectedSlideId;
     newButton.disabled = busy || !support.supported;
     welcomeNewButton.disabled = busy || !support.supported;
+    welcomeBlankButton.disabled = busy || !support.supported;
     openButton.disabled = busy || !support.supported;
     welcomeOpenButton.disabled = busy || !support.supported;
     saveButton.disabled = busy || !session || !support.supported;
     exportButton.disabled = busy || !session || !support.supported;
     toggleCodeViewButton.disabled = busy || !session;
     presentButton.disabled = busy || !session?.selectedSlideId;
-    presentationSettingsButton.disabled = busy || !session;
-    if (busy) documentStatus.textContent = "Working…";
+    overlaysButton.disabled = busy || !session;
+    if (busy) documentStatus.textContent = t("Working…");
     else refreshDocumentStatus();
   }
 
@@ -1774,7 +1778,8 @@ export function mountApp(root: HTMLElement): void {
   titleInput.addEventListener("blur", () => finishDeckRename(true));
 
 
-  newButton.addEventListener("click", createTutorial);
+  newButton.addEventListener("click", () => startBlankPresentation(newButton));
+  welcomeBlankButton.addEventListener("click", () => startBlankPresentation(welcomeBlankButton));
   welcomeNewButton.addEventListener("click", createTutorial);
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());
@@ -1879,6 +1884,28 @@ export function mountApp(root: HTMLElement): void {
     }
   });
 
+  /** Re-renders every text that is computed in code (static markup is handled by applyTranslations). */
+  function refreshLocalizedUi(): void {
+    applyTranslations(appShell);
+    renderBrowserWarning();
+    renderOverlayPositionHint();
+    setPreviewOnly(workspace.classList.contains("preview-only"));
+    refreshDocumentStatus();
+    updatePreviewNavigation();
+    if (session) {
+      pageTitleUpdate();
+      if (session.selectedSlideId) updateCursorPosition();
+      else cursorPosition.textContent = t("Ln {line}, Col {column}", { line: 1, column: 1 });
+      renderExplorer();
+      if (!presentationSettingsSidebar.hidden && !overlayEditing) openOverlaysSidebar();
+    } else {
+      cursorPosition.textContent = t("Ln {line}, Col {column}", { line: 1, column: 1 });
+    }
+  }
+
+  onLanguageChange(refreshLocalizedUi);
+  refreshLocalizedUi();
+
   window.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
     if (!session?.dirty) return;
     event.preventDefault();
@@ -1932,6 +1959,10 @@ function readDocumentOverlayPalette(document: PmakerDocument): DocumentOverlayPa
 function snapToAnchor(value: number, anchors: number[], threshold: number): number {
   const match = anchors.find((anchor) => Math.abs(anchor - value) <= threshold);
   return match ?? value;
+}
+
+function sanitizeFileName(value: string): string {
+  return value.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 function formatDuration(durationMs: number): string {

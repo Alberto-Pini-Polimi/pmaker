@@ -5,8 +5,31 @@ import {
   type DeckManifest
 } from "../model/deck-manifest";
 
+/**
+ * Texts placed in a new document. They are passed in by the caller so the
+ * core stays independent of the interface language.
+ */
+export interface EmptyDocumentLabels {
+  language: string;
+  chapterTitle: string;
+  slideTitle: string;
+  eyebrow: string;
+  heading: string;
+  body: string;
+}
+
+const DEFAULT_LABELS: EmptyDocumentLabels = {
+  language: "en",
+  chapterTitle: "Chapter 1",
+  slideTitle: "Welcome",
+  eyebrow: "01 / Introduction",
+  heading: "Your presentation starts here.",
+  body: "Replace this content with your first slide."
+};
+
 export function createEmptyPmakerDocument(
-  title = ""
+  title = "",
+  labels: EmptyDocumentLabels = DEFAULT_LABELS
 ): PmakerDocument {
   const slideId = createId("slide");
   const chapterId = createId("chapter");
@@ -25,19 +48,19 @@ export function createEmptyPmakerDocument(
     chapters: [
       {
         id: chapterId,
-        title: "Chapter 1",
+        title: labels.chapterTitle,
         slides: [
           {
             id: slideId,
             file: slidePath,
-            title: "Welcome"
+            title: labels.slideTitle
           }
         ]
       }
     ]
   };
 
-  const slideHtml = createInitialSlideHtml(title);
+  const slideHtml = createInitialSlideHtml(title, labels);
 
   return {
     manifest,
@@ -54,9 +77,9 @@ function createId(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
-function createInitialSlideHtml(title: string): string {
+function createInitialSlideHtml(title: string, labels: EmptyDocumentLabels): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(labels.language)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -90,9 +113,9 @@ function createInitialSlideHtml(title: string): string {
   </head>
   <body>
     <main>
-      <div class="eyebrow">01 / Introduction</div>
-      <h1>Your presentation starts here.</h1>
-      <p>Replace this content with your first slide.</p>
+      <div class="eyebrow">${escapeHtml(labels.eyebrow)}</div>
+      <h1>${escapeHtml(title || labels.heading)}</h1>
+      <p>${escapeHtml(labels.body)}</p>
     </main>
   </body>
 </html>
