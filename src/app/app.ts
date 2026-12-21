@@ -1445,7 +1445,8 @@ export function mountApp(root: HTMLElement): void {
       };
       displayDocument();
       showMessage(t("New presentation created. Save it to choose where the .pmaker file goes."), "success");
-      then?.();
+      // A new presentation starts with the 3-step creation (closable).
+      (then ?? (() => creationDialog.open("structure", creationButton)))();
     }, trigger);
   };
 

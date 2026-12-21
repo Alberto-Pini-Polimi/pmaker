@@ -3933,3 +3933,18 @@ html[data-pmaker-theme="dark"] body {
 @media (max-width: 1440px) {
   .creation-card-grid { grid-template-columns: 1fr; }
 }
+
+/* The slide keeps its ratio and stays centred: it fits the free width or height,
+   never leaving an empty band on the right (the overlays panel simply shifts it). */
+.preview-content { container-type: size; }
+.preview-stage {
+  width: min(100cqw, 100cqh * var(--slide-aspect-ratio, 1.7777778));
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 0 auto;
+  align-self: center;
+}
+.preview-panel:fullscreen .preview-stage,
+.app-shell.presentation-mode-fallback .preview-stage {
+  width: min(100vw, calc(100vh * var(--slide-aspect-ratio, 1.7777778)));
+}
