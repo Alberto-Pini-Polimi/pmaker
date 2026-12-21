@@ -1,15 +1,16 @@
-# Slide runtime boundary
+# Slide runtime
 
-The runtime will be implemented as an independent module rather than being tied to
-the editor UI.
+Standalone presentation player used by the single-file HTML export.
 
-Its initial public contract is expected to cover:
+- `player.js`: reads the deck embedded in `#pm-deck`, shows one slide at a time
+  in a sandboxed iframe, drives `data-step` builds through the `slideui`
+  messages (`setBuild`, `queryState`, `build-state`), draws native overlays,
+  handles keyboard, click, touch, full screen and `#n` deep links.
+- `slide-bridge.js`: injected first in every exported slide; forwards
+  navigation keys, clicks and swipes to the player so that steps and slides
+  are decided in one place.
+- `player-styles.ts`: the player's CSS.
+- `overlay-appearance.ts`: overlay CSS shared with the editor preview.
 
-- mounting an HTML slide in an isolated browsing context;
-- setting and reading the current build directly (without synthesizing key presses);
-- pausing and resuming slide animations;
-- disposing listeners, timers, and other resources.
-
-This module is intentionally not implemented in the architecture-foundation
-commit. The editor and player should agree on this contract before runtime
-behavior is added.
+The editor's in-app presentation mode still uses its own preview iframe; it
+can move to this player later without changing the exported format.

@@ -12,7 +12,9 @@ static and has no application backend or remote database.
   as normal files rather than converted into a proprietary slide representation.
 - The application opens and saves files directly through the browser's File
   System Access API. It does not expose a folder-based project workflow.
-- Saving is explicit: no autosave or recovery store is used.
+- Saving is explicit: the .pmaker file is only written by Save or Export copy.
+  A local rescue draft (IndexedDB) protects against a closed tab or a crash;
+  it never replaces the file.
 - The production application can be hosted as static files.
 - Core rules do not depend on the DOM, Vite, or a particular browser API.
 
@@ -56,8 +58,12 @@ slide HTML for the isolated preview.
   it does not connect to an AI provider or modify the document.
 - `src/features/presenters`: presenter roster editor.
 - `src/app`: application composition and top-level event/state coordination.
-- `src/slide-runtime`: reserved boundary for progressive builds and the
-  standalone presentation player.
+- `src/slide-runtime`: the standalone presentation player (`player.js`), the
+  bridge injected into each exported slide (`slide-bridge.js`) and the native
+  overlay appearance shared with the editor preview.
+- `src/adapters/export`: single-file HTML export and its save helper.
+- `src/adapters/recovery`: the IndexedDB rescue draft.
+- `src/features/html-export`: the export dialog (whole deck, chapter, range).
 
 ## Deck editing
 
@@ -100,8 +106,14 @@ workspace directly. The first slide is selected automatically.
   associated `.pmaker` file.
 - Export copy opens a new destination and writes a snapshot without changing
   the current document's associated file handle.
-- No automatic writes, background autosave, local recovery, or browser storage
-  are performed.
+- No automatic write to the .pmaker file is performed. Two seconds after each
+  change, a rescue copy of the in-memory document is stored in IndexedDB; the
+  welcome screen offers to recover it after an accidental close. Saving the
+  file or discarding the changes deletes it.
+- Undo / redo (buttons next to Overlays, Ctrl+Z / Ctrl+Y outside text fields)
+  restores snapshots of the in-memory document. Typing in one slide or moving
+  a slider within ~1 s forms a single step. The HTML editor keeps its own
+  native text undo while it has focus.
 - Navigating between slides and deck-structure operations do not write to disk.
   All changes remain in memory until Save or Export copy.
 
@@ -195,3 +207,26 @@ Only after validation does the app replace the selected slide's in-memory HTML.
 No network request or provider credential is involved, and saving remains
 explicit. A future provider integration should be introduced behind a separate
 adapter rather than coupling provider access to the dialog.
+
+
+## Standalone HTML export
+
+"HTML" in the header exports the whole deck, one chapter or a range of slides
+as **one self-contained HTML file**. Each slide is prepared like the preview
+(archive stylesheets, scripts and media inlined as data URLs), receives the
+small player bridge, and is embedded in a JSON block. The player shows one
+slide at a time in a sandboxed iframe and drives `data-step` builds with the
+existing `slideui` messages (`setBuild`, `build-state`), so the exported file
+behaves like the preview: arrows / space / click / swipe move step by step,
+F toggles full screen, Home / End jump, `#n` in the URL opens slide n. Native
+overlays are drawn by the player with the same appearance code as the editor.
+Resources loaded from the internet (CDN fonts, MathJax…) are reported in the
+export message because they will not work offline.
+
+## Presentation language
+
+`deck.json` may carry `language` (a BCP 47 tag such as `fr`). It is set from
+the interface language when a presentation is created, can be changed in
+Settings → This presentation, preselects the language of the AI prompt and is
+written on the exported file's `<html lang>`. It is independent from the
+interface language.

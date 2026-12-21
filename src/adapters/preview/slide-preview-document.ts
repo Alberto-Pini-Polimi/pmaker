@@ -45,6 +45,31 @@ export function createSlidePreviewSrcDoc(
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
+  inlineSlideResources(parsed, document, slidePath);
+  injectPreviewTextEditing(parsed, slideId, previewRevision);
+  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}
+
+/**
+ * Parses a slide and embeds every archive-relative stylesheet, script and
+ * media file, so the resulting document no longer depends on the .pmaker
+ * archive. Used by the editor preview and by the standalone HTML export.
+ */
+export function createStandaloneSlideDocument(
+  document: PmakerDocument,
+  slidePath: string,
+  sourceHtml: string
+): Document {
+  const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  inlineSlideResources(parsed, document, slidePath);
+  return parsed;
+}
+
+function inlineSlideResources(
+  parsed: Document,
+  document: PmakerDocument,
+  slidePath: string
+): void {
   const files = new Map<string, Uint8Array>();
   for (const file of document.files) files.set(file.path, file.data);
 
@@ -132,9 +157,6 @@ export function createSlidePreviewSrcDoc(
     }
   }
 
-
-  injectPreviewTextEditing(parsed, slideId, previewRevision);
-  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
 
 export function applyPreviewTextEdit(

@@ -12,12 +12,21 @@ import type { AppearanceController, ThemePreference } from "./appearance";
 /**
  * Application settings: preferences of the person using PMaker (language,
  * appearance). They are stored in the browser, not in the .pmaker document.
+ * When a presentation is open, its own language is shown in a separate
+ * section and saved in the document.
  * Document-level options such as overlays live in their own sidebar.
  */
+export interface PresentationLanguageSetting {
+  /** Current presentation language, undefined when not chosen. */
+  language?: string;
+  onChange(language: string | undefined): void;
+}
+
 export function openAppSettingsDialog(
   host: HTMLElement,
   appearance: AppearanceController,
-  returnFocus?: HTMLElement
+  returnFocus?: HTMLElement,
+  presentation?: PresentationLanguageSetting
 ): void {
   host.querySelector("dialog.app-settings-dialog")?.remove();
 
@@ -66,6 +75,20 @@ export function openAppSettingsDialog(
           <div class="app-settings-segmented">${themeOptions}</div>
         </div>
       </div>
+      ${presentation ? `
+      <h3 class="app-settings-section" ${i18nText("This presentation")}></h3>
+      <div class="app-settings-list">
+        <label class="app-settings-row" for="app-settings-deck-language">
+          <span class="app-settings-copy">
+            <strong ${i18nText("Presentation language")}></strong>
+            <small ${i18nText("Language of the slides, used by the AI and the HTML export. Saved in the .pmaker file, independent from the interface language.")}></small>
+          </span>
+          <select id="app-settings-deck-language" class="app-settings-select">
+            <option value="" ${i18nText("Not set")}></option>
+            ${languageOptions}
+          </select>
+        </label>
+      </div>` : ""}
       <footer class="dialog-actions">
         <button type="submit" class="button button-primary" ${i18nText("Done")}></button>
       </footer>
@@ -78,6 +101,23 @@ export function openAppSettingsDialog(
     setLanguage(languageSelect.value as Language);
     applyTranslations(dialog);
   });
+
+  const deckLanguageSelect = dialog.querySelector<HTMLSelectElement>("#app-settings-deck-language");
+  if (deckLanguageSelect && presentation) {
+    const current = (presentation.language ?? "").slice(0, 2).toLowerCase();
+    if (current && !SUPPORTED_LANGUAGES.some((language) => language.id === current)) {
+      const option = document.createElement("option");
+      option.value = presentation.language!;
+      option.textContent = presentation.language!;
+      deckLanguageSelect.append(option);
+      deckLanguageSelect.value = presentation.language!;
+    } else {
+      deckLanguageSelect.value = current;
+    }
+    deckLanguageSelect.addEventListener("change", () => {
+      presentation.onChange(deckLanguageSelect.value || undefined);
+    });
+  }
 
   dialog.querySelectorAll<HTMLInputElement>('input[name="app-theme"]').forEach((input) => {
     input.checked = input.value === appearance.getPreference();

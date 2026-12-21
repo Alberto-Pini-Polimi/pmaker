@@ -11,11 +11,9 @@ the `.pmaker` extension.
 
 ## Import limits
 
-To keep browser-side extraction bounded, PMaker rejects archives larger than
-256 MiB compressed, archives with more than 5,000 entries, individual entries
-larger than 128 MiB, or archives whose combined extracted contents exceed
-512 MiB. Entry and total extracted sizes are checked from ZIP metadata before
-the corresponding payloads are decompressed.
+There is no size limit: presentations with heavy images or videos must open.
+PMaker only rejects archives with more than 5,000 entries or entries whose
+declared size is invalid. The available browser memory is the practical limit.
 
 ## Internal structure
 
@@ -46,6 +44,7 @@ audio and other resources stay as ordinary files.
   "id": "deck-example",
   "title": "My presentation",
   "slideSize": { "width": 1280, "height": 720 },
+  "language": "fr",
   "presenters": [
     {
       "id": "presenter-alex",

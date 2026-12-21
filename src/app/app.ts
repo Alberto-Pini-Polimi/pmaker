@@ -3,6 +3,7 @@ import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-
 import { applyPreviewTextEdit, createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
+  DeckFormatError,
   getPresentationSettings,
   type DeckManifest,
   type OverlayBounds,
@@ -25,6 +26,7 @@ import {
   reorderChapter
 } from "../core/use-cases/deck-structure";
 import { getPresentationLayoutConstraints } from "../core/use-cases/presentation-overlays";
+import { getOverlayCssDeclarations } from "../slide-runtime/overlay-appearance";
 import {
   mountPresentationSettingsSidebar,
   type DocumentOverlayPalette,
@@ -45,6 +47,16 @@ import type { AiPromptContext, AiStyleReference } from "../features/ai-prompt/pr
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { initAppearance } from "../features/app-settings/appearance";
 import { openAppSettingsDialog } from "../features/app-settings/app-settings-dialog";
+import {
+  DocumentHistory,
+  restoreDocumentSnapshot,
+  takeDocumentSnapshot
+} from "../core/use-cases/document-history";
+import { clearDraft, loadDraft, saveDraft, type StoredDraft } from "../adapters/recovery/draft-store";
+import { openHtmlExportDialog, type HtmlExportAction } from "../features/html-export/html-export-dialog";
+import { exportPresentationHtml } from "../adapters/export/html-presentation-export";
+import { saveHtmlFile } from "../adapters/export/save-html-file";
+import type { ExportScope } from "../core/use-cases/export-selection";
 import { openNewPresentationDialog } from "../features/new-presentation/new-presentation-dialog";
 import {
   applyTranslations,
@@ -53,8 +65,10 @@ import {
   i18nText,
   onLanguageChange,
   t,
-  tCount
+  tCount,
+  type MessageKey
 } from "../i18n/i18n";
+import { messages } from "../i18n/messages";
 
 interface DocumentSession {
   document: PmakerDocument;
@@ -95,6 +109,10 @@ export function mountApp(root: HTMLElement): void {
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"></path><path d="M12 14h4m-2-2v4"></path></svg>
             <span class="file-action-label" ${i18nText("Export")}></span>
           </button>
+          <button class="header-button file-action-button" id="export-html" type="button" disabled ${i18nAttr("title", "Export as a single HTML file to present or share")} ${i18nAttr("aria-label", "Export as HTML")}>
+            <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="m10 13-2 2 2 2m4-4 2 2-2 2"></path></svg>
+            <span class="file-action-label" ${i18nText("HTML")}></span>
+          </button>
           <button class="header-button header-button-primary file-action-button file-action-save" id="save-document" type="button" disabled ${i18nAttr("title", "Save presentation (Ctrl+S)")} ${i18nAttr("aria-label", "Save presentation")}>
             <svg class="file-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3z"></path><path d="M7 3v6h10V3M7 21v-7h10v7"></path></svg>
             <span class="file-action-label" ${i18nText("Save")}></span>
@@ -130,6 +148,16 @@ export function mountApp(root: HTMLElement): void {
             <button class="button button-primary button-large" id="welcome-blank" type="button" ${i18nText("New presentation")}></button>
             <button class="button button-secondary button-large" id="welcome-open" type="button" ${i18nText("Open .pmaker")}></button>
             <button class="button button-secondary button-large" id="welcome-new" type="button" ${i18nText("Start guided tour")}></button>
+          </div>
+          <div id="draft-recovery" class="draft-recovery" role="region" ${i18nAttr("aria-label", "Unsaved draft")} hidden>
+            <div class="draft-recovery-copy">
+              <strong ${i18nText("A presentation was not saved")}></strong>
+              <span id="draft-recovery-details"></span>
+            </div>
+            <div class="draft-recovery-actions">
+              <button class="button button-primary" id="draft-restore" type="button" ${i18nText("Recover")}></button>
+              <button class="button button-secondary" id="draft-discard" type="button" ${i18nText("Delete draft")}></button>
+            </div>
           </div>
         </div>
       </section>
@@ -214,6 +242,14 @@ export function mountApp(root: HTMLElement): void {
                     </svg>
                     <span ${i18nText("Overlays")}></span>
                   </button>
+                  <div class="history-controls" role="group" ${i18nAttr("aria-label", "Undo and redo")}>
+                    <button id="undo-change" class="preview-navigation-button history-button" type="button" disabled ${i18nAttr("title", "Undo (Ctrl+Z)")} ${i18nAttr("aria-label", "Undo")}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+                    </button>
+                    <button id="redo-change" class="preview-navigation-button history-button" type="button" disabled ${i18nAttr("title", "Redo (Ctrl+Y)")} ${i18nAttr("aria-label", "Redo")}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg>
+                    </button>
+                  </div>
                 </div>
                 <div class="preview-toolbar-position" aria-live="polite">
                   <span id="preview-slide-position" class="preview-toolbar-slide"></span>
@@ -262,6 +298,16 @@ export function mountApp(root: HTMLElement): void {
   const welcomeOpenButton = requireElement<HTMLButtonElement>(root, "#welcome-open");
   const saveButton = requireElement<HTMLButtonElement>(root, "#save-document");
   const exportButton = requireElement<HTMLButtonElement>(root, "#export-copy");
+  const exportHtmlButton = requireElement<HTMLButtonElement>(root, "#export-html");
+  const undoButton = requireElement<HTMLButtonElement>(root, "#undo-change");
+  const redoButton = requireElement<HTMLButtonElement>(root, "#redo-change");
+  const draftRecovery = requireElement<HTMLElement>(root, "#draft-recovery");
+  const draftRecoveryDetails = requireElement<HTMLElement>(root, "#draft-recovery-details");
+  const draftRestoreButton = requireElement<HTMLButtonElement>(root, "#draft-restore");
+  const draftDiscardButton = requireElement<HTMLButtonElement>(root, "#draft-discard");
+  const undoHistory = new DocumentHistory();
+  let draftTimer: number | undefined;
+  let pendingDraft: StoredDraft | undefined;
   const presentButton = requireElement<HTMLButtonElement>(root, "#present-slides");
   const overlaysButton = requireElement<HTMLButtonElement>(root, "#presentation-overlays");
   const presentationSettingsSidebar = requireElement<HTMLElement>(root, "#presentation-settings-sidebar");
@@ -361,7 +407,15 @@ export function mountApp(root: HTMLElement): void {
 
   const appearance = initAppearance(appShell);
   settingsButton.addEventListener("click", () => {
-    openAppSettingsDialog(appShell, appearance, settingsButton);
+    openAppSettingsDialog(appShell, appearance, settingsButton, session ? {
+      language: session.document.manifest.language,
+      onChange: (language) => {
+        if (!session || session.document.manifest.language === language) return;
+        if (language) session.document.manifest.language = language;
+        else delete session.document.manifest.language;
+        markDirty();
+      }
+    } : undefined);
   });
 
   if (!support.supported) {
@@ -429,14 +483,22 @@ export function mountApp(root: HTMLElement): void {
     document.body.classList.remove("is-resizing-sidebar");
   });
 
-  sidebarResizer.addEventListener("dblclick", () => setSidebarWidth(defaultSidebarWidth));
+  // Reset = back to the stylesheet width (narrower on compact screens).
+  const resetSidebarWidth = (): void => {
+    workspace.style.removeProperty("--sidebar-width");
+    sidebarResizer.setAttribute("aria-valuenow", String(Math.round(
+      document.querySelector<HTMLElement>(".studio-sidebar")?.getBoundingClientRect().width ?? defaultSidebarWidth
+    )));
+    updatePreviewScale();
+  };
+  sidebarResizer.addEventListener("dblclick", resetSidebarWidth);
   sidebarResizer.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home") return;
     event.preventDefault();
     const current = Number.parseFloat(
       getComputedStyle(workspace).getPropertyValue("--sidebar-width")
     ) || defaultSidebarWidth;
-    if (event.key === "Home") setSidebarWidth(defaultSidebarWidth);
+    if (event.key === "Home") resetSidebarWidth();
     else setSidebarWidth(current + (event.key === "ArrowRight" ? 16 : -16));
   });
 
@@ -588,7 +650,7 @@ export function mountApp(root: HTMLElement): void {
   function savePresentationSettings(settings: PresentationSettings, notify = true): void {
     if (!session) return;
     session.document.manifest.presentation = settings;
-    markDirty();
+    markDirty(notify ? undefined : "overlay-settings");
     renderPresentationOverlays();
     if (notify) showMessage(t("Presentation settings updated."), "success");
   }
@@ -692,30 +754,9 @@ export function mountApp(root: HTMLElement): void {
   }
 
   function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
-    const { bounds, style } = overlay;
-    element.style.left = `${bounds.x * 100}%`;
-    element.style.top = `${bounds.y * 100}%`;
-    element.style.width = `${bounds.width * 100}%`;
-    element.style.height = `${bounds.height * 100}%`;
-    element.style.color = style.textColor;
-    element.style.backgroundColor = hexToRgba(style.backgroundColor, style.backgroundOpacity);
-    element.style.fontFamily = style.fontFamily === "serif"
-      ? "Georgia, serif"
-      : style.fontFamily === "monospace"
-        ? "ui-monospace, SFMono-Regular, Menlo, monospace"
-        : "Inter, ui-sans-serif, system-ui, sans-serif";
-    element.style.fontSize = `${style.fontSize}px`;
-    element.style.fontWeight = String(style.fontWeight);
-    element.style.textAlign = style.textAlign;
-    element.style.justifyContent = style.textAlign === "left"
-      ? "start"
-      : style.textAlign === "right"
-        ? "end"
-        : "center";
-    element.style.padding = `${style.padding}px`;
-    element.style.border = `${style.borderWidth}px solid ${style.borderColor}`;
-    element.style.borderRadius = `${style.borderRadius}px`;
-    element.style.boxShadow = style.shadow ? "0 4px 16px rgba(0,0,0,.2)" : "none";
+    for (const [property, value] of Object.entries(getOverlayCssDeclarations(overlay))) {
+      element.style.setProperty(property, value);
+    }
   }
 
   function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {
@@ -803,6 +844,7 @@ export function mountApp(root: HTMLElement): void {
       enabled && document.fullscreenElement !== previewPanel
     );
     presentButton.setAttribute("aria-pressed", String(enabled));
+    updateHistoryButtons();
 
     if (presentationHintTimer !== undefined) window.clearTimeout(presentationHintTimer);
     presentationHintTimer = undefined;
@@ -986,6 +1028,7 @@ export function mountApp(root: HTMLElement): void {
     return {
       slideId: selectedSlide.id,
       deckTitle: manifest.title,
+      deckLanguage: manifest.language,
       chapterTitle: chapter?.title ?? "Unassigned chapter",
       slideTitle: selectedSlide.title ?? "Slide " + (slideIndex + 1),
       slidePosition: slideIndex + 1,
@@ -1136,6 +1179,7 @@ export function mountApp(root: HTMLElement): void {
       }
 
       session.dirty = false;
+      forgetDraft();
       refreshDocumentStatus();
       showMessage(
         `${t("Saved {name}", { name: session.fileName })} · ${formatBytes(diagnostics.archiveSizeBytes)} · ZIP ${formatDuration(diagnostics.encodeDurationMs)} · perm ${formatDuration(diagnostics.write.permissionDurationMs)} · open ${formatDuration(diagnostics.write.openStreamDurationMs)} · data ${formatDuration(diagnostics.write.writeDataDurationMs)} · commit ${formatDuration(diagnostics.write.commitDurationMs)}`,
@@ -1173,13 +1217,75 @@ export function mountApp(root: HTMLElement): void {
     }
   };
 
+  function openHtmlExport(): void {
+    if (!session) return;
+    const slides = getSlides();
+    const currentIndex = slides.findIndex((slide) => slide.id === session!.selectedSlideId);
+    openHtmlExportDialog(
+      appShell,
+      session.document.manifest,
+      currentIndex + 1,
+      (action, scope) => void runHtmlExport(action, scope),
+      exportHtmlButton
+    );
+  }
+
+  async function runHtmlExport(action: HtmlExportAction, scope: ExportScope): Promise<void> {
+    if (!session) return;
+    clearMessage();
+    try {
+      const result = exportPresentationHtml(session.document, {
+        scope,
+        language: session.document.manifest.language ?? getLanguage(),
+        labels: {
+          previous: t("Previous"),
+          next: t("Next"),
+          fullscreen: t("Full screen (F)"),
+          controls: t("Presentation controls")
+        }
+      });
+      const blob = new Blob([result.html], { type: "text/html" });
+      const notes: string[] = [];
+      if (result.missingSlides.length > 0) {
+        notes.push(t("Skipped slides without source: {list}.", { list: result.missingSlides.join(", ") }));
+      }
+      if (result.externalHosts.length > 0) {
+        notes.push(t("Some slides load content from the internet ({list}): it will not show offline.", { list: result.externalHosts.join(", ") }));
+      }
+
+      if (action === "preview") {
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+        window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
+        if (notes.length > 0) showMessage(notes.join(" "), "error");
+        return;
+      }
+
+      const baseName = sanitizeFileName(session.document.manifest.title) ||
+        session.fileName.replace(/\.pmaker$/i, "") || "presentation";
+      const fileName = await saveHtmlFile(blob, `${baseName}.html`);
+      if (!fileName) return;
+      showMessage(
+        [t("Exported {count} slides to {name}", { count: result.slideCount, name: fileName }) + ` · ${formatBytes(blob.size)}.`, ...notes].join(" "),
+        notes.length > 0 ? "error" : "success"
+      );
+    } catch (error) {
+      if (!isAbortError(error)) showError(error);
+    }
+  }
+
   function confirmDiscard(): boolean {
     if (!session?.dirty) return true;
-    return window.confirm(t("This presentation has unsaved changes. Discard them?"));
+    const discard = window.confirm(t("This presentation has unsaved changes. Discard them?"));
+    if (discard) forgetDraft();
+    return discard;
   }
 
   function displayDocument(): void {
     if (!session) return;
+    undoHistory.reset(takeDocumentSnapshot(session.document));
+    updateHistoryButtons();
+    draftRecovery.hidden = true;
 
     welcomePanel.hidden = true;
     workspace.hidden = false;
@@ -1190,6 +1296,7 @@ export function mountApp(root: HTMLElement): void {
 
     saveButton.disabled = false;
     exportButton.disabled = false;
+    exportHtmlButton.disabled = false;
     toggleCodeViewButton.disabled = false;
     overlaysButton.disabled = false;
     setPreviewOnly(true);
@@ -1537,10 +1644,113 @@ export function mountApp(root: HTMLElement): void {
     active?.classList.add("is-active");
   }
 
-  function markDirty(): void {
+  /**
+   * Called after every change to the document: records an undo step and
+   * schedules the local rescue copy. Changes sharing `coalesceKey` within a
+   * short delay (typing, dragging a slider) form a single undo step.
+   */
+  function markDirty(coalesceKey?: string): void {
     if (!session) return;
     session.dirty = true;
+    undoHistory.record(takeDocumentSnapshot(session.document, session.selectedSlideId), coalesceKey);
+    updateHistoryButtons();
+    scheduleDraftSave();
     refreshDocumentStatus();
+  }
+
+  function updateHistoryButtons(): void {
+    undoButton.disabled = !session || !undoHistory.canUndo || presentationMode;
+    redoButton.disabled = !session || !undoHistory.canRedo || presentationMode;
+  }
+
+  function applyHistory(direction: "undo" | "redo"): void {
+    if (!session || presentationMode) return;
+    if (overlayEditing) setOverlayEditing(false);
+    const snapshot = direction === "undo"
+      ? undoHistory.undo(session.selectedSlideId)
+      : undoHistory.redo(session.selectedSlideId);
+    if (!snapshot) return;
+
+    session.document = restoreDocumentSnapshot(snapshot);
+    session.dirty = true;
+    const slides = getSlides();
+    const target = [snapshot.selectedSlideId, session.selectedSlideId, slides[0]?.id]
+      .find((id) => id !== undefined && slides.some((slide) => slide.id === id));
+    titleInput.value = session.document.manifest.title;
+    pageTitleUpdate();
+    if (target) {
+      selectSlide(target);
+    } else {
+      renderExplorer();
+      showEmptyEditor();
+    }
+    if (!presentationSettingsSidebar.hidden) openOverlaysSidebar();
+    refreshDocumentStatus();
+    updateHistoryButtons();
+    scheduleDraftSave();
+  }
+
+  function scheduleDraftSave(): void {
+    if (draftTimer !== undefined) window.clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(() => void writeDraft(), 2000);
+  }
+
+  async function writeDraft(): Promise<void> {
+    if (draftTimer !== undefined) window.clearTimeout(draftTimer);
+    draftTimer = undefined;
+    if (!session?.dirty) return;
+    try {
+      await saveDraft({
+        bytes: codec.encode(session.document),
+        fileName: session.fileName,
+        title: session.document.manifest.title,
+        savedAt: Date.now()
+      });
+    } catch (error) {
+      console.warn("PMaker could not write the rescue draft.", error);
+    }
+  }
+
+  function forgetDraft(): void {
+    if (draftTimer !== undefined) window.clearTimeout(draftTimer);
+    draftTimer = undefined;
+    pendingDraft = undefined;
+    draftRecovery.hidden = true;
+    void clearDraft().catch(() => {
+      // Nothing to clean when IndexedDB is unavailable.
+    });
+  }
+
+  function renderDraftRecovery(): void {
+    if (!pendingDraft || session) {
+      draftRecovery.hidden = true;
+      return;
+    }
+    const title = pendingDraft.title.trim() || t("Untitled presentation");
+    const date = new Date(pendingDraft.savedAt).toLocaleString(getLanguage(), {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+    draftRecoveryDetails.textContent = t("“{title}”, last change {date}. You can recover it, then save it.", { title, date });
+    draftRecovery.hidden = false;
+  }
+
+  function restoreDraft(): void {
+    if (!pendingDraft || !support.supported) return;
+    try {
+      const document = codec.decode(pendingDraft.bytes);
+      session = {
+        document,
+        fileName: pendingDraft.fileName,
+        dirty: true
+      };
+      pendingDraft = undefined;
+      draftRecovery.hidden = true;
+      displayDocument();
+      showMessage(t("Draft recovered. Save it to keep it in a .pmaker file."), "success");
+    } catch (error) {
+      showError(error);
+    }
   }
 
   function refreshDocumentStatus(): void {
@@ -1553,7 +1763,7 @@ export function mountApp(root: HTMLElement): void {
     documentStatus.classList.toggle("is-dirty", session.dirty);
   }
 
-  function updateSource(refreshPreview = true): void {
+  function updateSource(refreshPreview = true, coalesceKey?: string): void {
     if (!session?.selectedSlideId) return;
 
     const slide = findSlide(session.document.manifest, session.selectedSlideId);
@@ -1563,7 +1773,7 @@ export function mountApp(root: HTMLElement): void {
     if (!file) return;
 
     file.data = new TextEncoder().encode(editor.value);
-    markDirty();
+    markDirty(coalesceKey);
     updateEditorMetadata();
     if (refreshPreview) schedulePreview();
   }
@@ -1747,12 +1957,20 @@ export function mountApp(root: HTMLElement): void {
     message.textContent = text;
     message.className = `message message-${kind}`;
     message.hidden = false;
-    messageTimer = window.setTimeout(clearMessage, 3200);
+    messageTimer = window.setTimeout(clearMessage, kind === "error" ? 8000 : 3200);
   }
 
   function showError(error: unknown): void {
-    const description = error instanceof Error ? error.message : String(error);
-    showMessage(description, "error");
+    const raw = error instanceof Error ? error.message : String(error);
+    // Core errors are written in English; known ones are translated, and
+    // technical format errors get a translated explanation in front.
+    const description = raw in messages ? t(raw as MessageKey) : raw;
+    showMessage(
+      error instanceof DeckFormatError && !(raw in messages)
+        ? `${t("This file is not a valid PMaker presentation.")} ${description}`
+        : description,
+      "error"
+    );
   }
 
   function findSlide(manifest: DeckManifest, slideId: string): SlideReference | undefined {
@@ -1785,10 +2003,23 @@ export function mountApp(root: HTMLElement): void {
   welcomeOpenButton.addEventListener("click", () => void openDocument());
   saveButton.addEventListener("click", () => void saveDocument());
   exportButton.addEventListener("click", () => void exportCopy());
+  exportHtmlButton.addEventListener("click", openHtmlExport);
+  undoButton.addEventListener("click", () => applyHistory("undo"));
+  redoButton.addEventListener("click", () => applyHistory("redo"));
+  draftRestoreButton.addEventListener("click", restoreDraft);
+  draftDiscardButton.addEventListener("click", () => {
+    if (window.confirm(t("Delete this unsaved draft for good?"))) forgetDraft();
+  });
+  void loadDraft().then((draft) => {
+    pendingDraft = draft;
+    renderDraftRecovery();
+  }).catch(() => {
+    // No recovery when IndexedDB is unavailable.
+  });
 
 
   editor.addEventListener("input", () => {
-    updateSource();
+    updateSource(true, `typing:${session?.selectedSlideId ?? ""}`);
     editorVerticalScrollbar.refresh();
     editorHorizontalScrollbar.refresh();
   });
@@ -1881,7 +2112,16 @@ export function mountApp(root: HTMLElement): void {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       void saveDocument();
+      return;
     }
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || (key !== "z" && key !== "y")) return;
+    const target = event.target;
+    // Text fields keep their own native undo (the HTML editor included).
+    if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (!session || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    applyHistory(key === "y" || event.shiftKey ? "redo" : "undo");
   });
 
   /** Re-renders every text that is computed in code (static markup is handled by applyTranslations). */
@@ -1892,6 +2132,7 @@ export function mountApp(root: HTMLElement): void {
     setPreviewOnly(workspace.classList.contains("preview-only"));
     refreshDocumentStatus();
     updatePreviewNavigation();
+    renderDraftRecovery();
     if (session) {
       pageTitleUpdate();
       if (session.selectedSlideId) updateCursorPosition();
@@ -1908,17 +2149,10 @@ export function mountApp(root: HTMLElement): void {
 
   window.addEventListener("beforeunload", (event: BeforeUnloadEvent) => {
     if (!session?.dirty) return;
+    if (draftTimer !== undefined) void writeDraft();
     event.preventDefault();
     event.returnValue = "";
   });
-}
-
-function hexToRgba(hex: string, opacity: number): string {
-  const value = hex.replace("#", "");
-  const red = Number.parseInt(value.slice(0, 2), 16);
-  const green = Number.parseInt(value.slice(2, 4), 16);
-  const blue = Number.parseInt(value.slice(4, 6), 16);
-  return `rgba(${red}, ${green}, ${blue}, ${Math.max(0, Math.min(1, opacity))})`;
 }
 
 function clampUnit(value: number, min: number, max: number): number {

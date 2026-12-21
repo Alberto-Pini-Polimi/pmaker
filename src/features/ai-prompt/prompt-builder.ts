@@ -1,7 +1,7 @@
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
 
 export type AiPromptOperation = "modify" | "replace";
-export type AiPromptLanguage = "auto" | "en" | "it";
+export type AiPromptLanguage = "auto" | "fr" | "en" | "it";
 export type AiPromptTheme = "match" | "light" | "dark";
 export type AiPromptComposition = "auto" | "editorial" | "diagram" | "data" | "dashboard" | "interactive";
 export type AiPromptMotion = "subtle" | "steps" | "rich";
@@ -16,6 +16,8 @@ export interface AiStyleReference {
 export interface AiPromptContext {
   slideId: string;
   deckTitle: string;
+  /** Presentation language from the manifest, if chosen. */
+  deckLanguage?: string;
   chapterTitle: string;
   slideTitle: string;
   slidePosition: number;
@@ -51,7 +53,9 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     ? "Use the language of the user's request for all visible slide text."
     : options.language === "it"
       ? "Write all visible slide text in Italian."
-      : "Write all visible slide text in English.";
+      : options.language === "fr"
+        ? "Write all visible slide text in French."
+        : "Write all visible slide text in English.";
 
   const themeInstruction = options.theme === "match"
     ? "Match the visual system of the surrounding presentation. Treat the supplied slides as the source of truth for palette, typography, spacing, borders, radii, density and overall visual tone."

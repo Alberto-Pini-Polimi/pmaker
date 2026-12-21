@@ -3655,3 +3655,118 @@ html[data-pmaker-theme="dark"] body {
 }
 .app-shell[data-theme="dark"] .app-settings-copy small { color: #a4acbb; }
 .app-shell[data-theme="dark"] .overlays-trigger.is-active { color: #a9e3bf; }
+
+/* Undo / redo, to the right of the Overlays button */
+.history-controls {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+/* Rescue draft offered on the welcome screen */
+.draft-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-top: 22px;
+  padding: 13px 15px;
+  border: 1px solid rgba(183, 121, 31, .38);
+  border-radius: 10px;
+  background: rgba(183, 121, 31, .08);
+  text-align: left;
+}
+.draft-recovery[hidden] { display: none; }
+.draft-recovery-copy { display: grid; gap: 3px; min-width: 0; }
+.draft-recovery-copy strong { color: var(--ink); font-size: 13px; }
+.draft-recovery-copy span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.draft-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* HTML export dialog */
+.html-export-dialog { width: min(560px, calc(100vw - 32px)); }
+.html-export-scope {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.html-export-scope legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+.html-export-choice {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-soft, #fafbfc);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.html-export-choice:has(input[type="radio"]:checked) { border-color: rgba(15, 122, 85, .55); background: var(--accent-soft); }
+.html-export-choice input[type="radio"] { margin: 0; accent-color: var(--accent); }
+.html-export-choice .app-settings-select { margin-left: auto; min-width: 0; max-width: 60%; }
+.html-export-number {
+  width: 64px;
+  height: 31px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.html-export-summary { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+.app-settings-section {
+  margin: 18px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Compact display for small laptop screens (≤ 1440 px wide). The header
+   keeps every action as an icon (with its tooltip), the sidebar narrows and
+   the preview toolbar drops its labels when the preview pane is narrow. */
+@media (max-width: 1440px) {
+  .workspace { --sidebar-width: 244px; }
+  .studio-header { gap: 10px; }
+  .file-action-group { gap: 1px; padding: 2px; }
+  .file-action-button {
+    width: 33px;
+    min-width: 33px;
+    justify-content: center;
+    padding: 0;
+  }
+  .file-action-label,
+  .file-action-button kbd { display: none; }
+  .document-status { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-toolbar { gap: 8px; padding: 0 9px; }
+  .preview-toolbar-leading { gap: 6px; }
+  .preview-toolbar-shortcuts { display: none; }
+}
+@media (max-width: 1440px) and (max-height: 820px) {
+  .welcome-card h1 { font-size: clamp(34px, 5vw, 52px); }
+}
+.preview-panel { container: preview-pane / inline-size; }
+@container preview-pane (max-width: 620px) {
+  .preview-toolbar-leading .ai-prompt-trigger { width: 33px; padding: 0; }
+  .preview-toolbar-leading .ai-prompt-trigger span { display: none; }
+  .preview-toolbar-divider, #preview-step-position { display: none; }
+}

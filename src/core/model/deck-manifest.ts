@@ -82,6 +82,12 @@ export interface DeckManifest {
   chapters: DeckChapter[];
   presenters?: Presenter[];
   theme?: string;
+  /**
+   * Language of the presentation content (BCP 47 tag such as "fr"), used for
+   * the AI prompts and the exported HTML. Independent from the interface
+   * language. Undefined = not chosen.
+   */
+  language?: string;
   presentation?: PresentationSettings;
 }
 
@@ -254,6 +260,13 @@ export function validateDeckManifest(value: unknown): asserts value is DeckManif
       slideIds.add(slideValue.id);
       slideFiles.add(slideValue.file);
     }
+  }
+
+  if (
+    value.language !== undefined &&
+    (typeof value.language !== "string" || !/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{1,8})*$/.test(value.language))
+  ) {
+    throw new DeckFormatError("language must be a language tag such as \"fr\" or \"en\".");
   }
 
   if (value.theme !== undefined) {

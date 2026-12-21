@@ -44,6 +44,7 @@ export function createEmptyPmakerDocument(
       height: 720
     },
     presenters: [],
+    language: labels.language,
     presentation: createDefaultPresentationSettings(),
     chapters: [
       {

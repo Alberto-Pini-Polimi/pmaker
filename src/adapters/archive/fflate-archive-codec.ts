@@ -9,19 +9,13 @@ import {
 import type { PmakerDocument, PmakerFile } from "../../core/model/pmaker-document";
 import type { PmakerCodec } from "../../core/ports/pmaker-codec";
 
-const MAX_COMPRESSED_ARCHIVE_BYTES = 256 * 1024 * 1024;
+// No size limit (product decision of 21 Dec 2026): presentations with
+// heavy images or videos must open. Only the number of entries is bounded.
 const MAX_ARCHIVE_ENTRIES = 5_000;
-const MAX_ARCHIVE_ENTRY_BYTES = 128 * 1024 * 1024;
-const MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 export class FflateArchiveCodec implements PmakerCodec {
   decode(bytes: Uint8Array): PmakerDocument {
-    if (bytes.byteLength > MAX_COMPRESSED_ARCHIVE_BYTES) {
-      throw new DeckFormatError("The .pmaker archive exceeds the 256 MiB compressed size limit.");
-    }
-
     let unpacked: Record<string, Uint8Array>;
-    let totalUncompressedBytes = 0;
     let entryCount = 0;
     let rejectedArchiveReason: string | undefined;
 
@@ -39,17 +33,6 @@ export class FflateArchiveCodec implements PmakerCodec {
             return false;
           }
 
-          if (entry.originalSize > MAX_ARCHIVE_ENTRY_BYTES) {
-            rejectedArchiveReason = `The .pmaker archive entry exceeds the 128 MiB size limit: ${entry.name}.`;
-            return false;
-          }
-
-          if (totalUncompressedBytes + entry.originalSize > MAX_TOTAL_UNCOMPRESSED_BYTES) {
-            rejectedArchiveReason = "The .pmaker archive exceeds the 512 MiB total extracted size limit.";
-            return false;
-          }
-
-          totalUncompressedBytes += entry.originalSize;
           return true;
         }
       });

@@ -106,6 +106,7 @@ export function mountAiPromptDialog(
               <legend ${i18nText("Language")}></legend>
               <div class="ai-prompt-choice-row">
                 <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="auto" checked><span ${i18nText("Auto")}></span></label>
+                <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="fr"><span ${i18nText("French")}></span></label>
                 <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="en"><span ${i18nText("English")}></span></label>
                 <label class="ai-prompt-choice"><input type="radio" name="ai-language" value="it"><span ${i18nText("Italian")}></span></label>
               </div>
@@ -460,6 +461,11 @@ export function mountAiPromptDialog(
     setStatus(configStatus, "");
     setStatus(responseStatus, "");
     operation = selectedValue<AiPromptOperation>("ai-operation", "modify");
+    const deckLanguage = (context.deckLanguage ?? "").slice(0, 2).toLowerCase();
+    const languageChoice = ["fr", "en", "it"].includes(deckLanguage) ? deckLanguage : "auto";
+    dialog.querySelectorAll<HTMLInputElement>('input[name="ai-language"]').forEach((input) => {
+      input.checked = input.value === languageChoice;
+    });
     applyTranslations(dialog);
     contextLabel.textContent =
       context.slideTitle + " · " +
