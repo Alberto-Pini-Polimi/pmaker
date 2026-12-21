@@ -230,3 +230,33 @@ the interface language when a presentation is created, can be changed in
 Settings → This presentation, preselects the language of the AI prompt and is
 written on the exported file's `<html lang>`. It is independent from the
 interface language.
+
+
+## Connected AI (phase 3)
+
+The AI prompt dialog keeps its copy / paste workflow and, when Claude is
+connected, adds **Generate with Claude**. The prompt is the same; PMaker sends
+it with a short system prompt (`AI_SLIDE_SYSTEM_PROMPT`) and applies the single
+HTML document of the answer to the target slide.
+
+- **Connection pill** in the header ("Connect Claude") opens a small dialog:
+  *My Claude subscription*, *API key* or *No connection*. Preferences are kept
+  in `localStorage` (`pmaker-ai-settings`); the API key stays in memory for the
+  tab unless "Remember the key" is ticked.
+- **Subscription** (`src/adapters/ai/claude-code-local-generator.ts`): the
+  Vite dev server (`npm run dev`) exposes `/api/claude-code/status` and
+  `/api/claude-code/generate` through `tools/claude-code-bridge.ts`, which runs
+  `claude -p --output-format stream-json` with the account signed in to Claude
+  Code (`ANTHROPIC_API_KEY` is removed from its environment). It answers only
+  pages of the same dev server and does not exist in the static build. For now
+  this mode is meant for the project owner's computer.
+- **API key** (`src/adapters/ai/claude-api-generator.ts`): the official
+  `@anthropic-ai/sdk`, loaded on demand, calls the Messages API from the
+  browser (`dangerouslyAllowBrowser`) with streaming, `claude-opus-5-5` by
+  default, effort `medium`, and server-side refusal fallbacks
+  (`server-side-fallback-2026-07-01`, `fallbacks: "default"`).
+- **Background work**: the generation runs while the person keeps editing. A
+  status chip next to undo / redo shows progress and can cancel the request.
+  The result replaces the target slide even if another slide is selected, as
+  one undo step; it is dropped if the slide was deleted or another
+  presentation was opened meanwhile.

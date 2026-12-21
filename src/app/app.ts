@@ -47,6 +47,11 @@ import type { AiPromptContext, AiStyleReference } from "../features/ai-prompt/pr
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { initAppearance } from "../features/app-settings/appearance";
 import { openAppSettingsDialog } from "../features/app-settings/app-settings-dialog";
+import { AiConnection } from "../features/ai-connection/ai-connection";
+import { describeAiConnection, openAiConnectDialog } from "../features/ai-connection/ai-connect-dialog";
+import { ClaudeStopError } from "../adapters/ai/claude-api-generator";
+import { extractSingleHtmlDocument } from "../features/ai-prompt/agent-response";
+import { AI_SLIDE_SYSTEM_PROMPT } from "../features/ai-prompt/prompt-builder";
 import {
   DocumentHistory,
   restoreDocumentSnapshot,
@@ -127,6 +132,10 @@ export function mountApp(root: HTMLElement): void {
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="m15 9-3 3 3 3"></path></svg>
         </button>
         <span class="header-divider header-divider-settings"></span>
+        <button class="ai-connect-pill" id="ai-connect" type="button" aria-haspopup="dialog" data-state="off">
+          <span class="ai-connect-dot" aria-hidden="true"></span>
+          <span id="ai-connect-label" class="ai-connect-label"></span>
+        </button>
         <button class="header-icon-button app-settings-button" id="app-settings" type="button" aria-haspopup="dialog" ${i18nAttr("title", "Settings")} ${i18nAttr("aria-label", "Settings")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
         </button>
@@ -249,6 +258,11 @@ export function mountApp(root: HTMLElement): void {
                     <button id="redo-change" class="preview-navigation-button history-button" type="button" disabled ${i18nAttr("title", "Redo (Ctrl+Y)")} ${i18nAttr("aria-label", "Redo")}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg>
                     </button>
+                  </div>
+                  <div id="ai-job" class="ai-job" role="status" aria-live="polite" hidden>
+                    <span class="ai-job-spinner" aria-hidden="true"></span>
+                    <span id="ai-job-label" class="ai-job-label"></span>
+                    <button id="ai-job-cancel" class="ai-job-cancel" type="button" ${i18nText("Cancel")}></button>
                   </div>
                 </div>
                 <div class="preview-toolbar-position" aria-live="polite">
@@ -374,7 +388,149 @@ export function mountApp(root: HTMLElement): void {
     editorHorizontalScrollbar.refresh();
     showMessage(t("AI response applied to the current slide. Save the presentation to keep it on disk."), "success");
     return undefined;
+  }, {
+    connectedLabel: () => {
+      if (!aiConnection.isConnected()) return undefined;
+      return aiConnection.getState().mode === "subscription"
+        ? t("Claude · subscription")
+        : t("Claude · API key");
+    },
+    generate: (slideId, prompt) => void runAiJob(slideId, prompt)
   });
+
+  const aiConnection = new AiConnection();
+  const aiConnectButton = requireElement<HTMLButtonElement>(root, "#ai-connect");
+  const aiConnectLabel = requireElement<HTMLElement>(root, "#ai-connect-label");
+  const aiJobChip = requireElement<HTMLElement>(root, "#ai-job");
+  const aiJobLabel = requireElement<HTMLElement>(root, "#ai-job-label");
+  const aiJobCancel = requireElement<HTMLButtonElement>(root, "#ai-job-cancel");
+  let aiJob: {
+    slideId: string;
+    title: string;
+    controller: AbortController;
+    startedAt: number;
+    characters: number;
+    timer: number;
+  } | undefined;
+
+  function renderAiConnection(): void {
+    const { state, mode } = aiConnection.getState();
+    aiConnectButton.dataset.state = state;
+    aiConnectLabel.textContent = state === "connected"
+      ? (mode === "subscription" ? t("Claude · subscription") : t("Claude · API key"))
+      : state === "checking"
+        ? t("Claude…")
+        : state === "error"
+          ? t("Claude: to check")
+          : t("Connect Claude");
+    aiConnectButton.title = describeAiConnection(aiConnection);
+  }
+
+  function renderAiJob(): void {
+    if (!aiJob) {
+      aiJobChip.hidden = true;
+      return;
+    }
+    const seconds = Math.round((Date.now() - aiJob.startedAt) / 1000);
+    aiJobLabel.textContent = t("Claude is writing “{title}”… {seconds} s", { title: aiJob.title, seconds }) +
+      (aiJob.characters > 0 ? ` · ${aiJob.characters.toLocaleString(getLanguage())} ${t("characters")}` : "");
+    aiJobChip.hidden = false;
+  }
+
+  /**
+   * Generates a slide in the background: the person keeps editing, and the
+   * result replaces the target slide when it arrives (one undo step).
+   */
+  async function runAiJob(slideId: string, prompt: string): Promise<void> {
+    if (!session) return;
+    if (aiJob) {
+      showMessage(t("Claude is already working on a slide. Wait for it or cancel it first."), "error");
+      return;
+    }
+    const generator = aiConnection.generator();
+    if (!generator) {
+      showMessage(t("Claude is not connected."), "error");
+      return;
+    }
+    const startedSession = session;
+    const slide = findSlide(session.document.manifest, slideId);
+    const job = {
+      slideId,
+      title: slide?.title?.trim() || t("current slide"),
+      controller: new AbortController(),
+      startedAt: Date.now(),
+      characters: 0,
+      timer: window.setInterval(renderAiJob, 1000)
+    };
+    aiJob = job;
+    renderAiJob();
+
+    try {
+      const answer = await generator.generate(
+        { system: AI_SLIDE_SYSTEM_PROMPT, user: prompt },
+        {
+          signal: job.controller.signal,
+          onText: (chunk) => {
+            job.characters += chunk.length;
+          }
+        }
+      );
+      const html = extractSingleHtmlDocument(answer);
+      if (session !== startedSession) {
+        showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+        return;
+      }
+      const target = findSlide(session.document.manifest, slideId);
+      const file = target ? session.document.files.find((entry) => entry.path === target.file) : undefined;
+      if (!file) {
+        showMessage(t("The slide was deleted while Claude was working: the result was not applied."), "error");
+        return;
+      }
+      file.data = new TextEncoder().encode(html);
+      if (session.selectedSlideId === slideId) {
+        editor.value = html;
+        updateEditorMetadata();
+        updateCursorPosition();
+        editorVerticalScrollbar.refresh();
+        editorHorizontalScrollbar.refresh();
+        renderPreview();
+      }
+      markDirty();
+      showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title: job.title }), "success");
+    } catch (error) {
+      if (job.controller.signal.aborted) {
+        showMessage(t("Generation cancelled. Nothing was changed."), "success");
+      } else {
+        showMessage(describeAiError(error), "error");
+      }
+    } finally {
+      window.clearInterval(job.timer);
+      if (aiJob === job) aiJob = undefined;
+      renderAiJob();
+    }
+  }
+
+  function describeAiError(error: unknown): string {
+    if (error instanceof ClaudeStopError) {
+      return error.reason === "refusal"
+        ? t("Claude declined this request. Rephrase it and try again.")
+        : t("The answer was too long and was cut off. Ask for a simpler slide.");
+    }
+    const status = (error as { status?: number } | null)?.status;
+    if (status === 401) return t("The API key was refused.");
+    if (status === 429) return t("Claude's usage limit is reached for now. Wait a moment and try again.");
+    if (status === 529 || (typeof status === "number" && status >= 500)) {
+      return t("Claude is overloaded. Try again in a moment.");
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    return t("Claude could not finish: {reason}", { reason: message });
+  }
+
+  aiConnection.onChange(renderAiConnection);
+  aiConnectButton.addEventListener("click", () => openAiConnectDialog(appShell, aiConnection, aiConnectButton));
+  aiJobCancel.addEventListener("click", () => aiJob?.controller.abort());
+  renderAiConnection();
+  if (aiConnection.getSettings().mode !== "off") void aiConnection.check();
 
   let explorerScrollbar: PillScrollbar | undefined;
   let settingsScrollbar: PillScrollbar | undefined;
@@ -2195,6 +2351,8 @@ export function mountApp(root: HTMLElement): void {
     refreshDocumentStatus();
     updatePreviewNavigation();
     renderDraftRecovery();
+    renderAiConnection();
+    renderAiJob();
     if (session) {
       pageTitleUpdate();
       if (session.selectedSlideId) updateCursorPosition();

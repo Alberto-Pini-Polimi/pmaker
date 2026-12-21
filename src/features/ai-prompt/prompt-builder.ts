@@ -39,6 +39,17 @@ export interface AiPromptOptions {
   useDeckStyleReferences: boolean;
 }
 
+/**
+ * System prompt used when PMaker sends the prompt to Claude itself (API key
+ * or Claude Code). The user message is the same prompt as the copy/paste flow.
+ */
+export const AI_SLIDE_SYSTEM_PROMPT = [
+  "You are the slide designer of PMaker, a presentation editor where every slide is one HTML document.",
+  "Follow the user's brief and every constraint in it (slide size, reserved overlay areas, deck style, language).",
+  "Reply with exactly one complete HTML document, from <!doctype html> to </html>, and nothing else:",
+  "no explanation before or after, no Markdown, no second document."
+].join(" ");
+
 const MAX_CURRENT_SLIDE_CHARS = 80000;
 const MAX_STYLE_REFERENCE_CHARS = 6000;
 const MAX_TOTAL_STYLE_REFERENCE_CHARS = 12000;

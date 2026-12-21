@@ -13,9 +13,18 @@ export interface AiPromptDialogHandle {
   destroy(): void;
 }
 
+/** One-click generation with a connected Claude (phase 3). */
+export interface AiPromptDirectGeneration {
+  /** Label of the connected AI, or undefined when nothing is connected. */
+  connectedLabel(): string | undefined;
+  /** Starts the generation in the background; the dialog closes. */
+  generate(slideId: string, prompt: string, operation: AiPromptOperation): void;
+}
+
 export function mountAiPromptDialog(
   host: HTMLElement,
-  onApply: (slideId: string, html: string) => string | undefined
+  onApply: (slideId: string, html: string) => string | undefined,
+  direct?: AiPromptDirectGeneration
 ): AiPromptDialogHandle {
   const dialog = document.createElement("dialog");
   dialog.className = "ai-prompt-dialog";
@@ -157,6 +166,10 @@ export function mountAiPromptDialog(
           <div class="ai-prompt-actions">
             <button class="ai-prompt-button ai-prompt-button-secondary" type="button" data-close ${i18nText("Cancel")}></button>
             <button class="ai-prompt-button ai-prompt-button-primary" id="ai-prompt-copy" type="submit" ${i18nText("Copy prompt")}></button>
+            <button class="ai-prompt-button ai-prompt-button-primary ai-prompt-generate" id="ai-prompt-generate" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path></svg>
+              <span ${i18nText("Generate with Claude")}></span>
+            </button>
           </div>
         </footer>
       </section>
@@ -214,6 +227,7 @@ export function mountAiPromptDialog(
   const responseMode = requireElement<HTMLElement>(dialog, "#ai-prompt-response-mode");
   const copyButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-copy");
   const copyAgainButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-copy-again");
+  const generateButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-generate");
   const pasteButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-paste");
   const applyButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-apply");
   const backButton = requireElement<HTMLButtonElement>(dialog, "#ai-prompt-back");
@@ -266,6 +280,47 @@ export function mountAiPromptDialog(
 
   function updateCopyButton(): void {
     copyButton.disabled = copying || requestInput.value.trim().length === 0;
+    generateButton.disabled = copyButton.disabled;
+  }
+
+  /** Shows "Generate with Claude" first when an AI is connected. */
+  function updateDirectGeneration(): void {
+    const label = direct?.connectedLabel();
+    generateButton.hidden = !label;
+    generateButton.title = label ?? "";
+    copyButton.classList.toggle("ai-prompt-button-primary", !label);
+    copyButton.classList.toggle("ai-prompt-button-secondary", Boolean(label));
+  }
+
+  function readPromptOptions(request: string): AiPromptOptions {
+    return {
+      operation,
+      request,
+      language: selectedValue<AiPromptOptions["language"]>("ai-language", "auto"),
+      theme: selectedValue<AiPromptOptions["theme"]>("ai-theme", "match"),
+      composition: selectedValue<AiPromptOptions["composition"]>("ai-composition", "auto"),
+      motion: selectedValue<AiPromptOptions["motion"]>("ai-motion", "steps"),
+      useDeckStyleReferences: referenceCheckbox.checked
+    };
+  }
+
+  function generateDirectly(): void {
+    if (!direct || !activeContext || copying) return;
+    const request = requestInput.value.trim();
+    if (!request) {
+      setStatus(configStatus, t("Describe what should change or be created first."), "error");
+      requestInput.focus();
+      return;
+    }
+    let prompt: string;
+    try {
+      prompt = buildAiPrompt(readPromptOptions(request), activeContext);
+    } catch (error) {
+      setStatus(configStatus, error instanceof Error ? error.message : String(error), "error");
+      return;
+    }
+    direct.generate(activeContext.slideId, prompt, operation);
+    dialog.close();
   }
 
   function updateApplyButton(): void {
@@ -311,15 +366,7 @@ export function mountAiPromptDialog(
       return;
     }
 
-    const options: AiPromptOptions = {
-      operation,
-      request,
-      language: selectedValue<AiPromptOptions["language"]>("ai-language", "auto"),
-      theme: selectedValue<AiPromptOptions["theme"]>("ai-theme", "match"),
-      composition: selectedValue<AiPromptOptions["composition"]>("ai-composition", "auto"),
-      motion: selectedValue<AiPromptOptions["motion"]>("ai-motion", "steps"),
-      useDeckStyleReferences: referenceCheckbox.checked
-    };
+    const options = readPromptOptions(request);
 
     try {
       generatedPrompt = buildAiPrompt(options, activeContext);
@@ -436,6 +483,7 @@ export function mountAiPromptDialog(
   });
 
   copyAgainButton.addEventListener("click", () => void copyPromptAgain());
+  generateButton.addEventListener("click", generateDirectly);
   pasteButton.addEventListener("click", () => void pasteAgentResponse());
   applyButton.addEventListener("click", applyAgentResponse);
   backButton.addEventListener("click", () => {
@@ -472,6 +520,7 @@ export function mountAiPromptDialog(
       t("Slide {current} of {total}", { current: context.slidePosition, total: context.totalSlides }) +
       " · " + context.slideSize.width + " × " + context.slideSize.height;
     updateOperationUI();
+    updateDirectGeneration();
     updateCopyButton();
     updateApplyButton();
     if (!dialog.open) dialog.showModal();
