@@ -350,6 +350,12 @@ document is asked once.
 - **Add to a block** (`slide-blocks/block-content.ts`): in Arrange, "+ Add" puts a
   text, an image or a video in the selected container, or after the selected text;
   "Harmonise" opens the block AI dialog with a ready-made request.
+- **Animate** (`slide-blocks/block-motion.ts`, `slide-runtime/motion.css`): in Arrange,
+  "Animation" writes `data-pm-motion="rise"…` and `data-step` on the element. The slide
+  carries the stylesheet at the end of its body, so that text indexes do not move.
+- **Write in Arrange**: double-clicking a text edits it in place
+  (`window.__pmakerText`); the toolbar is sized with `--pm-ui`, sent by the editor,
+  so that it stays readable when the slide is shown reduced.
 - **Videos** (`src/core/model/slide-videos.ts`): files go in `pm-videos/` beside the
   slide; those no slide uses any more are left out of the saved archive. The editor
   preview does not embed them: it receives them as blobs after loading

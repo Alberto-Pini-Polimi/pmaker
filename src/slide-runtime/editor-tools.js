@@ -9,7 +9,8 @@
  *    the other blocks. Each change is sent to the editor, which writes it
  *    into the slide source (translate / width / height). Clicking the
  *    selected block again selects a part of it (a whole card, a picture…),
- *    arranged the same way; double-clicking a part goes one level deeper;
+ *    arranged the same way; double-clicking a part goes one level deeper, and
+ *    double-clicking a text writes in it;
  *  - annotate: the editor draws on top; this script only answers hit tests
  *    (which blocks are under a mark).
  */
@@ -257,61 +258,199 @@
   var toolbar = el('div', { class: 'pm-ed-toolbar' });
   var guideX = el('div', { class: 'pm-ed-guide pm-ed-guide-x' });
   var guideY = el('div', { class: 'pm-ed-guide pm-ed-guide-y' });
-  var ALIGN = [
-    ['left', '\u21E4', LABELS.alignLeft || 'Align left'],
-    ['center', '\u2194', LABELS.alignCenter || 'Center horizontally'],
-    ['right', '\u21E5', LABELS.alignRight || 'Align right'],
-    ['top', '\u2912', LABELS.alignTop || 'Align top'],
-    ['middle', '\u2195', LABELS.alignMiddle || 'Center vertically'],
-    ['bottom', '\u2913', LABELS.alignBottom || 'Align bottom'],
-    ['reset', '\u21BA', LABELS.resetPosition || 'Reset position and size'],
-    ['remove', '\u2715', LABELS.remove || 'Delete (Del)']
-  ];
-  ALIGN.forEach(function (entry) {
-    var button = el('button', { type: 'button', 'data-align': entry[0], title: entry[2], 'aria-label': entry[2] });
-    button.textContent = entry[1];
+  var ICONS = {
+    text: 'M5 7V5h14v2M12 5v14M9 19h6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01', video: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+    parent: 'M18 18 7 7M7 14V7h7', add: 'M12 5v14M5 12h14', motion: 'M13 3 5 14h6l-1 7 8-11h-6z',
+    left: 'M4 4v16M8 8h12M8 16h7', center: 'M12 4v16M5 8h14M8 16h8', right: 'M20 4v16M4 8h12M9 16h7',
+    top: 'M4 4h16M8 8v12M16 8v7', middle: 'M4 12h16M8 5v14M16 8v8', bottom: 'M4 20h16M8 4v12M16 9v7',
+    harmonise: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', reset: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 14', remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
+  };
+  function icon(name) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'pm-ed-icon');
+    svg.setAttribute('data-pmaker-editor-ui', '');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+  /** `caption`: the label is written beside the icon, not only in the tooltip. */
+  function addTool(name, label, caption, help) {
+    var button = el('button', { type: 'button', 'data-tool': name, title: help || label, 'aria-label': label });
+    button.appendChild(icon(name === 'align' ? 'left' : name));
+    if (caption) button.appendChild(document.createTextNode(label));
     toolbar.appendChild(button);
-  });
-  var parentButton = el('button', { type: 'button', 'data-align': 'parent', title: LABELS.selectParent || 'Select the containing element', 'aria-label': LABELS.selectParent || 'Select the containing element' });
-  parentButton.textContent = '\u2196';
-  toolbar.insertBefore(parentButton, toolbar.firstChild);
-  var harmoniseButton = el('button', { type: 'button', class: 'pm-ed-wide', 'data-align': 'harmonise', title: LABELS.harmoniseHelp || 'Let the AI tidy up this block' });
-  harmoniseButton.textContent = '\u2728 ' + (LABELS.harmonise || 'Harmonise');
-  toolbar.insertBefore(harmoniseButton, toolbar.firstChild);
-  var addButton = el('button', { type: 'button', class: 'pm-ed-wide', 'data-align': 'add', 'aria-haspopup': 'true' });
-  addButton.textContent = '+ ' + (LABELS.add || 'Add');
-  toolbar.insertBefore(addButton, toolbar.firstChild);
-  var menu = el('div', { class: 'pm-ed-menu' });
-  [['text', LABELS.addText || 'Text'], ['image', LABELS.addImage || 'Image'], ['video', LABELS.addVideo || 'Video']].forEach(function (entry) {
-    var button = el('button', { type: 'button', 'data-add': entry[0] });
-    button.textContent = entry[1];
-    menu.appendChild(button);
-  });
-  menu.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);
-  menu.addEventListener('click', function (event) {
-    var button = event.target.closest ? event.target.closest('[data-add]') : null;
-    if (!button || !selected) return;
-    event.preventDefault();
-    event.stopPropagation();
-    menu.style.display = 'none';
-    var message = { type: 'pmaker:block-insert', kind: button.getAttribute('data-add'), blockId: blockOf(selected).getAttribute('data-pm-block') };
-    if (!selected.hasAttribute('data-pm-block')) {
-      message.path = pathInBlock(selected, blockOf(selected));
-      message.tag = selected.localName;
-    }
-    post(message);
-  });
-  function openMenu() {
-    if (menu.style.display === 'flex') { menu.style.display = 'none'; return; }
-    menu.style.display = 'flex';
-    var rect = addButton.getBoundingClientRect();
-    var top = rect.bottom + 6;
-    if (top + menu.offsetHeight > slideSize().height - 4) top = rect.top - menu.offsetHeight - 6;
-    menu.style.left = rect.left + 'px';
-    menu.style.top = Math.max(4, top) + 'px';
+    return button;
   }
   var nameTag = el('span', { class: 'pm-ed-name' });
-  toolbar.insertBefore(nameTag, toolbar.firstChild);
+  toolbar.appendChild(nameTag);
+  var parentButton = addTool('parent', LABELS.selectParent || 'Select the containing element');
+  var textButton = addTool('text', LABELS.editText || 'Edit text', true, LABELS.editTextHelp || 'You can also double-click the text');
+  addTool('add', LABELS.add || 'Add', true).setAttribute('aria-haspopup', 'true');
+  addTool('motion', LABELS.motion || 'Animation', true).setAttribute('aria-haspopup', 'true');
+  addTool('align', LABELS.align || 'Align', true).setAttribute('aria-haspopup', 'true');
+  addTool('harmonise', LABELS.harmonise || 'Harmonise', true, LABELS.harmoniseHelp || 'Let the AI tidy up this block');
+  addTool('reset', LABELS.resetPosition || 'Reset position and size');
+  addTool('remove', LABELS.remove || 'Delete (Del)');
+
+  /* ---------- Menus of the toolbar ---------- */
+  var menu = el('div', { class: 'pm-ed-menu', role: 'menu' });
+  var openedMenu = '';
+  function closeMenu() {
+    openedMenu = '';
+    menu.style.display = 'none';
+    toolbar.querySelectorAll('[aria-expanded]').forEach(function (button) { button.removeAttribute('aria-expanded'); });
+  }
+  function addTitle(text) {
+    var title = el('div', { class: 'pm-ed-title' });
+    title.textContent = text;
+    menu.appendChild(title);
+  }
+  function addChoice(label, iconName, checked, run) {
+    var button = el('button', { type: 'button', role: checked === null ? 'menuitem' : 'menuitemradio' });
+    if (checked !== null) button.setAttribute('aria-checked', String(checked));
+    if (iconName) button.appendChild(icon(iconName));
+    button.appendChild(document.createTextNode(label));
+    button.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (selected) run();
+    });
+    menu.appendChild(button);
+  }
+  var MENUS = {
+    add: function () {
+      [['text', LABELS.addText || 'Text'], ['image', LABELS.addImage || 'Image'], ['video', LABELS.addVideo || 'Video']].forEach(function (entry) {
+        addChoice(entry[1], entry[0], null, function () {
+          closeMenu();
+          post(address(selected, { type: 'pmaker:block-insert', kind: entry[0] }));
+        });
+      });
+      return 1;
+    },
+    align: function () {
+      [['left', LABELS.alignLeft || 'Align left'], ['top', LABELS.alignTop || 'Align top'],
+        ['center', LABELS.alignCenter || 'Center horizontally'], ['middle', LABELS.alignMiddle || 'Center vertically'],
+        ['right', LABELS.alignRight || 'Align right'], ['bottom', LABELS.alignBottom || 'Align bottom']].forEach(function (entry) {
+        addChoice(entry[1], entry[0], null, function () { align(entry[0]); openMenu('align'); });
+      });
+      return 2;
+    },
+    motion: function () {
+      var current = selected.getAttribute('data-pm-motion') || (ownAnimation(selected) ? '' : 'none');
+      var choose = function (value) { return function () { setMotion(value); openMenu('motion'); }; };
+      addTitle(LABELS.motionEffect || 'Effect');
+      [['none', LABELS.motionNone || 'None'], ['fade', LABELS.motionFade || 'Fade in'], ['rise', LABELS.motionRise || 'Rise'],
+        ['zoom', LABELS.motionZoom || 'Zoom in'], ['left', LABELS.motionLeft || 'From the left'], ['right', LABELS.motionRight || 'From the right'],
+        ['float', LABELS.motionFloat || 'Float (continuous)'], ['pulse', LABELS.motionPulse || 'Pulse (continuous)']].forEach(function (entry) {
+        // Growing around the origin of the drawing would throw such a part away.
+        if (/zoom|pulse/.test(entry[0]) && isSvgPart(selected) && selected.hasAttribute('transform')) return;
+        addChoice(entry[1], '', current === entry[0], choose(entry[0]));
+      });
+      addTitle(LABELS.motionWhen || 'Appears');
+      var steps = stepValues();
+      var step = selected.hasAttribute('data-step') ? parseFloat(selected.getAttribute('data-step')) || 0 : null;
+      var alone = step !== null && document.querySelectorAll('[data-step="' + selected.getAttribute('data-step') + '"]').length === 1;
+      addChoice(LABELS.withSlide || 'With the slide', '', step === null, function () { setStep(null); });
+      steps.forEach(function (value, index) {
+        addChoice((LABELS.onClick || 'On click {n}').replace('{n}', String(index + 1)), '', step === value, function () { setStep(value); });
+      });
+      if (!(alone && step === steps[steps.length - 1])) {
+        addChoice((LABELS.onNewClick || 'On a new click ({n})').replace('{n}', String(steps.length + 1)), '', false, function () {
+          setStep(Math.floor(steps.length ? steps[steps.length - 1] : 0) + 1);
+        });
+      }
+      return 2;
+    }
+  };
+  function openMenu(name) {
+    closeMenu();
+    openedMenu = name;
+    menu.textContent = '';
+    menu.style.setProperty('--columns', String(MENUS[name]()));
+    menu.style.display = 'grid';
+    var button = toolbar.querySelector('[data-tool="' + name + '"]');
+    button.setAttribute('aria-expanded', 'true');
+    var rect = button.getBoundingClientRect();
+    var size = slideSize();
+    var top = rect.bottom + 6;
+    if (top + menu.offsetHeight > size.height - 4 && rect.top - menu.offsetHeight - 6 >= 4) top = rect.top - menu.offsetHeight - 6;
+    menu.style.top = Math.max(4, Math.min(top, size.height - menu.offsetHeight - 4)) + 'px';
+    menu.style.left = Math.max(4, Math.min(rect.left, size.width - menu.offsetWidth - 4)) + 'px';
+  }
+  menu.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);
+
+  /* ---------- Animation of an element ---------- */
+  function ownAnimation(element) {
+    return getComputedStyle(element).animationName.split(',').some(function (name) { return !/^(none|pm-k-step-reveal|pm-m-.*)$/.test(name.trim()); });
+  }
+  function stepValues() {
+    var values = [];
+    document.querySelectorAll('[data-step]').forEach(function (element) {
+      var value = parseFloat(element.getAttribute('data-step')) || 0;
+      if (values.indexOf(value) < 0) values.push(value);
+    });
+    return values.sort(function (a, b) { return a - b; });
+  }
+  var playing = null;
+  var playTimer = 0;
+  function stopPlaying() {
+    window.clearTimeout(playTimer);
+    if (playing) playing.removeAttribute('data-pmaker-playing');
+    playing = null;
+  }
+  function play(element) {
+    stopPlaying();
+    void element.getBoundingClientRect(); // restarts the animation
+    playing = element;
+    element.setAttribute('data-pmaker-playing', '');
+    playTimer = window.setTimeout(stopPlaying, /float|pulse/.test(element.getAttribute('data-pm-motion')) ? 5000 : 1000);
+  }
+  function setMotion(value) {
+    var element = selected;
+    stopPlaying();
+    element.removeAttribute('data-pm-motion');
+    // "None" is written only to stop an animation of the slide itself.
+    var motion = value === 'none' && !ownAnimation(element) ? null : value;
+    if (motion) element.setAttribute('data-pm-motion', motion);
+    if (motion && motion !== 'none') play(element);
+    post(address(element, { type: 'pmaker:block-motion', motion: motion }));
+  }
+  function setStep(value) {
+    closeMenu();
+    post(address(selected, { type: 'pmaker:block-motion', step: value }));
+  }
+
+  /* ---------- Writing in a text ---------- */
+  /** The text under the pointer, or the only text of the element. */
+  function textIn(element, x, y) {
+    if (x !== undefined) {
+      var hit = visibleAt(x, y);
+      var text = hit && hit.closest('[data-pmaker-text-index]');
+      return text && blockOf(text) === blockOf(element) ? text : null;
+    }
+    if (element.hasAttribute('data-pmaker-text-index')) return element;
+    var texts = element.querySelectorAll('[data-pmaker-text-index]');
+    return texts.length && Array.prototype.every.call(texts, function (other) { return texts[0].contains(other); }) ? texts[0] : null;
+  }
+  function editText(text, point) {
+    if (!window.__pmakerText) return;
+    // The text stays selected afterwards; words in a sentence cannot be moved.
+    var element = text;
+    while (!element.hasAttribute('data-pm-block') && getComputedStyle(element).display === 'inline') element = element.parentElement;
+    if (element !== selected) {
+      selected = element;
+      scopes = element.hasAttribute('data-pm-block') ? [] : [blockOf(element)];
+    }
+    stopPlaying();
+    window.__pmakerText.edit(text, point);
+    showSelection();
+  }
+  function editedText() { return window.__pmakerText ? window.__pmakerText.active() : null; }
+  document.addEventListener('pmaker:text-done', function () { if (tool === 'arrange') showSelection(); });
+  document.addEventListener('input', function () { if (tool === 'arrange' && editedText()) showSelection(); });
 
   /** Outlines what a click would select. */
   function showHover(event) {
@@ -326,12 +465,15 @@
   }
 
   function showSelection() {
-    menu.style.display = 'none';
+    closeMenu();
     hoverBox.style.display = 'none';
     var visible = tool === 'arrange' && selected && document.contains(selected);
     frameBox.style.display = toolbar.style.display = visible ? 'block' : 'none';
     if (!visible) return;
-    toolbar.style.display = 'flex';
+    // Nothing over the slide while writing.
+    toolbar.style.display = editedText() ? 'none' : 'flex';
+    handle.style.display = editedText() ? 'none' : '';
+    textButton.style.display = textIn(selected) ? '' : 'none';
     var rect = selected.getBoundingClientRect();
     frameBox.style.left = rect.left + 'px';
     frameBox.style.top = rect.top + 'px';
@@ -342,8 +484,10 @@
     nameTag.textContent = inner
       ? scopes[0].getAttribute('data-pm-block') + ' \u203A ' + (selected.classList[0] || selected.localName)
       : selected.getAttribute('data-pm-block');
-    var top = rect.top - 40;
-    if (top < 4) top = rect.bottom + 8;
+    toolbar.style.left = '4px'; // measured on the full width
+    var height = toolbar.offsetHeight;
+    var top = rect.top - height - 8;
+    if (top < 4) top = Math.min(rect.bottom + 12, slideSize().height - height - 4);
     toolbar.style.top = top + 'px';
     toolbar.style.left = Math.max(4, Math.min(slideSize().width - toolbar.offsetWidth - 4, rect.left)) + 'px';
   }
@@ -361,18 +505,23 @@
     };
   }
 
-  function commit(element, extra) {
-    var translate = parseTranslate(element);
-    var message = {
-      type: 'pmaker:block-arrange',
-      blockId: blockOf(element).getAttribute('data-pm-block'),
-      translateX: Math.round(translate.x),
-      translateY: Math.round(translate.y)
-    };
+  /** Completes a message with the place of the element in the slide. */
+  function address(element, message) {
+    message.blockId = blockOf(element).getAttribute('data-pm-block');
     if (!element.hasAttribute('data-pm-block')) {
       message.path = pathInBlock(element, blockOf(element));
       message.tag = element.localName;
     }
+    return message;
+  }
+
+  function commit(element, extra) {
+    var translate = parseTranslate(element);
+    var message = address(element, {
+      type: 'pmaker:block-arrange',
+      translateX: Math.round(translate.x),
+      translateY: Math.round(translate.y)
+    });
     if (element.style.width) message.width = Math.round(parseFloat(element.style.width));
     if (element.style.height) message.height = Math.round(parseFloat(element.style.height));
     if (extra && extra.reset) message.reset = true;
@@ -391,16 +540,20 @@
 
   toolbar.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);
   toolbar.addEventListener('click', function (event) {
-    var button = event.target.closest ? event.target.closest('[data-align]') : null;
+    var button = event.target.closest ? event.target.closest('[data-tool]') : null;
     if (!button || !selected) return;
     event.preventDefault();
     event.stopPropagation();
-    var kind = button.getAttribute('data-align');
+    var kind = button.getAttribute('data-tool');
     if (kind === 'parent') {
       selectContainer();
       return;
     }
-    if (kind === 'add') { openMenu(); return; }
+    if (MENUS[kind]) {
+      if (openedMenu === kind) closeMenu(); else openMenu(kind);
+      return;
+    }
+    if (kind === 'text') { editText(textIn(selected)); return; }
     if (kind === 'harmonise') { post({ type: 'pmaker:block-harmonise', blockId: blockOf(selected).getAttribute('data-pm-block') }); return; }
     if (kind === 'remove') { removeSelected(); return; }
     if (kind === 'reset') {
@@ -409,8 +562,10 @@
       selected.style.height = '';
       commit(selected, { reset: true });
       showSelection();
-      return;
     }
+  });
+
+  function align(kind) {
     var rect = selected.getBoundingClientRect();
     var box = contentBox();
     var translate = parseTranslate(selected);
@@ -428,7 +583,7 @@
     commit(selected, { styles: adjustedStyles() });
     adjusted = [];
     showSelection();
-  });
+  }
 
   var drag = null;
   function snapLines(exclude) {
@@ -469,6 +624,11 @@
     if (tool !== 'arrange' || event.button !== 0) return;
     var target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest('[data-pmaker-editor-ui]') && !target.closest('.pm-ed-handle')) return;
+    if (editedText()) {
+      if (editedText().contains(target)) return;
+      window.__pmakerText.finish();
+    }
+    stopPlaying();
     var resizing = Boolean(target.closest('.pm-ed-handle'));
     event.preventDefault();
     event.stopPropagation();
@@ -501,6 +661,7 @@
   }, true);
 
   document.addEventListener('pointermove', function (event) {
+    if (editedText()) return;
     if (!drag) { showHover(event); return; }
     var dx = event.clientX - drag.startX;
     var dy = event.clientY - drag.startY;
@@ -547,6 +708,8 @@
       adjusted = [];
     }
     else if (!finished.resizing) {
+      var text = finished.twice ? textIn(selected, finished.startX, finished.startY) : null;
+      if (text) { editText(text, { x: finished.startX, y: finished.startY }); return; }
       var now = performance.now();
       // Second click on the selected block, or double-click on one of its
       // parts. A quick double-click goes down one level only.
@@ -562,6 +725,7 @@
   }, true);
 
   document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || editedText()) return;
     // The editor's own shortcuts do not reach it while the slide has the focus.
     var key = event.key.toLowerCase();
     if (tool === 'arrange' && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
@@ -574,7 +738,9 @@
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (event.key === 'Escape') { selectContainer(); event.stopImmediatePropagation(); return; }
     if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); event.stopImmediatePropagation(); removeSelected(); return; }
+    if (event.key === 'Enter' && textIn(selected)) { event.preventDefault(); event.stopImmediatePropagation(); editText(textIn(selected)); return; }
     if (!delta) return;
+    stopPlaying();
     event.preventDefault();
     event.stopImmediatePropagation();
     var translate = parseTranslate(selected);
@@ -631,7 +797,18 @@
   window.addEventListener('message', function (event) {
     var message = event.data;
     if (!message || typeof message !== 'object') return;
-    if (message.type === 'pmaker:set-tool') {
+    if (message.type === 'pmaker:ui-scale') {
+      // The slide is shown reduced: the toolbar keeps a readable size on screen.
+      document.documentElement.style.setProperty('--pm-ui', String(Math.max(1, Math.min(3, 1 / message.scale))));
+      showSelection();
+    } else if (message.type === 'pmaker:text-shift') {
+      // A text now holds more or fewer elements: the next ones change number.
+      document.querySelectorAll('[data-pmaker-text-index]').forEach(function (element) {
+        var index = Number(element.getAttribute('data-pmaker-text-index'));
+        if (index > message.last) element.setAttribute('data-pmaker-text-index', String(index + message.delta));
+        else if (index > message.index) element.removeAttribute('data-pmaker-text-index');
+      });
+    } else if (message.type === 'pmaker:set-tool') {
       tool = message.tool === 'arrange' || message.tool === 'annotate' ? message.tool : 'edit';
       document.body.toggleAttribute('data-pmaker-arranging', tool === 'arrange');
       document.body.toggleAttribute('data-pmaker-annotating', tool === 'annotate');
@@ -642,6 +819,10 @@
         (message.select.path || []).forEach(function (index) { selected = selected && selected.children[index]; });
         scopes = selected && selected !== root ? [root] : [];
         window.focus();
+        if (selected && message.select.edit) window.setTimeout(function () {
+          var text = selected && textIn(selected);
+          if (text) editText(text);
+        }, 50);
       }
       imageChip.style.display = 'none';
       showSelection();
@@ -668,18 +849,22 @@
     document.body.appendChild(guideY);
     imageChip.style.display = 'none';
     showSelection();
-    document.addEventListener('pointerover', function (event) {
+    document.addEventListener('pointermove', function (event) {
       if (tool !== 'edit') return;
       var target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       if (target === imageChip) { window.clearTimeout(imageHideTimer); return; }
-      var image = target.closest('[data-pmaker-video-index], [data-pmaker-img-index]');
+      // Also under a layer of the slide laid over it.
+      var image = document.elementsFromPoint(event.clientX, event.clientY).map(function (element) {
+        return element.closest('[data-pmaker-video-index], [data-pmaker-img-index]');
+      }).filter(Boolean)[0];
       if (image) {
         window.clearTimeout(imageHideTimer);
         hoveredImage = image;
         imageChip.style.display = 'block';
         placeImageChip(image);
       } else if (hoveredImage) {
+        window.clearTimeout(imageHideTimer);
         imageHideTimer = window.setTimeout(function () { imageChip.style.display = 'none'; hoveredImage = null; }, 250);
       }
     });

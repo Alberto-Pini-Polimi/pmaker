@@ -1,6 +1,6 @@
 import { FflateArchiveCodec } from "../adapters/archive/fflate-archive-codec";
 import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-access/browser-pmaker-file-access";
-import { applyPreviewTextEdit, createSlidePreviewSrcDoc, createStandaloneSlideDocument, slideVideoFiles } from "../adapters/preview/slide-preview-document";
+import { applyPreviewTextEdit, createSlidePreviewSrcDoc, createStandaloneSlideDocument, slideVideoFiles, textIndexShift } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   DeckFormatError,
@@ -59,6 +59,7 @@ import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
 import { applyBlockArrangement, checkBlockOnlyChange, findSlideBlock, readContainerStyles, type InnerElement } from "../features/slide-blocks/block-edit";
+import { applyMotion, readMotionChange } from "../features/slide-blocks/block-motion";
 import { addToBlock } from "../features/slide-blocks/block-content";
 import { readMediaSize } from "../features/slide-blocks/media-file";
 import { replaceVideoSource, VIDEO_FOLDER } from "../core/model/slide-videos";
@@ -476,8 +477,8 @@ export function mountApp(root: HTMLElement): void {
     }
   }
   /** Element to select once the preview has reloaded (just added). */
-  let elementToSelect: { blockId: string; path?: number[] } | undefined;
-  function sendEditorTool(select?: { blockId: string; path?: number[] }): void {
+  let elementToSelect: { blockId: string; path?: number[]; edit?: boolean } | undefined;
+  function sendEditorTool(select?: { blockId: string; path?: number[]; edit?: boolean }): void {
     previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool, select }, "*");
   }
   function sendSlideVideos(): void {
@@ -566,10 +567,12 @@ export function mountApp(root: HTMLElement): void {
       showMessage(cannotHold(), "error");
       return;
     }
-    elementToSelect = { blockId, path: added.path };
+    elementToSelect = { blockId, path: added.path, edit: true };
     editor.value = added.html;
     updateSource(true);
-    showMessage(t("Text added. Place it, then click “Arrange” again to write in it."), "success");
+    // The person can write in it at once: the keyboard goes to the slide.
+    previewFrame.focus();
+    showMessage(t("Write your text. Click outside to finish, then drag it where you want."), "success");
   }
   imageReplaceInput.addEventListener("change", () => void useMediaFile(imageReplaceInput));
   videoInput.addEventListener("change", () => void useMediaFile(videoInput));
@@ -1692,8 +1695,18 @@ export function mountApp(root: HTMLElement): void {
     };
     // With the presenter view open, leaving full screen keeps the presentation (Esc closes it).
     let presenterOpen = false;
+    // Esc in a full-screen video leaves every full screen at once: the presentation stays open too.
+    let nestedFullscreen = false;
     const onFullscreenChange = (): void => {
-      if (document.fullscreenElement) return;
+      if (document.fullscreenElement) {
+        nestedFullscreen = document.fullscreenElement !== host;
+        return;
+      }
+      if (nestedFullscreen) {
+        nestedFullscreen = false;
+        void host.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+        return;
+      }
       // The player's "presenter view opened" message can arrive just after the browser leaves full screen.
       window.setTimeout(() => {
         if (!document.fullscreenElement && !presenterOpen) close();
@@ -2662,6 +2675,23 @@ export function mountApp(root: HTMLElement): void {
           addVideo: t("Video"),
           harmonise: t("Harmonise"),
           harmoniseHelp: t("Let the AI tidy up this block after your changes"),
+          editText: t("Edit text"),
+          editTextHelp: t("You can also double-click the text"),
+          align: t("Align"),
+          motion: t("Animation"),
+          motionEffect: t("Effect"),
+          motionNone: t("No effect"),
+          motionFade: t("Fade in"),
+          motionRise: t("Rise"),
+          motionZoom: t("Zoom in"),
+          motionLeft: t("From the left"),
+          motionRight: t("From the right"),
+          motionFloat: t("Float (continuous)"),
+          motionPulse: t("Pulse (continuous)"),
+          motionWhen: t("Appears"),
+          withSlide: t("With the slide"),
+          onClick: t("On click {n}"),
+          onNewClick: t("On a new click ({n})"),
           selectParent: t("Select the containing element"),
           alignLeft: t("Align left"),
           alignCenter: t("Center horizontally"),
@@ -2798,6 +2828,19 @@ export function mountApp(root: HTMLElement): void {
         }
         return;
       }
+      if (request["type"] === "pmaker:block-motion" && typeof request["blockId"] === "string") {
+        const path = Array.isArray(request["path"]) ? request["path"].map(Number) : undefined;
+        const change = readMotionChange(request["motion"], request["step"]);
+        const updated = applyMotion(editor.value, request["blockId"], change,
+          path && typeof request["tag"] === "string" ? { path, tag: request["tag"] } : undefined);
+        if (!updated || updated === editor.value) return;
+        editor.value = updated;
+        // The preview already plays the effect; only the clicks need a reload.
+        if (change.step !== undefined) elementToSelect = { blockId: request["blockId"], path };
+        updateSource(change.step !== undefined);
+        if (typeof change.step === "number") showMessage(t("This element now appears on a click. “Present” shows it."), "success");
+        return;
+      }
       if (request["type"] === "pmaker:block-harmonise" && typeof request["blockId"] === "string") {
         blockAiDialog.open(session.selectedSlideId!, request["blockId"], t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide. Keep all the texts, images and videos."));
         return;
@@ -2833,6 +2876,8 @@ export function mountApp(root: HTMLElement): void {
 
     const updatedSource = applyPreviewTextEdit(editor.value, elementIndex, editedHtml);
     if (updatedSource === undefined || updatedSource === editor.value) return;
+    const shift = textIndexShift(editor.value, updatedSource, elementIndex);
+    if (shift.delta) previewFrame.contentWindow?.postMessage({ type: "pmaker:text-shift", ...shift }, "*");
 
     editor.value = updatedSource;
     // The iframe already contains the committed text. Avoid reloading it so
@@ -2851,6 +2896,7 @@ export function mountApp(root: HTMLElement): void {
     if (availableWidth <= 0 || availableHeight <= 0) return;
 
     const scale = Math.min(availableWidth / slideWidth, availableHeight / slideHeight);
+    previewFrame.contentWindow?.postMessage({ type: "pmaker:ui-scale", scale }, "*");
     previewFrame.style.transform = `scale(${scale})`;
     previewFrame.style.width = `${slideWidth}px`;
     previewFrame.style.height = `${slideHeight}px`;
@@ -2968,6 +3014,7 @@ export function mountApp(root: HTMLElement): void {
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
     sendSlideVideos();
+    updatePreviewScale();
     if (editorTool !== "edit" && !presentationMode) {
       sendEditorTool(elementToSelect);
       elementToSelect = undefined;

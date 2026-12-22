@@ -94,6 +94,13 @@ export interface InnerElement {
   tag: string;
 }
 
+/** The block, or the element inside it; undefined when it is no longer there. */
+export function findElement(parsed: Document, blockId: string, inner?: InnerElement): HTMLElement | undefined {
+  let element: Element | undefined = parsed.querySelector(`[data-pm-block="${cssEscape(blockId)}"]`) ?? undefined;
+  for (const index of inner?.path ?? []) element = element?.children[index];
+  return element && (!inner || element.localName === inner.tag) ? element as HTMLElement : undefined;
+}
+
 /**
  * Writes a block's position (CSS translate) and size into the slide source.
  * With `inner`, the change goes to an element inside the block instead.
@@ -101,9 +108,8 @@ export interface InnerElement {
  */
 export function applyBlockArrangement(source: string, blockId: string, change: BlockArrangement, inner?: InnerElement): string | undefined {
   const parsed = new DOMParser().parseFromString(source, "text/html");
-  let block: HTMLElement | undefined = parsed.querySelector<HTMLElement>(`[data-pm-block="${cssEscape(blockId)}"]`) ?? undefined;
-  for (const index of inner?.path ?? []) block = block?.children[index] as HTMLElement | undefined;
-  if (!block || (inner && block.localName !== inner.tag)) return undefined;
+  const block = findElement(parsed, blockId, inner);
+  if (!block) return undefined;
   for (const style of change.styles ?? []) {
     let element: Element | undefined = parsed.body;
     for (const index of style.path) element = element?.children[index];

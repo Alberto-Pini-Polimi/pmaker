@@ -22,6 +22,32 @@
     return target && target.closest ? target.closest(INTERACTIVE) : null;
   }
 
+  /* Videos. They answer the pointer even in a scene that ignores it, and fill
+     the screen wherever they were moved, whatever their size on the slide. */
+  var style = document.createElement('style');
+  style.textContent = 'video{pointer-events:auto!important}' +
+    'video:fullscreen{translate:none!important;rotate:none!important;scale:none!important;transform:none!important;' +
+    'animation:none!important;aspect-ratio:auto!important;width:100%!important;height:100%!important;max-width:none!important;' +
+    'max-height:none!important;object-fit:contain!important;border-radius:0!important;clip-path:none!important;' +
+    'mask:none!important;filter:none!important;opacity:1!important}';
+  document.head.appendChild(style);
+  /** The video under the pointer, once the layers laid over it let the pointer through. */
+  function videoAt(x, y) {
+    var stack = document.elementsFromPoint(x, y);
+    var video = stack.filter(function (element) { return element.localName === 'video'; })[0];
+    if (!video) return null;
+    for (var i = 0; stack[i] !== video; i += 1) {
+      if (closestInteractive(stack[i])) return null;
+      stack[i].style.setProperty('pointer-events', 'none', 'important');
+    }
+    return video;
+  }
+  function toggleVideoFullscreen(video) {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (video.requestFullscreen) video.requestFullscreen().catch(function () {});
+  }
+  var hoveredVideo = null;
+
   window.addEventListener('keydown', function (event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (KEYS.indexOf(event.key) < 0) return;
@@ -30,6 +56,9 @@
     if ((event.key === ' ' || event.key === 'Enter') && closestInteractive(target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    // F on a video enlarges the video, not the presentation.
+    var video = target && target.localName === 'video' ? target : hoveredVideo;
+    if (video && document.contains(video) && event.key.toLowerCase() === 'f') { toggleVideoFullscreen(video); return; }
     send({ pmakerPlayer: 'key', key: event.key });
   }, true);
 
@@ -55,7 +84,10 @@
     send({ pmakerPlayer: 'key', key: dx < 0 ? 'ArrowRight' : 'ArrowLeft' });
   }, { passive: false, capture: true });
 
-  window.addEventListener('pointermove', function () {
+  window.addEventListener('pointermove', function (event) {
+    hoveredVideo = videoAt(event.clientX, event.clientY);
+    // The player's bar would cover the controls of the video.
+    if (hoveredVideo) return;
     var now = Date.now();
     if (now - lastActivity < 250) return;
     lastActivity = now;

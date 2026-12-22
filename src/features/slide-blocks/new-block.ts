@@ -69,7 +69,7 @@ export function buildBlockChangePrompt(context: Omit<NewBlockContext, "descripti
     "RULES",
     "- Return the whole block after the change, from its opening tag to its closing tag, never an extract: PMaker replaces the current block with your answer.",
     `- The root keeps its tag, its data-pm-block="${context.blockId}", its classes, its inline style and its data-step, unless the request concerns them.`,
-    "- Change only what is asked. Keep the other texts, figures, pictures (with their src), animations, and data-pm-image and data-step attributes, in the language of the slide.",
+    "- Change only what is asked. Keep the other texts, figures, pictures (with their src), animations, and data-pm-image, data-pm-motion and data-step attributes, in the language of the slide.",
     `- The slide's CSS still applies to the block. If the change needs new or different CSS, write only those rules in one <style> element before the block, every selector starting with ${selector}: PMaker adds them after the slide's CSS, where they win.`,
     "- Elements inside the block may carry an inline translate, width, height or position set by hand: when the request is to rearrange or harmonise the block, replace them with a clean layout.",
     ...(mentionsVideo(context.instruction, context.blockHtml) ? [VIDEO_RULE] : []),

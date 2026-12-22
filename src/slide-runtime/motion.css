@@ -1,0 +1,23 @@
+/* PMaker motion: animations given by hand to an element (data-pm-motion="…").
+   Movements are added to the element's own transform, so that it always ends
+   where it was placed. */
+@keyframes pm-m-fade { from { opacity: 0 } }
+@keyframes pm-m-rise { from { transform: translateY(40px) } to { transform: translateY(0) } }
+@keyframes pm-m-left { from { transform: translateX(-70px) } to { transform: translateX(0) } }
+@keyframes pm-m-right { from { transform: translateX(70px) } to { transform: translateX(0) } }
+@keyframes pm-m-zoom { from { transform: scale(.7) } to { transform: scale(1) } }
+@keyframes pm-m-float { from { transform: translateY(0) } to { transform: translateY(-12px) } }
+@keyframes pm-m-pulse { from { transform: scale(1) } to { transform: scale(1.06) } }
+svg [data-pm-motion]:not([transform]) { transform-box: fill-box; transform-origin: center; }
+[data-pm-motion="none"] { animation: none !important; }
+[data-pm-motion="fade"] { animation: pm-m-fade .9s ease both !important; }
+[data-pm-motion="rise"] { animation: pm-m-fade .8s ease both, pm-m-rise .8s cubic-bezier(.2,.8,.2,1) both !important; }
+[data-pm-motion="left"] { animation: pm-m-fade .8s ease both, pm-m-left .8s cubic-bezier(.2,.8,.2,1) both !important; }
+[data-pm-motion="right"] { animation: pm-m-fade .8s ease both, pm-m-right .8s cubic-bezier(.2,.8,.2,1) both !important; }
+[data-pm-motion="zoom"] { animation: pm-m-fade .7s ease both, pm-m-zoom .7s cubic-bezier(.2,.8,.2,1) both !important; }
+[data-pm-motion="float"] { animation: pm-m-fade .7s ease both, pm-m-float 2.4s ease-in-out infinite alternate !important; }
+[data-pm-motion="pulse"] { animation: pm-m-fade .7s ease both, pm-m-pulse 1.1s ease-in-out infinite alternate !important; }
+/* After the shorthands above, which reset it. */
+[data-pm-motion] { animation-composition: replace, add !important; }
+[data-pm-motion].pm-step-hidden { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { [data-pm-motion] { animation: none !important; } }

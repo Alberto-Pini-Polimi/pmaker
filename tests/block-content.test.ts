@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { listReplaceableImages } from "../src/core/model/replaceable-images";
 import { replaceVideoSource, withoutUnusedVideos } from "../src/core/model/slide-videos";
+import { textIndexShift } from "../src/adapters/preview/slide-preview-document";
+import { applyMotion, readMotionChange } from "../src/features/slide-blocks/block-motion";
 import { addToBlock } from "../src/features/slide-blocks/block-content";
 
 const slide = (body: string): string => `<!doctype html><html><head></head><body><main class="pm-slide">${body}</main></body></html>`;
@@ -39,5 +41,31 @@ describe("videos", () => {
     const file = (path: string, text: string) => ({ path, data: new TextEncoder().encode(text) });
     const files = [file("slides/a.html", '<video src="pm-videos/a.mp4">'), file("slides/pm-videos/a.mp4", "A"), file("slides/pm-videos/b.mp4", "B"), file("videos/own.mp4", "C")];
     expect(withoutUnusedVideos(files).map((entry) => entry.path)).toEqual(["slides/a.html", "slides/pm-videos/a.mp4", "videos/own.mp4"]);
+  });
+});
+
+describe("animations given by hand", () => {
+  const source = slide(`<div data-pm-block="card"><h3>A</h3><p>x</p></div>`);
+  it("go to the chosen element, with the styles they need, once", () => {
+    const once = applyMotion(source, "card", { motion: "rise", step: 2 }, { path: [1], tag: "p" })!;
+    expect(body(once)).toContain('<p data-pm-motion="rise" data-step="2">x</p>');
+    const twice = applyMotion(once, "card", { motion: "float" })!;
+    expect(twice.match(/<style data-pm-motion-css/g)).toHaveLength(1);
+    expect(applyMotion(source, "card", { motion: "rise" }, { path: [1], tag: "div" })).toBeUndefined();
+  });
+  it("leave nothing behind once removed", () => {
+    const animated = applyMotion(source, "card", { motion: "zoom", step: 1 })!;
+    expect(applyMotion(animated, "card", { motion: null, step: null })!.replace("\n", "")).toBe(source);
+  });
+  it("accept only known effects", () => {
+    expect(readMotionChange("spin", -1)).toEqual({});
+    expect(readMotionChange("fade", undefined)).toEqual({ motion: "fade" });
+  });
+});
+
+describe("numbers of the texts", () => {
+  it("follow the elements added while writing", () => {
+    const before = slide(`<p>a</p><p>b</p>`);
+    expect(textIndexShift(before, before.replace("<p>a</p>", "<p>a<br>c</p>"), 4)).toEqual({ index: 4, last: 4, delta: 1 });
   });
 });

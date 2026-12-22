@@ -3,6 +3,7 @@ import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
 import editorToolsScript from "../../slide-runtime/editor-tools.js?raw";
 import { readDeckTheme, type DeckTheme } from "../../core/model/deck-theme";
 import { listReplaceableImages } from "../../core/model/replaceable-images";
+import { motionCss } from "../../features/slide-blocks/block-motion";
 import { listReplaceableVideos } from "../../core/model/slide-videos";
 import { buildThemeCss } from "../../features/deck-style/theme-css";
 
@@ -249,6 +250,13 @@ export function applyPreviewTextEdit(
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
 
+/** How the numbers of the elements after an edited text change. */
+export function textIndexShift(before: string, after: string, index: number): { index: number; last: number; delta: number } {
+  const elements = (html: string): Element[] => Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("*"));
+  const old = elements(before);
+  return { index, last: index + (old[index]?.querySelectorAll("*").length ?? 0), delta: elements(after).length - old.length };
+}
+
 function markEditableTextElements(parsed: Document): void {
   const elements = Array.from(parsed.querySelectorAll("*"));
   elements.forEach((element, index) => {
@@ -290,22 +298,29 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
   const style = parsed.createElement("style");
   style.setAttribute("data-pmaker-preview-editor", "");
   style.textContent = [
-    "[data-pmaker-editor-ui] { box-sizing: border-box; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; }",
+    "[data-pmaker-editor-ui] { box-sizing: border-box; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; font-size: calc(15px * var(--pm-ui, 1)); }",
     ".pm-ed-image-chip { position: fixed; z-index: 2147483001; display: none; padding: 7px 11px; border: 0; border-radius: 7px; background: rgba(15, 23, 42, .86); color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }",
+    // A scene may ignore the pointer: its pictures can be replaced all the same.
+    "[data-pmaker-img-index], [data-pmaker-video-index] { pointer-events: auto !important; }",
     ".pm-ed-image-chip:hover { background: #2563EB; }",
     ".pm-ed-frame { position: fixed; z-index: 2147483000; display: none; border: 2px solid #2563EB; pointer-events: none; }",
-    ".pm-ed-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 3px; background: #2563EB; cursor: nwse-resize; pointer-events: auto; }",
-    ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
-    ".pm-ed-toolbar button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #fff; font-size: 16px; cursor: pointer; }",
-    ".pm-ed-toolbar button:hover { background: rgba(255,255,255,.16); }",
-    ".pm-ed-toolbar button.pm-ed-wide { width: auto; padding: 0 9px; font-size: 13px; white-space: nowrap; }",
-    ".pm-ed-menu { position: fixed; z-index: 2147483002; display: none; flex-direction: column; min-width: 150px; padding: 4px; border-radius: 8px; background: #0F172A; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
-    ".pm-ed-menu button { padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }",
+    ".pm-ed-handle { position: absolute; right: -.55em; bottom: -.55em; width: 1.1em; height: 1.1em; border: 2px solid #fff; border-radius: 3px; background: #2563EB; cursor: nwse-resize; pointer-events: auto; }",
+    ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; flex-wrap: wrap; align-items: center; gap: .15em; max-width: calc(100vw - 8px); padding: .3em; border-radius: .65em; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
+    ".pm-ed-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 2.5em; height: 2.5em; padding: 0 .6em; border: 0; border-radius: .4em; background: transparent; color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }",
+    ".pm-ed-toolbar button:hover, .pm-ed-toolbar button:focus-visible, .pm-ed-toolbar button[aria-expanded=\"true\"] { background: rgba(255,255,255,.16); }",
+    ".pm-ed-icon { flex: none; width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }",
+    ".pm-ed-menu { position: fixed; z-index: 2147483002; display: none; grid-template-columns: repeat(var(--columns, 1), auto); max-height: calc(100vh - 8px); overflow: auto; padding: .3em; border-radius: .65em; color: #fff; background: #0F172A; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
+    ".pm-ed-menu button { display: flex; align-items: center; gap: .6em; min-height: 2.4em; padding: 0 1em 0 .7em; border: 0; border-radius: .4em; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }",
     ".pm-ed-menu button:hover, .pm-ed-menu button:focus-visible { background: rgba(255,255,255,.16); outline: none; }",
+    ".pm-ed-menu button[aria-checked=\"true\"] { background: #2563EB; }",
+    ".pm-ed-title { grid-column: 1 / -1; padding: .6em .7em .3em; color: #93C5FD; font-size: .87em; }",
+    "body[data-pmaker-arranging] [data-pmaker-editing] { cursor: text !important; user-select: text; outline: none !important; }",
+    // While arranging, an animation plays only when it has just been chosen.
+    "body[data-pmaker-arranging] [data-pm-motion]:not([data-pmaker-playing]) { animation: none !important; }",
     "[data-pm-video]:empty { position: relative; min-height: 90px; }",
     "[data-pm-video]:empty::after { content: '\u25B6  ' attr(data-pm-video); position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: #fff; background: rgba(15,23,42,.55); font: 600 16px system-ui, sans-serif; text-align: center; border-radius: inherit; }",
     "body[data-pmaker-presentation] [data-pm-video]:empty::after { display: none; }",
-    ".pm-ed-name { padding: 0 8px; color: #93C5FD; }",
+    ".pm-ed-name { max-width: 14em; padding: 0 .6em; overflow: hidden; color: #93C5FD; text-overflow: ellipsis; white-space: nowrap; }",
     ".pm-ed-guide { position: fixed; z-index: 2147482999; display: none; background: #F43F5E; pointer-events: none; }",
     ".pm-ed-guide-x { top: 0; bottom: 0; width: 1px; }",
     ".pm-ed-guide-y { left: 0; right: 0; height: 1px; }",
@@ -316,7 +331,7 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
     "body[data-pmaker-arranging] [data-pmaker-text-index], body[data-pmaker-annotating] [data-pmaker-text-index] { cursor: inherit !important; outline: none !important; }",
     "body[data-pmaker-arranging] [data-pmaker-block-chip], body[data-pmaker-annotating] [data-pmaker-block-chip] { display: none !important; }",
     "body[data-pmaker-arranging] [data-pm-block][data-pmaker-block-hover], body[data-pmaker-annotating] [data-pm-block][data-pmaker-block-hover] { outline: none !important; }"
-  ].join("\n");
+  ].join("\n") + "\n" + motionCss;
   parsed.head.append(style);
   const settings = parsed.createElement("script");
   settings.setAttribute("data-pmaker-preview-editor", "");
@@ -523,7 +538,28 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "      }, '*');",
     "    }",
     "    originalHtml = '';",
+    "    document.dispatchEvent(new Event('pmaker:text-done'));",
     "  }",
+    "  function startEditing(target) {",
+    "    if (activeElement !== target) {",
+    "      if (activeElement) finishEditing(true);",
+    "      activeElement = target;",
+    "      originalHtml = target.innerHTML;",
+    "    }",
+    "    target.setAttribute('data-pmaker-editing', 'true');",
+    "    target.setAttribute('contenteditable', 'true');",
+    "    target.focus();",
+    "  }",
+    "  // For Arrange, which decides itself which press edits a text.",
+    "  window.__pmakerText = {",
+    "    active: function () { return activeElement; },",
+    "    finish: function () { finishEditing(true); },",
+    "    edit: function (target, point) {",
+    "      startEditing(target);",
+    "      if (point) placeCaretAtPoint(target, point.x, point.y);",
+    "      else window.getSelection().selectAllChildren(target);",
+    "    }",
+    "  };",
     "  function placeCaretAtPoint(target, x, y) {",
     "    var range = null;",
     "    if (typeof document.caretRangeFromPoint === 'function') {",
@@ -559,14 +595,7 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "    }",
     "    event.preventDefault();",
     "    event.stopPropagation();",
-    "    if (activeElement !== target) {",
-    "      if (activeElement) finishEditing(true);",
-    "      activeElement = target;",
-    "      originalHtml = target.innerHTML;",
-    "    }",
-    "    target.setAttribute('data-pmaker-editing', 'true');",
-    "    target.setAttribute('contenteditable', 'true');",
-    "    target.focus();",
+    "    startEditing(target);",
     "    placeCaretAtPoint(target, event.clientX, event.clientY);",
     "  }, true);",
     "  document.addEventListener('focusout', function (event) {",
