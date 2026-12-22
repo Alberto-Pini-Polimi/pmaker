@@ -1,4 +1,4 @@
-import type { DeckPalette, DeckTheme, GraphicStyleId } from "../../core/model/deck-theme";
+import type { BuiltInStyleId, DeckPalette, DeckTheme } from "../../core/model/deck-theme";
 
 /**
  * The component catalog and the CSS of a theme. Injected first in every
@@ -45,7 +45,7 @@ interface StyleTokens {
 
 const SANS = 'Inter, "Segoe UI", ui-sans-serif, system-ui, sans-serif';
 
-const STYLES: Record<GraphicStyleId, StyleTokens> = {
+const STYLES: Record<BuiltInStyleId, StyleTokens> = {
   minimalist: {
     radius: "10px",
     border: (p) => `1px solid ${mix(p.text, p.background, 0.12)}`,
@@ -119,9 +119,38 @@ const STYLES: Record<GraphicStyleId, StyleTokens> = {
   }
 };
 
+function tokensOf(theme: DeckTheme): StyleTokens {
+  if (theme.graphicStyle !== "custom") return STYLES[theme.graphicStyle];
+  const custom = theme.custom;
+  if (!custom) return STYLES.minimalist;
+  // The variables are being defined: a value that uses one gets its colour.
+  const value = (text: string) => (p: DeckPalette) => text
+    .replace(/var\(\s*--pm-(bg|surface|text|muted|accent-2|accent)\s*(?:,[^()]*)?\)/g, (_, name: string) => p[VARIABLE_COLOURS[name]!]);
+  return {
+    radius: custom.radius,
+    border: value(custom.border),
+    shadow: value(custom.shadow),
+    cardBackground: value(custom.cardBackground),
+    fontHeading: custom.fontHeading,
+    fontBody: custom.fontBody,
+    headingWeight: custom.headingWeight,
+    headingTracking: custom.headingTracking,
+    // Decorations stay behind the content they decorate.
+    extra: () => `
+${custom.css}
+.pm-slide, .pm-card, .pm-kpi, .pm-quote, .pm-title { isolation: isolate; }
+.pm-card, .pm-kpi, .pm-quote, .pm-title { position: relative; }
+:is(.pm-slide, .pm-card, .pm-kpi, .pm-quote, .pm-title)::before, :is(.pm-slide, .pm-card, .pm-kpi, .pm-quote, .pm-title)::after { z-index: -1; pointer-events: none; }`
+  };
+}
+
+const VARIABLE_COLOURS: Record<string, "background" | "surface" | "text" | "muted" | "accent" | "accent2"> = {
+  bg: "background", surface: "surface", text: "text", muted: "muted", accent: "accent", "accent-2": "accent2"
+};
+
 export function buildThemeCss(theme: DeckTheme): string {
   const p = theme.palette;
-  const s = STYLES[theme.graphicStyle];
+  const s = tokensOf(theme);
   return `:root {
   --pm-bg: ${p.background}; --pm-surface: ${s.cardBackground(p)}; --pm-text: ${p.text}; --pm-muted: ${p.muted};
   --pm-accent: ${p.accent}; --pm-accent-2: ${p.accent2};
@@ -249,7 +278,7 @@ const MOTION_KIT_CSS = `
 /** Description of the style system for the AI prompts. */
 export function describeStyleSystem(theme: DeckTheme): string {
   return [
-    `Graphic style: ${theme.graphicStyle}. Palette: background ${theme.palette.background}, surface ${theme.palette.surface}, text ${theme.palette.text}, muted ${theme.palette.muted}, accent ${theme.palette.accent}, second accent ${theme.palette.accent2}.`,
+    `Graphic style: ${theme.custom ? `${theme.custom.name}${theme.custom.description ? ` (${theme.custom.description})` : ""}` : theme.graphicStyle}. Palette: background ${theme.palette.background}, surface ${theme.palette.surface}, text ${theme.palette.text}, muted ${theme.palette.muted}, accent ${theme.palette.accent}, second accent ${theme.palette.accent2}.`,
     "PMaker injects the theme stylesheet into every slide. Build the slide ONLY with these catalog components and variables, so that changing the graphic style or the palette restyles it automatically:",
     ...COMPONENT_CATALOG.map((component) => `- .${component.name}: ${component.use}`),
     `- CSS variables: ${THEME_VARIABLES.join(", ")}.`,
@@ -294,5 +323,5 @@ function readableOn(background: string, palette: DeckPalette): string {
 
 /** Body font of the deck's graphic style, used by header and footer bands. */
 export function themeBodyFont(theme: DeckTheme): string {
-  return STYLES[theme.graphicStyle].fontBody;
+  return tokensOf(theme).fontBody;
 }

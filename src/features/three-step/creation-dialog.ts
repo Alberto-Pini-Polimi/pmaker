@@ -30,7 +30,7 @@ import {
 } from "./creation-workflow";
 import { formatOutlineText, parseOutlineAnswer, parseOutlineText, type OutlineChapter } from "./outline";
 import { ANIMATION_LEVEL_NAMES, animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "../ai-prompt/animation-control";
-import { bindStylePicker, paletteSwatches, STYLE_TEXT, stylePickerHtml } from "../deck-style/style-picker";
+import { bindStylePicker, paletteSwatches, graphicStyleName, stylePickerHtml } from "../deck-style/style-picker";
 import { readDeckTheme } from "../../core/model/deck-theme";
 import { buildRepairRequest, findStaticSlideIssues, measureSlideIssues, type SlideIssue } from "./slide-check";
 
@@ -111,7 +111,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       const kind = button.dataset.panel;
       button.setAttribute("aria-expanded", String(openPanel === kind));
       button.innerHTML = kind === "style"
-        ? `<span>${esc(t("Graphic style"))}</span><strong>${esc(t(STYLE_TEXT[theme.graphicStyle].name))}</strong><span class="creation-swatches" aria-hidden="true">${paletteSwatches(theme.palette)}</span>`
+        ? `<span>${esc(t("Graphic style"))}</span><strong>${esc(graphicStyleName(theme))}</strong><span class="creation-swatches" aria-hidden="true">${paletteSwatches(theme.palette)}</span>`
         : `<span>${esc(t("Animation"))}</span><strong>${esc(t(ANIMATION_LEVEL_NAMES[animation.level]))}</strong>`;
     });
   }

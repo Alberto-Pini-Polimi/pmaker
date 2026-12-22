@@ -300,6 +300,8 @@ document is asked once.
 - Local overlays = slide blocks (`[data-pm-block]`). In the editor preview, hovering a block outlines it and shows an "AI" chip; the block window asks the AI to change that block only and `checkBlockOnlyChange` refuses any answer that touches the rest of the slide. Text stays directly editable on click.
 - Changing the style or palette restyles every slide (CSS variables), the bands (theme colours) and the counter (`restyleCounterColors`).
 - Animation: the theme also carries a pure-CSS animation kit (`MOTION_KIT` in `theme-css.ts`: entrances `pm-anim-rise/fade/zoom/slide/grow-x/grow-y/draw`, ambient loops `pm-anim-float/pulse/orbit/wave/flow/glow`, `pm-delay-1…6`). An entrance inside a hidden step waits for the step to be revealed. The animation level (0 static … 3 rich) and "reveal step by step" are chosen with a slider in the 3-step window and the AI prompt (`animation-control.ts`, remembered in localStorage). Each animated illustration is its own block (`data-pm-block="anim-…"`), so it can be changed with the block AI.
+- **Created graphic styles** (`src/core/model/custom-style.ts`): `graphicStyle: "custom"` with its description in `custom` (radius, border, shadow, fonts, a few CSS rules on the `pm-*` classes). Everything is sanitised when read (AI answer, file, `theme.json`): no layout property, no at-rule, no URL; colours go through `--pm-*`, so any palette works.
+- **Exchange** (`src/core/model/style-file.ts`): a `.pmstyle` JSON file holds a style, a palette or both; the AI answers in the same format.
 - Styles created by the user or the AI are kept in "Your styles" (theme.json `savedStyles` + localStorage `pmaker-saved-styles`).
 
 ## Presenting (phase 6)

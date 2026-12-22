@@ -1,3 +1,4 @@
+import { sanitizeCustomStyle, type CustomGraphicStyle } from "./custom-style";
 import type { PmakerDocument } from "./pmaker-document";
 
 /**
@@ -8,9 +9,11 @@ import type { PmakerDocument } from "./pmaker-document";
  */
 export const DECK_THEME_FILE = "theme.json";
 
-export type GraphicStyleId = "minimalist" | "glassmorphism" | "swiss" | "neumorphism" | "brutalism";
+export type BuiltInStyleId = "minimalist" | "glassmorphism" | "swiss" | "neumorphism" | "brutalism";
+/** "custom": a style created by the user or the AI, held in `custom`. */
+export type GraphicStyleId = BuiltInStyleId | "custom";
 
-export const GRAPHIC_STYLE_IDS: readonly GraphicStyleId[] = ["minimalist", "glassmorphism", "swiss", "neumorphism", "brutalism"];
+export const GRAPHIC_STYLE_IDS: readonly BuiltInStyleId[] = ["minimalist", "glassmorphism", "swiss", "neumorphism", "brutalism"];
 
 export interface DeckPalette {
   /** Preset id, or "custom". */
@@ -26,6 +29,7 @@ export interface DeckPalette {
 export interface DeckTheme {
   version: 1;
   graphicStyle: GraphicStyleId;
+  custom?: CustomGraphicStyle;
   palette: DeckPalette;
   /** Styles created by the user or the AI, kept so they can be chosen again. */
   savedStyles?: SavedStyle[];
@@ -34,14 +38,15 @@ export interface DeckTheme {
 export interface SavedStyle {
   name: string;
   graphicStyle: GraphicStyleId;
+  custom?: CustomGraphicStyle;
   palette: DeckPalette;
 }
 
-export const MAX_SAVED_STYLES = 8;
+export const MAX_SAVED_STYLES = 24;
 
 /** Adds a style at the front of the list (no duplicate colours/style), newest first. */
 export function rememberStyle(list: SavedStyle[], style: SavedStyle): SavedStyle[] {
-  const key = (entry: SavedStyle) => entry.graphicStyle + JSON.stringify({ ...entry.palette, id: "" });
+  const key = (entry: SavedStyle) => entry.graphicStyle + (entry.custom?.css ?? "") + (entry.custom?.name ?? "") + JSON.stringify({ ...entry.palette, id: "" });
   return [style, ...list.filter((entry) => key(entry) !== key(style))].slice(0, MAX_SAVED_STYLES);
 }
 
@@ -85,7 +90,12 @@ export function sanitizeTheme(value: unknown): DeckTheme {
   const theme = createDefaultTheme();
   if (!value || typeof value !== "object") return theme;
   const record = value as Record<string, unknown>;
-  if (GRAPHIC_STYLE_IDS.includes(record.graphicStyle as GraphicStyleId)) theme.graphicStyle = record.graphicStyle as GraphicStyleId;
+  if (GRAPHIC_STYLE_IDS.includes(record.graphicStyle as BuiltInStyleId)) theme.graphicStyle = record.graphicStyle as BuiltInStyleId;
+  const custom = record.graphicStyle === "custom" ? sanitizeCustomStyle(record.custom) : undefined;
+  if (custom) {
+    theme.graphicStyle = "custom";
+    theme.custom = custom;
+  }
   const palette = record.palette;
   if (palette && typeof palette === "object") {
     const raw = palette as Record<string, unknown>;
@@ -100,9 +110,9 @@ export function sanitizeTheme(value: unknown): DeckTheme {
     for (const entry of record.savedStyles.slice(0, MAX_SAVED_STYLES)) {
       if (!entry || typeof entry !== "object") continue;
       const item = entry as Record<string, unknown>;
-      const parsed = sanitizeTheme({ graphicStyle: item.graphicStyle, palette: item.palette });
+      const parsed = sanitizeTheme({ graphicStyle: item.graphicStyle, custom: item.custom, palette: item.palette });
       const name = typeof item.name === "string" && item.name.trim() ? item.name.trim().slice(0, 40) : "Style";
-      saved.push({ name, graphicStyle: parsed.graphicStyle, palette: { ...parsed.palette, id: "custom" } });
+      saved.push({ name, graphicStyle: parsed.graphicStyle, ...(parsed.custom ? { custom: parsed.custom } : {}), palette: { ...parsed.palette, id: "custom" } });
     }
     if (saved.length) theme.savedStyles = saved;
   }

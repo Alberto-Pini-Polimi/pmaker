@@ -49,6 +49,7 @@ import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
 import { buildAiPrompt, systemPromptFor, type AiPromptContext, type AiPromptOptions, type AiStyleReference } from "../features/ai-prompt/prompt-builder";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { initAppearance } from "../features/app-settings/appearance";
+import { i18nCredits } from "../features/app-settings/credits";
 import { openAppSettingsDialog } from "../features/app-settings/app-settings-dialog";
 import { AiConnection } from "../features/ai-connection/ai-connection";
 import { describeAiConnection, openAiConnectDialog } from "../features/ai-connection/ai-connect-dialog";
@@ -198,6 +199,7 @@ export function mountApp(root: HTMLElement): void {
               <button class="button button-secondary" id="draft-discard" type="button" ${i18nText("Delete draft")}></button>
             </div>
           </div>
+          <p class="welcome-credits">${i18nCredits()}</p>
         </div>
       </section>
 
@@ -331,7 +333,6 @@ export function mountApp(root: HTMLElement): void {
                     <span ${i18nText("Annotate")}></span>
                   </button>
                 </div>
-                <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
               </div>
               <div id="harmonise-bar" class="harmonise-bar" hidden>
                 <button type="button" class="button button-primary" id="harmonise-changes" ${i18nAttr("title", "Copies the prompt that asks the AI to rearrange the blocks you changed. The rest of the slide does not move.")}>

@@ -7,14 +7,15 @@ import {
   type SavedStyle,
   sanitizeTheme,
   type DeckPalette,
-  type DeckTheme,
-  type GraphicStyleId
+  type BuiltInStyleId,
+  type DeckTheme
 } from "../../core/model/deck-theme";
+import { readStyleBundle, STYLE_FILE_EXTENSION, writeStyleFile, type StyleBundle } from "../../core/model/style-file";
 import type { PmakerDocument } from "../../core/model/pmaker-document";
 import { createStandaloneSlideDocument } from "../../adapters/preview/slide-preview-document";
 import { applyTranslations, i18nAttr, i18nText, t, type MessageKey } from "../../i18n/i18n";
 import type { AiTaskContext } from "../three-step/creation-host";
-import { STYLE_TEXT } from "./style-picker";
+import { customStyleCard, customStyles, graphicStyleName, sameCustomStyle, STYLE_TEXT } from "./style-picker";
 import { extractJsonValue } from "../three-step/outline";
 import { languageName } from "../three-step/creation-prompts";
 import { BAND_PROPOSAL_FORMAT, sanitizeBandProposal, type BandProposal } from "../presentation-overlays/band-proposal";
@@ -42,7 +43,7 @@ const PALETTE_FIELDS: Array<{ key: keyof Omit<DeckPalette, "id">; label: Message
   { key: "accent2", label: "Second accent" }
 ];
 
-const STYLE_AI_SYSTEM = "You are the art director of PMaker, a presentation tool. You choose a graphic style and a colour palette. Reply with one JSON object only.";
+const STYLE_AI_SYSTEM = "You are the art director of PMaker, a presentation tool. You design graphic styles and colour palettes. Reply with one JSON object only.";
 
 /** Sample slide built only with the catalog, to show a theme at a glance. */
 const SAMPLE_TEXT = {
@@ -102,6 +103,10 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
           </section>
           <section class="style-ai">
             <h3 ${i18nText("Create with AI")}></h3>
+            <div class="style-ai-kind" role="radiogroup" ${i18nAttr("aria-label", "Create with AI")}>
+              <label><input type="radio" name="style-ai-kind" value="style" checked> <span ${i18nText("A new graphic style and its palette")}></span></label>
+              <label><input type="radio" name="style-ai-kind" value="palette"> <span ${i18nText("A palette only")}></span></label>
+            </div>
             <textarea class="style-ai-brief" rows="2" ${i18nAttr("placeholder", "Describe the mood: e.g. serious and modern for a bank, warm for a festival…")}></textarea>
             <label class="style-ai-bands"><input type="checkbox" class="style-ai-bands-input"> <span ${i18nText("Also propose the header and footer")}></span></label>
             <div class="style-ai-actions">
@@ -112,6 +117,20 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
             <div class="style-ai-paste" hidden>
               <textarea rows="3" ${i18nAttr("placeholder", "Paste the AI's JSON answer here…")}></textarea>
               <button type="button" class="button button-primary style-ai-apply" ${i18nText("Apply the answer")}></button>
+            </div>
+          </section>
+          <section class="style-share">
+            <h3 ${i18nText("Share")}></h3>
+            <p ${i18nText("Export what is selected above to a file, to use it in another presentation or give it to someone.")}></p>
+            <div class="style-ai-actions">
+              <select class="style-export-what" ${i18nAttr("aria-label", "What to export")}>
+                <option value="both" ${i18nText("Graphic style and palette")}></option>
+                <option value="style" ${i18nText("Graphic style only")}></option>
+                <option value="palette" ${i18nText("Palette only")}></option>
+              </select>
+              <button type="button" class="button button-secondary style-export" ${i18nText("Export")}></button>
+              <button type="button" class="button button-secondary style-import" ${i18nText("Import a file")}></button>
+              <input type="file" class="style-import-input" accept=".pmstyle,.json,application/json" hidden>
             </div>
           </section>
         </div>
@@ -155,7 +174,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   });
   dialog.querySelector(".style-apply")!.addEventListener("click", () => {
     if (draft.palette.id === "custom" && !isSaved(draft)) {
-      remember({ name: t("My style {number}", { number: saved.length + 1 }), graphicStyle: draft.graphicStyle, palette: { ...draft.palette } });
+      remember({ name: t("My style {number}", { number: saved.length + 1 }), graphicStyle: draft.graphicStyle, custom: draft.custom, palette: { ...draft.palette } });
     }
     host.apply({ ...draft, savedStyles: saved }, proposedBands);
     dialog.close();
@@ -181,8 +200,48 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       setStatus(error instanceof Error ? error.message : String(error), "error");
     }
   });
+  const pasteArea = pasteBox.querySelector("textarea")!;
+  pasteArea.addEventListener("paste", () => {
+    pasteArea.value = "";
+    window.setTimeout(() => dialog.querySelector<HTMLButtonElement>(".style-ai-apply")!.click());
+  });
+
+  const importInput = dialog.querySelector<HTMLInputElement>(".style-import-input")!;
+  dialog.querySelector(".style-import")!.addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files?.[0];
+    importInput.value = "";
+    if (!file) return;
+    try {
+      const bundle = readStyleBundle(extractJsonValue(await file.text()));
+      if (!bundle) throw new Error(t("This file contains neither a graphic style nor a palette of PMaker."));
+      useBundle(bundle, file.name.replace(/\.[^.]+$/, "").slice(0, 40));
+      setStatus(t("Imported: check the preview, then apply it."), "success");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error), "error");
+    }
+  });
+  dialog.querySelector(".style-export")!.addEventListener("click", () => {
+    const what = dialog.querySelector<HTMLSelectElement>(".style-export-what")!.value;
+    const entry = saved.find((item) => sameStyle(item, draft));
+    const paletteName = entry?.name ?? (draft.palette.id === "custom" ? t("Palette") : draft.palette.id);
+    const name = what === "palette" ? paletteName : what === "style" ? graphicStyleName(draft) : entry?.name ?? `${graphicStyleName(draft)} ${paletteName}`;
+    const content = writeStyleFile({
+      name: name.slice(0, 40),
+      ...(what !== "palette" ? { graphicStyle: draft.graphicStyle, custom: draft.custom } : {}),
+      ...(what !== "style" ? { palette: draft.palette } : {})
+    });
+    const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "style") + STYLE_FILE_EXTENSION;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setStatus(t("Exported: {file}", { file: link.download }), "success");
+  });
+
   askButton.addEventListener("click", () => {
-    void host.runAiTask(t("Claude is choosing a style…"), async (context) => {
+    void host.runAiTask(t("Claude is creating a style…"), async (context) => {
       const answer = await context.ask(STYLE_AI_SYSTEM, buildStylePrompt());
       applyAiAnswer(answer);
     });
@@ -196,12 +255,26 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   function buildStylePrompt(): string {
     const document = host.document();
     const description = brief.value.trim() || "A clear, modern and professional presentation.";
+    const newStyle = dialog.querySelector<HTMLInputElement>('input[name="style-ai-kind"]:checked')!.value === "style";
+    const answer = `{"name":"2-3 word name"${newStyle ? `,"custom":{"name":"2-3 word name of the graphic style","description":"its look in 5 to 9 words","radius":"…","border":"…","shadow":"…","cardBackground":"…","fontHeading":"…","fontBody":"…","headingWeight":700,"headingTracking":"-0.02em","css":["one rule","one rule"]}` : ""},"palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}`;
     return [
-      "Choose the global style of a presentation.",
+      newStyle ? "Design a new graphic style for the slides of a presentation, with its colour palette." : "Design the colour palette of a presentation.",
       `Presentation: ${document?.manifest.title || "(untitled)"} — written in ${languageName(host.presentationLanguage())}.`,
       `Wished mood: ${description}`,
       "",
-      `graphicStyle: one of ${GRAPHIC_STYLE_IDS.join(", ")}.`,
+      ...(newStyle ? [
+        `THE GRAPHIC STYLE ("custom") — PMaker already has ${GRAPHIC_STYLE_IDS.join(", ")}. Yours must be recognisable at first sight beside them: a clear idea carried by the shapes, borders, shadows, type and background, not a variant of one of them.`,
+        "It restyles slides that are already written, with these components: .pm-slide (whole slide, 1280 × 720), .pm-eyebrow (small label), .pm-title, .pm-subtitle, .pm-text, .pm-card, .pm-card-title, .pm-list > li (its ::before is the bullet), .pm-kpi, .pm-kpi-value, .pm-kpi-label, .pm-quote, .pm-image, .pm-table, .pm-table th, .pm-table td, .pm-tag, .pm-divider.",
+        "- radius, border, shadow, cardBackground: CSS values of border-radius, border, box-shadow and background for the cards, figures, quotes, images and tables.",
+        "- fontHeading, fontBody: font stacks made of fonts installed on Windows and macOS, ending with a generic family. No web font.",
+        "- headingWeight: 100 to 900. headingTracking: letter-spacing in em.",
+        "- css: 4 to 16 CSS rules, one string per rule, for what the values above cannot say: background of .pm-slide (gradients and patterns in pure CSS), title, label, tags, bullets, table heads, a ::before or ::after decoration.",
+        "- Every colour is var(--pm-bg), var(--pm-surface), var(--pm-text), var(--pm-muted), var(--pm-accent) or var(--pm-accent-2), alone or in color-mix(in srgb, …): the style must also work with another palette, light or dark. Never a hex colour in custom.",
+        "- Each selector starts with one of the classes above. No @rule, no url(), no animation. Do not set sizes, positions, margins or display of the components, they would break the slides; a ::before or ::after may be placed freely (position: absolute), and stays behind the content.",
+        "- The text stays readable: a quiet background behind it, decorations faint or near the edges.",
+        "",
+        "THE PALETTE"
+      ] : []),
       "palette: six hex colours — background (slide background), surface (cards), text, muted (secondary text), accent, accent2.",
       "Text must have a contrast of at least 4.5:1 on background and on surface; muted and accent at least 3:1 on background.",
       "",
@@ -212,27 +285,28 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
         "Keep the footer's right side empty: the slide counter sits there.",
         `Add to the JSON object: ${BAND_PROPOSAL_FORMAT}`
       ] : []),
-      'Reply with one JSON object only: {"name":"2-3 word name of the style","graphicStyle":"…","palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}' + (bandsInput.checked ? ',"overlays":{…}}' : "}")
+      "Reply with one JSON object only, valid, in one json code block. Inside its strings, use single quotes for CSS and no line break: " + answer + (bandsInput.checked ? ',"overlays":{…}}' : "}")
     ].join("\n");
   }
 
   function applyAiAnswer(answer: string): void {
     const value = extractJsonValue(answer);
-    if (!value || typeof value !== "object" || !("palette" in value)) {
-      throw new Error(t("The answer does not contain a style (JSON with graphicStyle and palette)."));
-    }
-    draft = sanitizeTheme({ ...value as object, palette: { ...(value as { palette: object }).palette, id: "custom" } });
-    const aiName = (value as { name?: unknown }).name;
-    remember({
-      name: typeof aiName === "string" && aiName.trim() ? aiName.trim().slice(0, 40) : t("AI style {number}", { number: saved.length + 1 }),
-      graphicStyle: draft.graphicStyle,
-      palette: { ...draft.palette }
-    });
+    const bundle = readStyleBundle(value);
+    if (!bundle) throw new Error(t("The answer contains no usable style. Copy the whole answer of the AI, or ask it again."));
+    useBundle(bundle, t("AI style {number}", { number: saved.length + 1 }));
     proposedBands = bandsInput.checked ? sanitizeBandProposal((value as { overlays?: unknown }).overlays) : undefined;
     render();
     setStatus(proposedBands
       ? t("Style, header and footer proposed: check the preview, then apply them.")
       : t("Style proposed: check the preview, then apply it."), "success");
+  }
+
+  /** Takes the style, the palette or both, and keeps the result in "Your styles". */
+  function useBundle(bundle: StyleBundle, fallbackName: string): void {
+    if (bundle.graphicStyle) draft = { ...draft, graphicStyle: bundle.graphicStyle, custom: bundle.custom };
+    if (bundle.palette) draft = { ...draft, palette: { ...bundle.palette } };
+    remember({ name: bundle.name || fallbackName, graphicStyle: draft.graphicStyle, custom: draft.custom, palette: { ...draft.palette } });
+    render();
   }
 
   function isSaved(theme: DeckTheme): boolean {
@@ -252,7 +326,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
         <button type="button" class="style-saved-pick" data-index="${index}" aria-pressed="${selected}">
           <span class="style-saved-swatches">${[entry.palette.background, entry.palette.surface, entry.palette.text, entry.palette.accent, entry.palette.accent2].map((color) => `<span style="background:${color}"></span>`).join("")}</span>
           <strong>${esc(entry.name)}</strong>
-          <small>${esc(t(STYLE_TEXT[entry.graphicStyle].name))}</small>
+          <small>${esc(graphicStyleName(entry))}</small>
         </button>
         <button type="button" class="style-saved-remove" data-index="${index}" title="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}">×</button>
       </div>`;
@@ -260,7 +334,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
     savedList.querySelectorAll<HTMLButtonElement>(".style-saved-pick").forEach((button) => {
       button.addEventListener("click", () => {
         const entry = saved[Number(button.dataset.index)]!;
-        draft = { ...draft, graphicStyle: entry.graphicStyle, palette: { ...entry.palette } };
+        draft = { ...draft, graphicStyle: entry.graphicStyle, custom: entry.custom, palette: { ...entry.palette } };
         render();
       });
     });
@@ -277,15 +351,22 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
     applyTranslations(dialog);
     askButton.hidden = !host.connectedLabel();
     renderSaved();
+    const customs = customStyles(draft, saved);
     cards.innerHTML = GRAPHIC_STYLE_IDS.map((id) => `
       <button type="button" class="style-card${draft.graphicStyle === id ? " is-selected" : ""}" data-style="${id}" aria-pressed="${draft.graphicStyle === id}">
         <span class="style-card-art style-art-${id}" aria-hidden="true"><i></i><i></i></span>
         <strong>${esc(t(STYLE_TEXT[id].name))}</strong>
         <span>${esc(t(STYLE_TEXT[id].description))}</span>
-      </button>`).join("");
-    cards.querySelectorAll<HTMLButtonElement>(".style-card").forEach((button) => {
+      </button>`).join("") + customs.map((style, index) => customStyleCard(style, index, draft, true)).join("");
+    cards.querySelectorAll<HTMLButtonElement>("[data-custom]").forEach((button) => {
       button.addEventListener("click", () => {
-        draft = { ...draft, graphicStyle: button.dataset.style as GraphicStyleId };
+        draft = { ...draft, graphicStyle: "custom", custom: customs[Number(button.dataset.custom)] };
+        render();
+      });
+    });
+    cards.querySelectorAll<HTMLButtonElement>("[data-style]").forEach((button) => {
+      button.addEventListener("click", () => {
+        draft = { ...draft, graphicStyle: button.dataset.style as BuiltInStyleId, custom: undefined };
         render();
       });
     });
@@ -368,7 +449,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       saved = [];
       for (const entry of [...loadSavedStyles(), ...(draft.savedStyles ?? [])].reverse()) saved = rememberStyle(saved, entry);
       if (draft.palette.id === "custom" && !isSaved(draft)) {
-        saved = rememberStyle(saved, { name: t("Current style"), graphicStyle: draft.graphicStyle, palette: { ...draft.palette } });
+        saved = rememberStyle(saved, { name: t("Current style"), graphicStyle: draft.graphicStyle, custom: draft.custom, palette: { ...draft.palette } });
       }
       proposedBands = undefined;
       setStatus("");
@@ -380,8 +461,10 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
 
 const SAVED_STYLES_KEY = "pmaker-saved-styles";
 
-function sameStyle(a: { graphicStyle: GraphicStyleId; palette: DeckPalette }, b: { graphicStyle: GraphicStyleId; palette: DeckPalette }): boolean {
-  return a.graphicStyle === b.graphicStyle &&
+type StyleChoice = Pick<SavedStyle, "graphicStyle" | "custom" | "palette">;
+
+function sameStyle(a: StyleChoice, b: StyleChoice): boolean {
+  return a.graphicStyle === b.graphicStyle && sameCustomStyle(a.custom, b.custom) &&
     (["background", "surface", "text", "muted", "accent", "accent2"] as const).every((key) => a.palette[key].toUpperCase() === b.palette[key].toUpperCase());
 }
 

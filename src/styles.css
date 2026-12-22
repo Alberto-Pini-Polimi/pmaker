@@ -4087,6 +4087,13 @@ html[data-pmaker-theme="dark"] body {
   width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 7px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; resize: vertical;
 }
+.style-ai-kind { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; color: var(--ink); font-size: 12.5px; }
+.style-ai-kind label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.style-share p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.style-export-what { min-height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+.welcome-card .welcome-credits { max-width: none; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; }
+.app-credits { margin: 14px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.welcome-credits strong, .app-credits strong { font-weight: 650; }
 .style-ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .style-ai-paste { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-top: 6px; }
 .style-preview { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }

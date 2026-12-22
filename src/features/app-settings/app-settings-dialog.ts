@@ -7,6 +7,7 @@ import {
   setLanguage,
   type Language
 } from "../../i18n/i18n";
+import { i18nCredits } from "./credits";
 import type { AppearanceController, ThemePreference } from "./appearance";
 
 /**
@@ -89,6 +90,7 @@ export function openAppSettingsDialog(
           </select>
         </label>
       </div>` : ""}
+      <p class="app-credits">PMaker — ${i18nCredits()}</p>
       <footer class="dialog-actions">
         <button type="submit" class="button button-primary" ${i18nText("Done")}></button>
       </footer>
