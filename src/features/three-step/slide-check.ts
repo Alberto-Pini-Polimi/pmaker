@@ -1,5 +1,4 @@
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
-import { measureLayoutIssues } from "./layout-check";
 
 /**
  * Checks a generated slide before it is accepted: what the HTML must not
@@ -9,7 +8,7 @@ import { measureLayoutIssues } from "./layout-check";
  * written for the repair prompt.
  */
 export interface SlideIssue {
-  kind: "navigation" | "network" | "outside" | "clipped" | "overlay" | "covered" | "empty";
+  kind: "navigation" | "network" | "outside" | "clipped" | "overlay";
   message: string;
 }
 
@@ -63,11 +62,11 @@ export async function measureSlideIssues(
     } catch {
       // Fonts are not essential to the measure.
     }
-    // Measure the slide at rest, and let elementsFromPoint see every layer.
+    // Measure the slide at rest, not in the middle of an animation.
     const settle = doc.createElement("style");
-    settle.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; } * { pointer-events: auto !important; }";
+    settle.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; }";
     doc.head.append(settle);
-    return [...measureDocument(doc, constraints), ...measureLayoutIssues(doc, constraints.slideSize)];
+    return measureDocument(doc, constraints);
   } finally {
     frame.remove();
   }

@@ -15,7 +15,6 @@ import { createStandaloneSlideDocument } from "../../adapters/preview/slide-prev
 import { applyTranslations, i18nAttr, i18nText, t, type MessageKey } from "../../i18n/i18n";
 import type { AiTaskContext } from "../three-step/creation-host";
 import { STYLE_TEXT } from "./style-picker";
-import { withDeepThinking } from "../ai-prompt/deep-thinking";
 import { extractJsonValue } from "../three-step/outline";
 import { languageName } from "../three-step/creation-prompts";
 import { BAND_PROPOSAL_FORMAT, sanitizeBandProposal, type BandProposal } from "../presentation-overlays/band-proposal";
@@ -166,7 +165,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   });
   dialog.querySelector(".style-ai-copy")!.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(withDeepThinking(buildStylePrompt(), "style"));
+      await navigator.clipboard.writeText(buildStylePrompt());
       setStatus(t("Prompt copied. Paste the AI's JSON answer with “Paste the answer”."), "success");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");

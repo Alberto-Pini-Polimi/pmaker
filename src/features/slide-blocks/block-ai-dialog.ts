@@ -1,4 +1,3 @@
-import { withDeepThinking } from "../ai-prompt/deep-thinking";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export interface BlockAiDialogHost {
@@ -78,7 +77,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
     if (!value || !target) return;
     try {
       const request = host.buildRequest(target.slideId, target.blockId, value);
-      await navigator.clipboard.writeText(withDeepThinking(request.prompt, "edits"));
+      await navigator.clipboard.writeText(request.prompt);
       pasteBox.hidden = false;
       setStatus(t("Prompt copied. Paste the AI's answer below."), "success");
     } catch (error) {

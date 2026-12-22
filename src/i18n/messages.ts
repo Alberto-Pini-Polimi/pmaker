@@ -607,8 +607,6 @@ export const messages = {
   "Changes applied. Ctrl+Z to go back.": { fr: "Modifications appliquées. Ctrl+Z pour revenir en arrière.", it: "Modifiche applicate. Ctrl+Z per tornare indietro." },
   "Claude is applying your annotations in the background…": { fr: "Claude applique vos annotations en arrière-plan…", it: "Claude sta applicando le vostre annotazioni in background…" },
   "How it works": { fr: "Comment ça marche", it: "Come funziona" },
-  "Overlapping elements": { fr: "Éléments qui se chevauchent", it: "Elementi sovrapposti" },
-  "Unbalanced slide: a large area is empty": { fr: "Slide déséquilibrée : une grande zone est vide", it: "Slide squilibrata: una grande area è vuota" },
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

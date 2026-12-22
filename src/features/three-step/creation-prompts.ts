@@ -37,9 +37,6 @@ export function buildOutlinePrompt(input: OutlinePromptInput): string {
       ? `- Make exactly ${input.slideCount} slides in total.`
       : "- Choose the number of slides the text really needs (usually 5 to 12). One idea per slide.",
     "- Start with a title slide and end with a conclusion or next-steps slide when the text allows it.",
-    "- Titles state what the slide says, not only its topic (\"Reviews come back just before forgetting\" rather than \"Reviews\"), in 8 words or fewer.",
-    "- Each brief names the one thing to remember and the form that shows it best (comparison, steps, key figure, example, list…). Vary these forms from one slide to the next.",
-    "- Do not overload a slide: split an idea that needs more than 5 points.",
     "- Group slides in 1 to 5 chapters with short names.",
     "- Do not design anything yet and do not invent facts that are not in the text.",
     "",
@@ -85,9 +82,7 @@ export function buildContentPrompt(input: ContentPromptInput): string {
     "RULES",
     `- Write everything in ${languageName(input.language)}.`,
     "- title: the slide title, short (max 8 words).",
-    "- points: 2 to 5 key points a reader sees on the slide, each max 12 words. A title slide may have a single subtitle point.",
-    "- Prefer 3 or 4 strong points to 5 weak ones. Each point is concrete (who does what, which result), says one thing, starts differently from the others and does not repeat the title. Details go to the notes.",
-    "- Points of one slide have the same grammatical form and are in a logical order.",
+    "- points: 2 to 5 key points a reader sees on the slide, each max 14 words. A title slide may have a single subtitle point.",
     "- data: figures, dates, names or quotes the slide must show exactly, copied from the source. Empty list if none. Never invent data.",
     "- notes: what the speaker says, 2 to 5 sentences, more detailed than the points.",
     "- Stay faithful to the source text and to the brief of each slide. Avoid repeating the same point on two slides.",
@@ -136,7 +131,7 @@ export function parseContentAnswer(answer: string, ids: string[]): Map<string, S
 export function buildDesignRequest(content: SlideContent, language: string | undefined): string {
   return [
     "STEP 3 OF 3 — DESIGN. Turn the validated content below into the finished slide.",
-    `Use this text, in ${languageName(language)}: every point appears once. You may turn a point into a short card title plus a line, or shorten it slightly, but do not add facts or change figures.`,
+    `Use exactly this text, in ${languageName(language)}: you may shorten a point slightly to fit, but do not add facts, change figures or drop a point.`,
     "Choose the composition that best serves the content (title slide, comparison, timeline, key figure, process…) and stay consistent with the deck style.",
     "Do not show the speaker notes on the slide. Keep every text inside the canvas and outside the reserved overlay areas.",
     "",

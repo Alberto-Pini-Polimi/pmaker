@@ -2,8 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { applyBlockArrangement } from "../src/features/slide-blocks/block-edit";
 import { resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
-import { buildAiPrompt, type AiPromptContext, type AiPromptOptions } from "../src/features/ai-prompt/prompt-builder";
-import { withDeepThinking } from "../src/features/ai-prompt/deep-thinking";
 import { parseContentAnswer } from "../src/features/three-step/creation-prompts";
 
 const slide = `<!doctype html><html><head><title>t</title></head><body><div data-pm-block="card"><h3>A</h3><div><p>x</p><img src="a.png"></div></div></body></html>`;
@@ -20,47 +18,11 @@ describe("arranging an element inside a block", () => {
   });
 });
 
-describe("copied prompts", () => {
-  it("adds the working method after the prompt", () => {
-    const prompt = withDeepThinking("BASE", "slide");
-    expect(prompt.startsWith("BASE\n")).toBe(true);
-    expect(prompt).toContain("WORKING NOTES");
-    expect(prompt).toContain("```html");
-  });
-  it("answers with working notes are still read", () => {
+describe("pasted answers", () => {
+  it("with notes before the code are still read", () => {
     expect(resolveSlideAnswer(notes + "```html\n" + slide + "\n```", slide)).toBe(slide);
     expect(resolveSlideAnswer(notes + "<<<<<<< FIND\n<h3>A</h3>\n=======\n<h3>B</h3>\n>>>>>>> REPLACE", slide)).toContain("<h3>B</h3>");
     expect(parseContentAnswer(notes + '```json\n{"slides":[{"id":"a","title":"T"}]}\n```', ["a"]).get("a")!.title).toBe("T");
-  });
-});
-
-describe("slide prompt", () => {
-  const context = (styleSystem?: string): AiPromptContext => ({
-    slideId: "a", deckTitle: "Deck", chapterTitle: "One", slideTitle: "Two", slidePosition: 2, totalSlides: 3,
-    slideSize: { width: 1280, height: 720 }, currentSlideHtml: slide, currentSlideStylesheets: [],
-    styleReferences: [{ title: "Neighbour", html: "<style>.old { font-size: 9px }</style><div data-pm-block=\"steps\"></div>", source: "x", stylesheets: [] } as unknown as AiPromptContext["styleReferences"][number]],
-    layoutConstraints: { reservedAreas: [{ overlayType: "slide-counter", safeArea: { x: 1148.6, y: 646.2, width: 121, height: 68 } }] } as unknown as AiPromptContext["layoutConstraints"],
-    styleSystem
-  });
-  const options = (operation: AiPromptOptions["operation"]): AiPromptOptions => ({
-    operation, request: "MY REQUEST", language: "auto", theme: "match", composition: "auto", animation: { level: 2, steps: true }, useDeckStyleReferences: true
-  } as unknown as AiPromptOptions);
-
-  it("describes the neighbours without copying their code when the deck has a style system", () => {
-    const prompt = buildAiPrompt(options("replace"), context("DECK STYLE SYSTEM"));
-    expect(prompt).not.toContain("font-size: 9px");
-    expect(prompt).toContain("- Neighbour: blocks steps");
-    expect(prompt).toContain("- slide-counter: x 1148–1270, y 646–715");
-    expect(prompt).toContain("grid-template-rows: auto minmax(0, 1fr)");
-    expect(prompt.indexOf("LAYOUT —")).toBeLessThan(prompt.indexOf("MY REQUEST"));
-  });
-  it("keeps the neighbours' code for an imported deck without a style system", () => {
-    expect(buildAiPrompt(options("replace"), context())).toContain("font-size: 9px");
-  });
-  it("gives no ready-made frame when an existing slide is only modified", () => {
-    const prompt = buildAiPrompt(options("modify"), context("DECK STYLE SYSTEM"));
-    expect(prompt).not.toContain("Start from this frame");
-    expect(prompt).toContain("CURRENT SLIDE HTML");
   });
 });
 

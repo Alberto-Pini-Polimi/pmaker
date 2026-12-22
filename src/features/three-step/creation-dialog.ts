@@ -29,7 +29,6 @@ import {
 } from "./creation-workflow";
 import { formatOutlineText, parseOutlineAnswer, parseOutlineText, type OutlineChapter } from "./outline";
 import { ANIMATION_LEVEL_NAMES, animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "../ai-prompt/animation-control";
-import { withDeepThinking, type ThinkingTask } from "../ai-prompt/deep-thinking";
 import { bindStylePicker, paletteSwatches, STYLE_TEXT, stylePickerHtml } from "../deck-style/style-picker";
 import { readDeckTheme } from "../../core/model/deck-theme";
 import { buildRepairRequest, findStaticSlideIssues, measureSlideIssues, type SlideIssue } from "./slide-check";
@@ -280,7 +279,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         source.focus();
         return;
       }
-      void copyPrompt("plan", () => buildOutlinePrompt({
+      void copyPrompt(() => buildOutlinePrompt({
         sourceText: source.value,
         deckTitle: host.document()!.manifest.title,
         language: language(),
@@ -340,7 +339,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       if (!pasteBox.hidden) pasteBox.querySelector("textarea")!.focus();
     });
     body.querySelector(".creation-copy-content")!.addEventListener("click", () => {
-      void copyPrompt("content", () => contentPrompt(slides.filter((item) => item.content.stage === "outline").length ? slides.filter((item) => item.content.stage === "outline") : slides),
+      void copyPrompt(() => contentPrompt(slides.filter((item) => item.content.stage === "outline").length ? slides.filter((item) => item.content.stage === "outline") : slides),
         t("Content prompt copied. Paste the AI's answer with “Paste the answer”."));
     });
     body.querySelector(".creation-apply-content")!.addEventListener("click", () => {
@@ -429,10 +428,10 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         button.addEventListener("click", () => void runDesign([{ slideId, mode: button.dataset.mode as DesignMode }]));
       });
       row.querySelector(".creation-copy-design")?.addEventListener("click", () => {
-        void copyPrompt(mode === "update" ? "edits" : "slide", () => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
+        void copyPrompt(() => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
       });
       row.querySelector(".creation-copy-repair")?.addEventListener("click", () => {
-        void copyPrompt("edits", () => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
+        void copyPrompt(() => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
           t("Correction prompt copied. Paste it in the same AI chat, then paste its answer here."));
       });
       const paste = row.querySelector<HTMLElement>(".creation-paste")!;
@@ -463,9 +462,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
 
   // --------------------------------------------------------------- actions
 
-  async function copyPrompt(task: ThinkingTask, build: () => string, done: string): Promise<void> {
+  async function copyPrompt(build: () => string, done: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(withDeepThinking(build(), task));
+      await navigator.clipboard.writeText(build());
       setStatus(done, "success");
     } catch (error) {
       setStatus(errorText(error), "error");
@@ -744,9 +743,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       network: t("Internet resource"),
       outside: t("Text outside the slide"),
       clipped: t("Text cut off"),
-      overlay: t("Text over an overlay"),
-      covered: t("Overlapping elements"),
-      empty: t("Unbalanced slide: a large area is empty")
+      overlay: t("Text over an overlay")
     };
     const quoted = /“([^”]*)”/.exec(issue.message)?.[1];
     return labels[issue.kind] + (quoted ? ` — “${quoted}”` : "");
