@@ -462,7 +462,13 @@ export const messages = {
   "Title": { fr: "Titre", it: "Titolo" },
   "Write the missing content with Claude ({count})": { fr: "Rédiger le contenu manquant avec Claude ({count})", it: "Scrivi il contenuto mancante con Claude ({count})" },
   "{count} slides created. Step 2: write their content.": { fr: "{count} slides créées. Étape 2 : rédigez leur contenu.", it: "{count} slide create. Fase 2: scrivi il loro contenuto." },
-  "Create the slides": { fr: "Créer les slides", it: "Crea le slide" }
+  "Create the slides": { fr: "Créer les slides", it: "Crea le slide" },
+  "Design with Claude": { fr: "Mettre en forme avec Claude", it: "Impagina con Claude" },
+  "Copy the prompt to paste in any AI (ChatGPT, Claude.ai…)": { fr: "Copier le prompt à coller dans n'importe quelle IA (ChatGPT, Claude.ai…)", it: "Copia il prompt da incollare in qualsiasi IA (ChatGPT, Claude.ai…)" },
+  "For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here.": { fr: "Pour chaque slide : « Copier son prompt », collez-le dans votre IA, puis « Coller le résultat » pour appliquer sa réponse ici.", it: "Per ogni slide: «Copia il suo prompt», incollalo nella tua IA, poi «Incolla il risultato» per applicare qui la risposta." },
+  "Generate everything in one click": { fr: "Tout générer en un clic", it: "Genera tutto in un clic" },
+  "Claude writes the plan, the content and the design of every slide from your text. You can stop it or edit at any time.": { fr: "Claude rédige le plan, le contenu et le design de chaque slide à partir de votre texte. Vous pouvez l'arrêter ou modifier à tout moment.", it: "Claude scrive la scaletta, il contenuto e il design di ogni slide dal tuo testo. Puoi fermarlo o modificare in qualsiasi momento." },
+  "Connect Claude first (button at the top right)": { fr: "Connectez d'abord Claude (bouton en haut à droite)", it: "Collega prima Claude (pulsante in alto a destra)" }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

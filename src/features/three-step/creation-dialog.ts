@@ -55,7 +55,6 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
           <h2 id="creation-title" ${i18nText("From a text to a finished deck")}></h2>
         </div>
         <div class="creation-header-actions">
-          <button type="button" class="button button-primary creation-run-all" ${i18nAttr("title", "Chain structure, content and design with Claude")} ${i18nText("Generate everything")}></button>
           <button type="button" class="dialog-close" ${i18nAttr("aria-label", "Close")}>×</button>
         </div>
       </header>
@@ -66,6 +65,16 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         <span class="creation-step-divider"></span>
         <button type="button" class="creation-step" data-step="design"><b>3</b> <span ${i18nText("Design")}></span></button>
       </nav>
+      <div class="creation-hero">
+        <div class="creation-hero-text">
+          <strong ${i18nText("Generate everything in one click")}></strong>
+          <span ${i18nText("Claude writes the plan, the content and the design of every slide from your text. You can stop it or edit at any time.")}></span>
+        </div>
+        <button type="button" class="creation-run-all" ${i18nAttr("title", "Chain structure, content and design with Claude")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path><path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path></svg>
+          <span ${i18nText("Generate everything")}></span>
+        </button>
+      </div>
       <p class="creation-status" role="status" aria-live="polite"></p>
       <div class="creation-body"></div>
     </div>
@@ -122,8 +131,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     }
     const connected = Boolean(host.connectedLabel());
     const busy = host.aiBusy();
-    runAllButton.hidden = !connected;
-    runAllButton.disabled = busy;
+    runAllButton.disabled = busy || !connected;
+    runAllButton.title = connected ? t("Chain structure, content and design with Claude") : t("Connect Claude first (button at the top right)");
+    dialog.querySelector<HTMLElement>(".creation-hero")!.classList.toggle("is-offline", !connected);
     dialog.querySelectorAll<HTMLButtonElement>(".creation-step").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.step === step);
       button.setAttribute("aria-current", button.dataset.step === step ? "step" : "false");
@@ -322,8 +332,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
           </select>
         </label>
         <span class="creation-spacer"></span>
-        ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : `<span class="creation-hint">${esc(t("Without a connected AI: copy each slide's prompt, then paste the answer."))}</span>`}
+        ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : ""}
       </div>
+      <p class="creation-hint">${esc(t("For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here."))}</p>
       <ol class="creation-list creation-design-list">
         ${slides.map((item, index) => {
           const issues = checks.get(item.slide.id);
@@ -336,16 +347,15 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
               ${stageBadge(item)}
               <span class="creation-spacer"></span>
               ${connected ? `
-                ${!designed ? `<button type="button" class="button button-secondary creation-design" data-mode="create" ${busy ? "disabled" : ""}>${esc(t("Design"))}</button>` : ""}
+                ${!designed ? `<button type="button" class="button button-secondary creation-design" data-mode="create" ${busy ? "disabled" : ""}>${esc(t("Design with Claude"))}</button>` : ""}
                 ${item.outdated ? `<button type="button" class="button button-secondary creation-design" data-mode="update" ${busy ? "disabled" : ""}>${esc(t("Apply the new content"))}</button>` : ""}
                 ${designed ? `<button type="button" class="button button-secondary creation-design" data-mode="rebuild" ${busy ? "disabled" : ""}>${esc(t("Redo from scratch"))}</button>` : ""}
-              ` : `
-                <button type="button" class="button button-secondary creation-copy-design">${esc(item.outdated ? t("Copy the update prompt") : designed ? t("Copy the rebuild prompt") : t("Copy its prompt"))}</button>
-                <button type="button" class="button button-secondary creation-toggle-design-paste">${esc(t("Paste the result"))}</button>
-              `}
+              ` : ""}
+              <button type="button" class="button button-secondary creation-copy-design" title="${esc(t("Copy the prompt to paste in any AI (ChatGPT, Claude.ai…)"))}">${esc(item.outdated ? t("Copy the update prompt") : designed ? t("Copy the rebuild prompt") : t("Copy its prompt"))}</button>
+              <button type="button" class="button button-secondary creation-toggle-design-paste">${esc(t("Paste the result"))}</button>
             </div>
             ${issues?.length ? `<ul class="creation-issues">${issues.map((issue) => `<li>${esc(issueText(issue))}</li>`).join("")}</ul>` : ""}
-            ${issues?.length && !connected ? `<button type="button" class="button button-secondary creation-copy-repair">${esc(t("Copy the correction prompt"))}</button>` : ""}
+            ${issues?.length ? `<button type="button" class="button button-secondary creation-copy-repair">${esc(t("Copy the correction prompt"))}</button>` : ""}
             <div class="creation-paste" ${openPaste.has(item.slide.id) ? "" : "hidden"}>
               <textarea rows="4" spellcheck="false" placeholder="${esc(t("Paste the answer: a complete HTML document or FIND/REPLACE blocks…"))}"></textarea>
               <button type="button" class="button button-primary creation-apply-design">${esc(t("Apply to this slide"))}</button>
