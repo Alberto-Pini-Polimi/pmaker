@@ -7,7 +7,8 @@
  *  - arrange: drag a block (data-pm-block) to move it, drag its corner to
  *    resize it, align it with the toolbar; guides snap to the slide and to
  *    the other blocks. Each change is sent to the editor, which writes it
- *    into the slide source (translate / width / height);
+ *    into the slide source (translate / width / height). Double-clicking a
+ *    block enters it: its inner elements are then arranged the same way;
  *  - annotate: the editor draws on top; this script only answers hit tests
  *    (which blocks are under a mark).
  */
@@ -71,6 +72,41 @@
 
   /* ---------- Arrange mode ---------- */
   var selected = null;
+  /** Block entered by double-click: clicks then select elements inside it. */
+  var entered = null;
+  var lastPress = { time: -1000, x: 0, y: 0 };
+  function blockOf(element) { return element.closest('[data-pm-block]'); }
+  function isInner(element) { return Boolean(entered && element !== entered && entered.contains(element)); }
+  /** The movable element under a target: whole drawings, no inline text fragments. */
+  function innerElement(target) {
+    var element = target;
+    while (element !== entered) {
+      var parent = element.parentElement;
+      var inDrawing = parent && parent.namespaceURI === 'http://www.w3.org/2000/svg';
+      var display = getComputedStyle(element).display;
+      var replaced = /^(svg|img|video|canvas)$/.test(element.localName);
+      if (!inDrawing && display !== 'contents' && (display !== 'inline' || replaced)) {
+        // A picture alone in a frame that crops it (round photo…): move the frame.
+        var crops = replaced && parent !== entered && parent.children.length === 1 && /hidden|clip/.test(getComputedStyle(parent).overflow);
+        return crops ? parent : element;
+      }
+      element = parent;
+    }
+    return entered;
+  }
+  /** Looks through the empty parts of a drawing (decorative ring over a text…). */
+  function targetAt(event, target) {
+    if (target.localName !== 'svg') return target;
+    var below = document.elementsFromPoint(event.clientX, event.clientY).filter(function (element) {
+      return entered.contains(element) && element !== entered && element.localName !== 'svg' && !element.closest('[data-pmaker-editor-ui]');
+    });
+    return below[0] || target;
+  }
+  function pathInBlock(element, block) {
+    var path = [];
+    for (var node = element; node !== block; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
+    return path;
+  }
   var frameBox = el('div', { class: 'pm-ed-frame' });
   var handle = el('div', { class: 'pm-ed-handle' });
   frameBox.appendChild(handle);
@@ -91,6 +127,9 @@
     button.textContent = entry[1];
     toolbar.appendChild(button);
   });
+  var parentButton = el('button', { type: 'button', 'data-align': 'parent', title: LABELS.selectParent || 'Select the containing element', 'aria-label': LABELS.selectParent || 'Select the containing element' });
+  parentButton.textContent = '\u2196';
+  toolbar.insertBefore(parentButton, toolbar.firstChild);
   var nameTag = el('span', { class: 'pm-ed-name' });
   toolbar.insertBefore(nameTag, toolbar.firstChild);
 
@@ -104,7 +143,11 @@
     frameBox.style.top = rect.top + 'px';
     frameBox.style.width = rect.width + 'px';
     frameBox.style.height = rect.height + 'px';
-    nameTag.textContent = selected.getAttribute('data-pm-block');
+    var inner = isInner(selected);
+    parentButton.style.display = inner ? '' : 'none';
+    nameTag.textContent = inner
+      ? entered.getAttribute('data-pm-block') + ' \u203A ' + (selected.classList[0] || selected.localName)
+      : selected.getAttribute('data-pm-block');
     var top = rect.top - 40;
     if (top < 4) top = rect.bottom + 8;
     toolbar.style.top = top + 'px';
@@ -112,7 +155,8 @@
   }
 
   function contentBox() {
-    var slide = document.querySelector('.pm-slide') || document.body;
+    // An inner element is aligned in its block, a block in the slide.
+    var slide = selected && isInner(selected) ? entered : document.querySelector('.pm-slide') || document.body;
     var style = getComputedStyle(slide);
     var rect = slide.getBoundingClientRect();
     return {
@@ -127,10 +171,14 @@
     var translate = parseTranslate(element);
     var message = {
       type: 'pmaker:block-arrange',
-      blockId: element.getAttribute('data-pm-block'),
+      blockId: blockOf(element).getAttribute('data-pm-block'),
       translateX: Math.round(translate.x),
       translateY: Math.round(translate.y)
     };
+    if (!element.hasAttribute('data-pm-block')) {
+      message.path = pathInBlock(element, blockOf(element));
+      message.tag = element.localName;
+    }
     if (element.style.width) message.width = Math.round(parseFloat(element.style.width));
     if (element.style.height) message.height = Math.round(parseFloat(element.style.height));
     if (extra && extra.reset) message.reset = true;
@@ -144,6 +192,11 @@
     event.preventDefault();
     event.stopPropagation();
     var kind = button.getAttribute('data-align');
+    if (kind === 'parent') {
+      selected = innerElement(selected.parentElement);
+      showSelection();
+      return;
+    }
     if (kind === 'reset') {
       selected.style.translate = '';
       selected.style.width = '';
@@ -174,7 +227,16 @@
     var box = contentBox();
     var xs = [0, size.width / 2, size.width, box.left, box.right];
     var ys = [0, size.height / 2, size.height, box.top, box.bottom];
-    topBlocks().forEach(function (block) {
+    var others = isInner(exclude)
+      ? [entered].concat(Array.prototype.slice.call(exclude.parentElement.children))
+      : topBlocks();
+    others.forEach(function (block) {
+      if (block === entered && isInner(exclude)) {
+        var frame = block.getBoundingClientRect();
+        xs.push(frame.left, (frame.left + frame.right) / 2, frame.right);
+        ys.push(frame.top, (frame.top + frame.bottom) / 2, frame.bottom);
+        return;
+      }
       if (block === exclude || exclude.contains(block) || block.contains(exclude)) return;
       var rect = block.getBoundingClientRect();
       if (!rect.width && !rect.height) return;
@@ -202,6 +264,15 @@
     var block = resizing ? selected : target.closest('[data-pm-block]');
     event.preventDefault();
     event.stopPropagation();
+    if (!resizing) {
+      // Second press of a double-click on the selected block: enter it.
+      // (pointerdown carries no click count, so the delay is measured here.)
+      var again = event.timeStamp - lastPress.time < 450 && Math.abs(event.clientX - lastPress.x) + Math.abs(event.clientY - lastPress.y) < 8;
+      lastPress = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+      if (block && !entered && again && block === selected) entered = block;
+      if (entered && entered.contains(target)) block = blockOf(target) === entered ? innerElement(targetAt(event, target)) : block;
+      else entered = null;
+    }
     if (!block) { selected = null; showSelection(); return; }
     selected = block;
     var rect = block.getBoundingClientRect();
@@ -269,10 +340,17 @@
   }, true);
 
   document.addEventListener('keydown', function (event) {
+    // The editor's own shortcuts do not reach it while the slide has the focus.
+    var key = event.key.toLowerCase();
+    if (tool === 'arrange' && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      post({ type: 'pmaker:history', direction: key === 'y' || event.shiftKey ? 'redo' : 'undo' });
+      return;
+    }
     if (tool !== 'arrange' || !selected) return;
     var step = event.shiftKey ? 10 : 1;
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-    if (event.key === 'Escape') { selected = null; showSelection(); event.stopImmediatePropagation(); return; }
+    if (event.key === 'Escape') { selected = entered; entered = null; showSelection(); event.stopImmediatePropagation(); return; }
     if (!delta) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -326,7 +404,7 @@
       tool = message.tool === 'arrange' || message.tool === 'annotate' ? message.tool : 'edit';
       document.body.toggleAttribute('data-pmaker-arranging', tool === 'arrange');
       document.body.toggleAttribute('data-pmaker-annotating', tool === 'annotate');
-      if (tool !== 'arrange') selected = null;
+      if (tool !== 'arrange') selected = entered = null;
       imageChip.style.display = 'none';
       showSelection();
     } else if (message.type === 'pmaker:hit-test' && Array.isArray(message.rects)) {

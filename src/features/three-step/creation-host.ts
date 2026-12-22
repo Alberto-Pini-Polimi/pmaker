@@ -1,4 +1,5 @@
 import type { PmakerDocument } from "../../core/model/pmaker-document";
+import type { DeckTheme } from "../../core/model/deck-theme";
 import type { AiGenerator } from "../../core/ports/ai-generator";
 import type { AiPromptContext } from "../ai-prompt/prompt-builder";
 
@@ -27,5 +28,9 @@ export interface CreationHost {
   /** The document changed: records an undo step, refreshes the explorer and the open slide. */
   changed(change: { structure?: boolean; slideIds?: string[]; coalesceKey?: string }): void;
   selectSlide(slideId: string): void;
+  /** Applies a graphic style to the whole presentation (one undo step). */
+  applyStyle(theme: DeckTheme): void;
+  /** Opens the complete Style window; the creation window refreshes when it closes. */
+  openStyleDialog(opener: HTMLElement): void;
   showMessage(text: string, kind: "success" | "error"): void;
 }

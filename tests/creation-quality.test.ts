@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { applyBlockArrangement } from "../src/features/slide-blocks/block-edit";
+import { resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
+import { withDeepThinking } from "../src/features/ai-prompt/deep-thinking";
+import { parseContentAnswer } from "../src/features/three-step/creation-prompts";
+
+const slide = `<!doctype html><html><head><title>t</title></head><body><div data-pm-block="card"><h3>A</h3><div><p>x</p><img src="a.png"></div></div></body></html>`;
+const notes = "WORKING NOTES\nCompared three layouts, kept the timeline.\n\n";
+
+describe("arranging an element inside a block", () => {
+  it("moves only that element, and refuses a stale path", () => {
+    const out = applyBlockArrangement(slide, "card", { translateX: 8, translateY: -4 }, { path: [1, 1], tag: "img" })!;
+    const doc = new DOMParser().parseFromString(out, "text/html");
+    expect(doc.querySelector("img")!.style.translate).toBe("8px -4px");
+    expect(doc.querySelectorAll("[style]")).toHaveLength(1);
+    expect(applyBlockArrangement(slide, "card", { translateX: 1, translateY: 1 }, { path: [1, 0], tag: "img" })).toBeUndefined();
+    expect(applyBlockArrangement(slide, "card", { translateX: 1, translateY: 1 }, { path: [4, 0], tag: "p" })).toBeUndefined();
+  });
+});
+
+describe("copied prompts", () => {
+  it("adds the working method after the prompt", () => {
+    const prompt = withDeepThinking("BASE", "slide");
+    expect(prompt.startsWith("BASE\n")).toBe(true);
+    expect(prompt).toContain("WORKING NOTES");
+    expect(prompt).toContain("```html");
+  });
+  it("answers with working notes are still read", () => {
+    expect(resolveSlideAnswer(notes + "```html\n" + slide + "\n```", slide)).toBe(slide);
+    expect(resolveSlideAnswer(notes + "<<<<<<< FIND\n<h3>A</h3>\n=======\n<h3>B</h3>\n>>>>>>> REPLACE", slide)).toContain("<h3>B</h3>");
+    expect(parseContentAnswer(notes + '```json\n{"slides":[{"id":"a","title":"T"}]}\n```', ["a"]).get("a")!.title).toBe("T");
+  });
+});

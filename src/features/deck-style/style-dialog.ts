@@ -14,6 +14,8 @@ import type { PmakerDocument } from "../../core/model/pmaker-document";
 import { createStandaloneSlideDocument } from "../../adapters/preview/slide-preview-document";
 import { applyTranslations, i18nAttr, i18nText, t, type MessageKey } from "../../i18n/i18n";
 import type { AiTaskContext } from "../three-step/creation-host";
+import { STYLE_TEXT } from "./style-picker";
+import { withDeepThinking } from "../ai-prompt/deep-thinking";
 import { extractJsonValue } from "../three-step/outline";
 import { languageName } from "../three-step/creation-prompts";
 import { BAND_PROPOSAL_FORMAT, sanitizeBandProposal, type BandProposal } from "../presentation-overlays/band-proposal";
@@ -22,6 +24,7 @@ export interface StyleDialogHost {
   document(): PmakerDocument | undefined;
   /** Saves the theme in the document (one undo step) and refreshes the preview. */
   apply(theme: DeckTheme, bands?: BandProposal): void;
+  onClose?(): void;
   connectedLabel(): string | undefined;
   runAiTask(label: string, task: (context: AiTaskContext) => Promise<void>): Promise<boolean>;
   presentationLanguage(): string;
@@ -30,14 +33,6 @@ export interface StyleDialogHost {
 export interface StyleDialogHandle {
   open(opener?: HTMLElement): void;
 }
-
-const STYLE_TEXT: Record<GraphicStyleId, { name: MessageKey; description: MessageKey }> = {
-  minimalist: { name: "Minimalist", description: "Calm, airy, fine borders" },
-  glassmorphism: { name: "Glassmorphism", description: "Frosted glass cards over soft colour" },
-  swiss: { name: "Swiss", description: "Strong grid, bold type, no ornament" },
-  neumorphism: { name: "Neumorphism", description: "Soft raised surfaces, rounded" },
-  brutalism: { name: "Neo-Brutalism", description: "Thick borders, hard shadows, loud" }
-};
 
 const PALETTE_FIELDS: Array<{ key: keyof Omit<DeckPalette, "id">; label: MessageKey }> = [
   { key: "background", label: "Background" },
@@ -155,7 +150,10 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
 
   dialog.querySelector(".dialog-close")!.addEventListener("click", () => dialog.close());
   dialog.querySelector(".style-cancel")!.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => returnFocus?.focus());
+  dialog.addEventListener("close", () => {
+    host.onClose?.();
+    returnFocus?.focus();
+  });
   dialog.querySelector(".style-apply")!.addEventListener("click", () => {
     if (draft.palette.id === "custom" && !isSaved(draft)) {
       remember({ name: t("My style {number}", { number: saved.length + 1 }), graphicStyle: draft.graphicStyle, palette: { ...draft.palette } });
@@ -168,7 +166,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   });
   dialog.querySelector(".style-ai-copy")!.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(buildStylePrompt());
+      await navigator.clipboard.writeText(withDeepThinking(buildStylePrompt(), "style"));
       setStatus(t("Prompt copied. Paste the AI's JSON answer with “Paste the answer”."), "success");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");

@@ -571,7 +571,10 @@ export const messages = {
   "What you will say on this slide. Shown in the presenter view, never on the slide.": { fr: "Ce que vous direz sur cette slide. Affiché dans la vue relateur, jamais sur la slide.", it: "Ciò che direte su questa slide. Mostrato nella vista relatore, mai sulla slide." },
   "Show the slide at its last step, to edit all of it": { fr: "Afficher la slide à sa dernière étape, pour pouvoir tout modifier", it: "Mostrare la slide al suo ultimo passo, per poterla modificare tutta" },
   "Show all": { fr: "Tout afficher", it: "Mostra tutto" },
-  "Move, resize and align the blocks of the slide": { fr: "Déplacer, redimensionner et aligner les blocs de la slide", it: "Spostare, ridimensionare e allineare i blocchi della slide" },
+  "Move, resize and align the blocks of the slide. Double-click a block to move an element inside it.": { fr: "Déplacer, redimensionner et aligner les blocs de la slide. Double-cliquez sur un bloc pour déplacer un élément à l'intérieur.", it: "Spostare, ridimensionare e allineare i blocchi della slide. Fate doppio clic su un blocco per spostare un elemento al suo interno." },
+  "Select the containing element": { fr: "Sélectionner l'élément qui le contient", it: "Seleziona l'elemento che lo contiene" },
+  "Applied to every slide, including those already designed.": { fr: "Appliqué à toutes les slides, y compris celles déjà créées.", it: "Applicato a tutte le slide, comprese quelle già create." },
+  "Colours, AI style, preview…": { fr: "Couleurs, style par IA, aperçu…", it: "Colori, stile con IA, anteprima…" },
   "Arrange": { fr: "Disposer", it: "Disporre" },
   "Draw and write instructions on the slide, then let the AI apply them": { fr: "Dessiner et écrire des consignes sur la slide, puis laisser l'IA les appliquer", it: "Disegnare e scrivere istruzioni sulla slide, poi lasciare che l'IA le applichi" },
   "Annotate": { fr: "Annoter", it: "Annotare" },
@@ -602,7 +605,8 @@ export const messages = {
   "Remove this mark": { fr: "Supprimer cette marque", it: "Elimina questo segno" },
   "Draw at least one mark on the slide first.": { fr: "Dessinez d'abord au moins une marque sur la slide.", it: "Disegnate prima almeno un segno sulla slide." },
   "Changes applied. Ctrl+Z to go back.": { fr: "Modifications appliquées. Ctrl+Z pour revenir en arrière.", it: "Modifiche applicate. Ctrl+Z per tornare indietro." },
-  "Claude is applying your annotations in the background…": { fr: "Claude applique vos annotations en arrière-plan…", it: "Claude sta applicando le vostre annotazioni in background…" }
+  "Claude is applying your annotations in the background…": { fr: "Claude applique vos annotations en arrière-plan…", it: "Claude sta applicando le vostre annotazioni in background…" },
+  "How it works": { fr: "Comment ça marche", it: "Come funziona" },
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

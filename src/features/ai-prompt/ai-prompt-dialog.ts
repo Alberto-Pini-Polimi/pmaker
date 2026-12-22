@@ -1,3 +1,4 @@
+import { withDeepThinking } from "./deep-thinking";
 import {
   buildAiPrompt,
   systemPromptFor,
@@ -387,7 +388,7 @@ export function mountAiPromptDialog(
     const options = readPromptOptions(request);
 
     try {
-      generatedPrompt = buildAiPrompt(options, activeContext);
+      generatedPrompt = withDeepThinking(buildAiPrompt(options, activeContext), options.operation === "modify" && options.modifyFormat !== "document" ? "edits" : "slide");
     } catch (error) {
       setStatus(configStatus, error instanceof Error ? error.message : String(error), "error");
       return;

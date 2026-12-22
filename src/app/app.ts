@@ -65,12 +65,12 @@ import { mountAnnotateMode } from "../features/slide-annotate/annotate-mode";
 import type { AnnotatedBlock } from "../features/slide-annotate/annotation-request";
 import { readSlideNotes, writeSlideNotes } from "../core/model/slide-notes";
 import { loadAnimationChoice } from "../features/ai-prompt/animation-control";
-import { applyBandProposal } from "../features/presentation-overlays/band-proposal";
+import { applyBandProposal, type BandProposal } from "../features/presentation-overlays/band-proposal";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
 import { mountCreationDialog } from "../features/three-step/creation-dialog";
 import { describeStyleSystem, themeBodyFont } from "../features/deck-style/theme-css";
 import { mountStyleDialog } from "../features/deck-style/style-dialog";
-import { createDefaultTheme, hasDeckTheme, readDeckTheme, restyleCounterColors, writeDeckTheme } from "../core/model/deck-theme";
+import { createDefaultTheme, hasDeckTheme, readDeckTheme, restyleCounterColors, writeDeckTheme, type DeckTheme } from "../core/model/deck-theme";
 import { mountBandOverlaySections, type BandOverlaySectionsHandle } from "../features/presentation-overlays/band-overlay-sections";
 import {
   DocumentHistory,
@@ -313,7 +313,7 @@ export function mountApp(root: HTMLElement): void {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     <span ${i18nText("Show all")}></span>
                   </button>
-                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide")}>
+                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide. Double-click a block to move an element inside it.")}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>
                     <span ${i18nText("Arrange")}></span>
                   </button>
@@ -728,6 +728,8 @@ export function mountApp(root: HTMLElement): void {
       markDirty(coalesceKey);
     },
     selectSlide: (slideId) => selectSlide(slideId),
+    applyStyle: (theme) => applyDeckStyle(theme),
+    openStyleDialog: (opener) => styleDialog.open(opener),
     showMessage
   });
 
@@ -875,23 +877,26 @@ export function mountApp(root: HTMLElement): void {
     onClose: () => setEditorTool("edit")
   });
 
+  function applyDeckStyle(theme: DeckTheme, bands?: BandProposal): void {
+    if (!session) return;
+    if (bands) session.document.manifest.presentation = applyBandProposal(session.document.manifest.presentation, bands);
+    const previousPalette = readDeckTheme(session.document).palette;
+    for (const overlay of session.document.manifest.presentation?.overlays ?? []) {
+      if (overlay.type === "slide-counter") restyleCounterColors(overlay.style, previousPalette, theme.palette);
+    }
+    writeDeckTheme(session.document, theme);
+    markDirty();
+    renderPreview();
+    renderPresentationOverlays();
+    // The Overlays panel shows the new colours (and the proposed bands).
+    if (!presentationSettingsSidebar.hidden) openOverlaysSidebar();
+    showMessage(t("Style applied to the whole presentation. Ctrl+Z to go back."), "success");
+  }
+
   const styleDialog = mountStyleDialog(appShell, {
     document: () => session?.document,
-    apply: (theme, bands) => {
-      if (!session) return;
-      if (bands) session.document.manifest.presentation = applyBandProposal(session.document.manifest.presentation, bands);
-      const previousPalette = readDeckTheme(session.document).palette;
-      for (const overlay of session.document.manifest.presentation?.overlays ?? []) {
-        if (overlay.type === "slide-counter") restyleCounterColors(overlay.style, previousPalette, theme.palette);
-      }
-      writeDeckTheme(session.document, theme);
-      markDirty();
-      renderPreview();
-      renderPresentationOverlays();
-      // The Overlays panel shows the new colours (and the proposed bands).
-      if (!presentationSettingsSidebar.hidden) openOverlaysSidebar();
-      showMessage(t("Style applied to the whole presentation. Ctrl+Z to go back."), "success");
-    },
+    apply: applyDeckStyle,
+    onClose: () => creationDialog.refresh(),
     connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
     runAiTask,
     presentationLanguage: () => session?.document.manifest.language || getLanguage()
@@ -2520,6 +2525,7 @@ export function mountApp(root: HTMLElement): void {
         askAi: t("Change this block with AI"),
         tools: {
           replaceImage: t("Replace image"),
+          selectParent: t("Select the containing element"),
           alignLeft: t("Align left"),
           alignCenter: t("Center horizontally"),
           alignRight: t("Align right"),
@@ -2615,12 +2621,18 @@ export function mountApp(root: HTMLElement): void {
           width: typeof request["width"] === "number" ? request["width"] : undefined,
           height: typeof request["height"] === "number" ? request["height"] : undefined,
           reset: request["reset"] === true
-        });
+        }, Array.isArray(request["path"]) && typeof request["tag"] === "string"
+          ? { path: request["path"].map(Number), tag: request["tag"] }
+          : undefined);
         if (updated && updated !== editor.value) {
           editor.value = updated;
           // The preview already shows the new position: no reload.
           updateSource(false);
         }
+        return;
+      }
+      if (request["type"] === "pmaker:history" && (request["direction"] === "undo" || request["direction"] === "redo")) {
+        applyHistory(request["direction"]);
         return;
       }
       if (request["type"] === "pmaker:image-replace" && typeof request["imageIndex"] === "number") {

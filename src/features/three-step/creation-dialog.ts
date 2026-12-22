@@ -27,7 +27,10 @@ import {
   type CreationSlide
 } from "./creation-workflow";
 import { formatOutlineText, parseOutlineAnswer, parseOutlineText, type OutlineChapter } from "./outline";
-import { animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "../ai-prompt/animation-control";
+import { ANIMATION_LEVEL_NAMES, animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "../ai-prompt/animation-control";
+import { withDeepThinking, type ThinkingTask } from "../ai-prompt/deep-thinking";
+import { bindStylePicker, paletteSwatches, STYLE_TEXT, stylePickerHtml } from "../deck-style/style-picker";
+import { readDeckTheme } from "../../core/model/deck-theme";
 import { buildRepairRequest, findStaticSlideIssues, measureSlideIssues, type SlideIssue } from "./slide-check";
 
 type CreationStep = "structure" | "content" | "design";
@@ -36,6 +39,8 @@ type DesignMode = "create" | "update" | "rebuild";
 export interface CreationDialogHandle {
   open(step?: CreationStep, opener?: HTMLElement): void;
   close(): void;
+  /** The style changed elsewhere: updates the options bar if the window is open. */
+  refresh(): void;
 }
 
 /**
@@ -49,33 +54,25 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
   dialog.setAttribute("aria-labelledby", "creation-title");
   dialog.innerHTML = `
     <div class="creation-form">
-      <header class="dialog-header">
-        <div>
-          <div class="eyebrow" ${i18nText("CREATE IN 3 STEPS")}></div>
-          <h2 id="creation-title" ${i18nText("From a text to a finished deck")}></h2>
-        </div>
-        <div class="creation-header-actions">
-          <button type="button" class="dialog-close" ${i18nAttr("aria-label", "Close")}>×</button>
-        </div>
+      <header class="creation-header">
+        <h2 id="creation-title" ${i18nText("Create in 3 steps")}></h2>
+        <nav class="creation-steps" ${i18nAttr("aria-label", "Steps")}>
+          <button type="button" class="creation-step" data-step="structure"><b>1</b> <span ${i18nText("Structure")}></span></button>
+          <button type="button" class="creation-step" data-step="content"><b>2</b> <span ${i18nText("Content")}></span></button>
+          <button type="button" class="creation-step" data-step="design"><b>3</b> <span ${i18nText("Design")}></span></button>
+        </nav>
+        <button type="button" class="dialog-close" ${i18nAttr("aria-label", "Close")}>×</button>
       </header>
-      <nav class="creation-steps" ${i18nAttr("aria-label", "Steps")}>
-        <button type="button" class="creation-step" data-step="structure"><b>1</b> <span ${i18nText("Structure")}></span></button>
-        <span class="creation-step-divider"></span>
-        <button type="button" class="creation-step" data-step="content"><b>2</b> <span ${i18nText("Content")}></span></button>
-        <span class="creation-step-divider"></span>
-        <button type="button" class="creation-step" data-step="design"><b>3</b> <span ${i18nText("Design")}></span></button>
-      </nav>
-      <div class="creation-hero">
-        <div class="creation-hero-text">
-          <strong ${i18nText("Generate everything in one click")}></strong>
-          <span ${i18nText("Claude writes the plan, the content and the design of every slide from your text. You can stop it or edit at any time.")}></span>
-        </div>
-        <button type="button" class="creation-run-all" ${i18nAttr("title", "Chain structure, content and design with Claude")}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path><path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path></svg>
+      <div class="creation-options">
+        <button type="button" class="creation-option" data-panel="style" aria-expanded="false"></button>
+        <button type="button" class="creation-option" data-panel="animation" aria-expanded="false"></button>
+        <span class="creation-spacer"></span>
+        <button type="button" class="creation-run-all">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path></svg>
           <span ${i18nText("Generate everything")}></span>
         </button>
+        <div class="creation-panel" hidden></div>
       </div>
-      <div class="creation-animation-row"></div>
       <p class="creation-status" role="status" aria-live="polite"></p>
       <div class="creation-body"></div>
     </div>
@@ -89,14 +86,67 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
   let returnFocus: HTMLElement | undefined;
   /** Outline being edited at the structure step (kept while the dialog is closed). */
   let outlineText = "";
-  const animationRow = dialog.querySelector<HTMLElement>(".creation-animation-row")!;
+  const panel = dialog.querySelector<HTMLElement>(".creation-panel")!;
+  const optionButtons = dialog.querySelectorAll<HTMLButtonElement>(".creation-option");
+  /** Which options are unfolded under the bar (over the content, so it keeps its room). */
+  let openPanel: "style" | "animation" | undefined;
 
-  function renderAnimationRow(): void {
-    animationRow.innerHTML = animationControlHtml(animation);
-    bindAnimationControl(animationRow, (choice) => {
-      animation = choice;
+  function renderOptions(): void {
+    const theme = readDeckTheme(host.document()!);
+    optionButtons.forEach((button) => {
+      const kind = button.dataset.panel;
+      button.setAttribute("aria-expanded", String(openPanel === kind));
+      button.innerHTML = kind === "style"
+        ? `<span>${esc(t("Graphic style"))}</span><strong>${esc(t(STYLE_TEXT[theme.graphicStyle].name))}</strong><span class="creation-swatches" aria-hidden="true">${paletteSwatches(theme.palette)}</span>`
+        : `<span>${esc(t("Animation"))}</span><strong>${esc(t(ANIMATION_LEVEL_NAMES[animation.level]))}</strong>`;
     });
   }
+
+  function renderPanel(): void {
+    panel.hidden = !openPanel;
+    panel.dataset.panel = openPanel ?? "";
+    if (openPanel === "style") {
+      const theme = readDeckTheme(host.document()!);
+      panel.innerHTML = stylePickerHtml(theme) + `
+        <div class="creation-row">
+          <span class="creation-hint">${esc(t("Applied to every slide, including those already designed."))}</span>
+          <span class="creation-spacer"></span>
+          <button type="button" class="button button-secondary creation-more-style">${esc(t("Colours, AI style, preview…"))}</button>
+        </div>`;
+      bindStylePicker(panel, theme, (next) => {
+        host.applyStyle(next);
+        renderOptions();
+        renderPanel();
+      });
+      panel.querySelector(".creation-more-style")!.addEventListener("click", (event) => host.openStyleDialog(event.currentTarget as HTMLElement));
+    } else if (openPanel === "animation") {
+      panel.innerHTML = animationControlHtml(animation);
+      bindAnimationControl(panel, (choice) => {
+        animation = choice;
+        renderOptions();
+      });
+    } else panel.replaceChildren();
+  }
+
+  function setPanel(next: typeof openPanel): void {
+    openPanel = next;
+    renderOptions();
+    renderPanel();
+  }
+  optionButtons.forEach((button) => button.addEventListener("click", () => {
+    const kind = button.dataset.panel as "style" | "animation";
+    setPanel(openPanel === kind ? undefined : kind);
+  }));
+  dialog.addEventListener("pointerdown", (event) => {
+    if (openPanel && event.target instanceof Element && !event.target.closest(".creation-panel, .creation-option")) setPanel(undefined);
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if (!openPanel || event.target !== dialog) return;
+    event.preventDefault();
+    const button = dialog.querySelector<HTMLElement>(`.creation-option[data-panel="${openPanel}"]`);
+    setPanel(undefined);
+    button?.focus();
+  });
   let slideCount = 0;
   let animation: AnimationChoice = loadAnimationChoice();
   const checks = new Map<string, SlideIssue[]>();
@@ -140,10 +190,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     }
     const connected = Boolean(host.connectedLabel());
     const busy = host.aiBusy();
-    if (!animationRow.firstElementChild) renderAnimationRow();
+    renderOptions();
     runAllButton.disabled = busy || !connected;
-    runAllButton.title = connected ? t("Chain structure, content and design with Claude") : t("Connect Claude first (button at the top right)");
-    dialog.querySelector<HTMLElement>(".creation-hero")!.classList.toggle("is-offline", !connected);
+    runAllButton.title = connected ? t("Claude writes the plan, the content and the design of every slide from your text. You can stop it or edit at any time.") : t("Connect Claude first (button at the top right)");
     dialog.querySelectorAll<HTMLButtonElement>(".creation-step").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.step === step);
       button.setAttribute("aria-current", button.dataset.step === step ? "step" : "false");
@@ -230,7 +279,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         source.focus();
         return;
       }
-      void copyPrompt(() => buildOutlinePrompt({
+      void copyPrompt("plan", () => buildOutlinePrompt({
         sourceText: source.value,
         deckTitle: host.document()!.manifest.title,
         language: language(),
@@ -290,7 +339,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       if (!pasteBox.hidden) pasteBox.querySelector("textarea")!.focus();
     });
     body.querySelector(".creation-copy-content")!.addEventListener("click", () => {
-      void copyPrompt(() => contentPrompt(slides.filter((item) => item.content.stage === "outline").length ? slides.filter((item) => item.content.stage === "outline") : slides),
+      void copyPrompt("content", () => contentPrompt(slides.filter((item) => item.content.stage === "outline").length ? slides.filter((item) => item.content.stage === "outline") : slides),
         t("Content prompt copied. Paste the AI's answer with “Paste the answer”."));
     });
     body.querySelector(".creation-apply-content")!.addEventListener("click", () => {
@@ -332,12 +381,12 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     }
     const pending = slides.filter((item) => item.content.stage !== "design" || item.outdated);
     body.innerHTML = `
-      <p class="dialog-description">${esc(t("Claude turns each slide's content into a finished slide in the deck style, away from the overlay areas. Each slide is checked (text out of the slide, cut off or over an overlay) and repaired once. Once designed, the HTML is the reference: later content changes are applied as targeted edits."))}</p>
+      <details class="creation-help"><summary>${esc(t("How it works"))}</summary><p>${esc(t("Claude turns each slide's content into a finished slide in the deck style, away from the overlay areas. Each slide is checked (text out of the slide, cut off or over an overlay) and repaired once. Once designed, the HTML is the reference: later content changes are applied as targeted edits."))}</p></details>
       <div class="creation-row">
+        <span class="creation-hint">${esc(t("For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here."))}</span>
         <span class="creation-spacer"></span>
         ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : ""}
       </div>
-      <p class="creation-hint">${esc(t("For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here."))}</p>
       <ol class="creation-list creation-design-list">
         ${slides.map((item, index) => {
           const issues = checks.get(item.slide.id);
@@ -379,10 +428,10 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         button.addEventListener("click", () => void runDesign([{ slideId, mode: button.dataset.mode as DesignMode }]));
       });
       row.querySelector(".creation-copy-design")?.addEventListener("click", () => {
-        void copyPrompt(() => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
+        void copyPrompt(mode === "update" ? "edits" : "slide", () => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
       });
       row.querySelector(".creation-copy-repair")?.addEventListener("click", () => {
-        void copyPrompt(() => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
+        void copyPrompt("edits", () => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
           t("Correction prompt copied. Paste it in the same AI chat, then paste its answer here."));
       });
       const paste = row.querySelector<HTMLElement>(".creation-paste")!;
@@ -413,9 +462,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
 
   // --------------------------------------------------------------- actions
 
-  async function copyPrompt(build: () => string, done: string): Promise<void> {
+  async function copyPrompt(task: ThinkingTask, build: () => string, done: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(build());
+      await navigator.clipboard.writeText(withDeepThinking(build(), task));
       setStatus(done, "success");
     } catch (error) {
       setStatus(errorText(error), "error");
@@ -703,11 +752,17 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         step = slides.length === 0 ? "structure" : slides.some((item) => item.content.stage === "outline") ? "content" : "design";
       }
       setStatus("");
+      setPanel(undefined);
       render();
       if (!dialog.open) dialog.showModal();
     },
     close() {
       dialog.close();
+    },
+    refresh() {
+      if (!dialog.open || !host.document()) return;
+      renderOptions();
+      renderPanel();
     }
   };
 }

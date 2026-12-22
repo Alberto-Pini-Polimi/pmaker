@@ -318,6 +318,9 @@ document is asked once.
   toolbar, arrows nudge it (Shift = 10 px), Alt disables the snapping guides.
   The slide posts `pmaker:block-arrange`; `applyBlockArrangement` writes
   `translate`, `width`, `height` as inline styles on the block in the source.
+  Double-clicking a block enters it: an inner element is arranged the same way
+  and is identified by its child path from the block (`InnerElement`). An SVG
+  drawing moves as a whole. Esc goes back to the block.
 - **Replace image**: hovering a replaceable image (indexed
   `data-pmaker-img-index`) shows a chip; the file goes to
   `<slide folder>/images/` and `replaceImageSource` updates the n-th one.
@@ -332,3 +335,8 @@ document is asked once.
   `buildAnnotationRequest` builds the request (positions, block ids, block
   sources), sent as a "modify" prompt (FIND/REPLACE edits) through Claude or
   copy/paste.
+- **Copied prompts**: `withDeepThinking` (`src/features/ai-prompt/deep-thinking.ts`)
+  adds a working method (explore, draft, review, correct) to every prompt copied
+  to an external AI. Prompts sent to the connected Claude do not carry it.
+- **Create in 3 steps** has an options bar: graphic style and palette
+  (`style-picker.ts`, applied at once) and animation, unfolded over the content.

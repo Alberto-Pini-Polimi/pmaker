@@ -1,3 +1,4 @@
+import { withDeepThinking } from "../ai-prompt/deep-thinking";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 import {
   annotationHitRect,
@@ -244,7 +245,7 @@ export function mountAnnotateMode(layer: HTMLElement, panelHost: HTMLElement, ho
     try {
       const request = await buildRequest();
       if (!request) return;
-      await navigator.clipboard.writeText(host.buildPrompt(request).prompt);
+      await navigator.clipboard.writeText(withDeepThinking(host.buildPrompt(request).prompt, "edits"));
       pasteBox.hidden = false;
       setStatus(t("Prompt copied. Paste the AI's answer below."), "success");
     } catch (error) {

@@ -75,14 +75,22 @@ export interface BlockArrangement {
   reset?: boolean;
 }
 
+/** An element inside a block: child positions from the block down, and its tag as a check. */
+export interface InnerElement {
+  path: number[];
+  tag: string;
+}
+
 /**
  * Writes a block's position (CSS translate) and size into the slide source.
- * Returns undefined when the block is not found.
+ * With `inner`, the change goes to an element inside the block instead.
+ * Returns undefined when the block or the element is not found.
  */
-export function applyBlockArrangement(source: string, blockId: string, change: BlockArrangement): string | undefined {
+export function applyBlockArrangement(source: string, blockId: string, change: BlockArrangement, inner?: InnerElement): string | undefined {
   const parsed = new DOMParser().parseFromString(source, "text/html");
-  const block = parsed.querySelector<HTMLElement>(`[data-pm-block="${cssEscape(blockId)}"]`);
-  if (!block) return undefined;
+  let block: HTMLElement | undefined = parsed.querySelector<HTMLElement>(`[data-pm-block="${cssEscape(blockId)}"]`) ?? undefined;
+  for (const index of inner?.path ?? []) block = block?.children[index] as HTMLElement | undefined;
+  if (!block || (inner && block.localName !== inner.tag)) return undefined;
   if (change.reset) {
     block.style.removeProperty("translate");
     block.style.removeProperty("width");
