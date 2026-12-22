@@ -35,7 +35,7 @@ function wishes({ comment, problems }: Improvement): string[] {
 
 const IMPROVEMENT_RULES = [
   "- Go further visually, never poorer: keep the illustration and its animations, and make them richer or more meaningful.",
-  "- Keep every text, figure and data-step, the deck style, the data-pm-block and data-pm-image attributes, and any picture already in place.",
+  "- Keep every text, figure and data-step, the deck style, the data-pm-block, data-pm-image and data-pm-video attributes, and any picture or <video> already in place.",
   "- When the slide is at rest, every text and every card is entirely inside the canvas."
 ];
 

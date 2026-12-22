@@ -351,7 +351,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       frame.setAttribute("sandbox", "");
       frame.setAttribute("tabindex", "-1");
       frame.setAttribute("aria-hidden", "true");
-      const parsed = createStandaloneSlideDocument(document, source.path, source.html, { theme: draft });
+      const parsed = createStandaloneSlideDocument(document, source.path, source.html, { theme: draft, withoutVideos: true });
       frame.srcdoc = "<!doctype html>\n" + parsed.documentElement.outerHTML;
       wrapper.append(frame);
       return wrapper;

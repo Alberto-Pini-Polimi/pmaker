@@ -30,7 +30,7 @@ export function listReplaceableImages(parsed: Document): Element[] {
       continue;
     }
     // A frame that already holds a real picture: the picture is the target.
-    if (element.querySelector("img, image")) continue;
+    if (element.querySelector("img, image") || element.closest("[data-pm-video]")) continue;
     // A drawing inside a declared placeholder: the placeholder is the target.
     if (kept.some((other) => other.contains(element))) continue;
     kept.push(element);

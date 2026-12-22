@@ -38,6 +38,7 @@ export function buildOutlinePrompt(input: OutlinePromptInput): string {
       : "- Choose the number of slides the text really needs (usually 5 to 12). One idea per slide.",
     "- Start with a title slide and end with a conclusion or next-steps slide when the text allows it.",
     "- Group slides in 1 to 5 chapters with short names.",
+    ...(/vid[eé]o/i.test(source) ? ["- If the source asks to show a video on a slide, end the brief of that slide with [VIDEO: what it shows]. A text that only talks about videos is not such a request."] : []),
     "- Do not design anything yet and do not invent facts that are not in the text.",
     "",
     "PRESENTATION",

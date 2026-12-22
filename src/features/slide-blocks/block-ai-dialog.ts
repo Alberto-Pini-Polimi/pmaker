@@ -11,7 +11,8 @@ export interface BlockAiDialogHost {
 }
 
 export interface BlockAiDialogHandle {
-  open(slideId: string, blockId: string): void;
+  /** `instruction` prefills the request, which the person can still edit. */
+  open(slideId: string, blockId: string, instruction?: string): void;
 }
 
 /** Small window to change one block of a slide with the AI. */
@@ -88,6 +89,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
     if (!target) return;
     try {
       host.applyAnswer(target.slideId, target.blockId, pasteArea.value);
+      pasteArea.value = "";
       dialog.close();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");
@@ -101,7 +103,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
   });
 
   return {
-    open(slideId, blockId) {
+    open(slideId, blockId, preset) {
       const changed = !target || target.slideId !== slideId || target.blockId !== blockId;
       target = { slideId, blockId };
       applyTranslations(dialog);
@@ -112,6 +114,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
         pasteArea.value = "";
         pasteBox.hidden = true;
       }
+      if (preset) instruction.value = preset;
       setStatus("");
       if (!dialog.open) dialog.showModal();
       instruction.focus();

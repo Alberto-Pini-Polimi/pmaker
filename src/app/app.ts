@@ -1,6 +1,6 @@
 import { FflateArchiveCodec } from "../adapters/archive/fflate-archive-codec";
 import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-access/browser-pmaker-file-access";
-import { applyPreviewTextEdit, createSlidePreviewSrcDoc, createStandaloneSlideDocument } from "../adapters/preview/slide-preview-document";
+import { applyPreviewTextEdit, createSlidePreviewSrcDoc, createStandaloneSlideDocument, slideVideoFiles } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   DeckFormatError,
@@ -58,7 +58,10 @@ import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
-import { applyBlockArrangement, checkBlockOnlyChange, findSlideBlock, readContainerStyles } from "../features/slide-blocks/block-edit";
+import { applyBlockArrangement, checkBlockOnlyChange, findSlideBlock, readContainerStyles, type InnerElement } from "../features/slide-blocks/block-edit";
+import { addToBlock } from "../features/slide-blocks/block-content";
+import { readMediaSize } from "../features/slide-blocks/media-file";
+import { replaceVideoSource, VIDEO_FOLDER } from "../core/model/slide-videos";
 import { BLOCK_SYSTEM_PROMPT, buildBlockChangePrompt, buildNewBlockPrompt, insertBlock, nextBlockId, replaceBlock, simpleBlock } from "../features/slide-blocks/new-block";
 import { mountNewBlockDialog } from "../features/slide-blocks/new-block-dialog";
 import { languageName } from "../features/three-step/creation-prompts";
@@ -337,6 +340,7 @@ export function mountApp(root: HTMLElement): void {
                     id="slide-preview"
                     ${i18nAttr("title", "Slide preview")}
                     sandbox="allow-scripts"
+                    allow="fullscreen"
                     referrerpolicy="no-referrer"
                   ></iframe>
                   <div id="presentation-overlay-layer" class="presentation-overlay-layer" ${i18nAttr("aria-label", "Presentation overlays")}></div>
@@ -345,6 +349,7 @@ export function mountApp(root: HTMLElement): void {
               </div>
               <div id="annotate-panel-host"></div>
               <input id="image-replace-input" type="file" accept="image/*" hidden>
+              <input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" hidden>
               <details class="slide-notes" id="slide-notes">
                 <summary><span ${i18nText("Speaker notes")}></span><small id="slide-notes-summary"></small></summary>
                 <textarea id="slide-notes-input" rows="4" ${i18nAttr("placeholder", "What you will say on this slide. Shown in the presenter view, never on the slide.")}></textarea>
@@ -450,10 +455,9 @@ export function mountApp(root: HTMLElement): void {
   const previewAnnotateButton = requireElement<HTMLButtonElement>(root, "#preview-annotate");
   const annotateLayer = requireElement<HTMLElement>(root, "#annotate-layer");
   const imageReplaceInput = requireElement<HTMLInputElement>(root, "#image-replace-input");
+  const videoInput = requireElement<HTMLInputElement>(root, "#video-input");
   /** Preview tool: edit text (default), arrange the blocks, or annotate. */
   let editorTool: "edit" | "arrange" | "annotate" = "edit";
-  let pendingImageIndex: number | undefined;
-  let pendingImageSize: ImageSize | undefined;
   let hitTestCounter = 0;
   const hitTests = new Map<number, (results: AnnotatedBlock[][]) => void>();
 
@@ -471,38 +475,104 @@ export function mountApp(root: HTMLElement): void {
       updatePreviewNavigation();
     }
   }
-  /** Block to select once the preview has reloaded (just added). */
-  let blockToSelect: string | undefined;
-  function sendEditorTool(select?: string): void {
+  /** Element to select once the preview has reloaded (just added). */
+  let elementToSelect: { blockId: string; path?: number[] } | undefined;
+  function sendEditorTool(select?: { blockId: string; path?: number[] }): void {
     previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool, select }, "*");
+  }
+  function sendSlideVideos(): void {
+    const slide = session?.selectedSlideId ? findSlide(session.document.manifest, session.selectedSlideId) : undefined;
+    if (!session || !slide) return;
+    const files = slideVideoFiles(session.document, slide.file, editor.value);
+    if (files.length) previewFrame.contentWindow?.postMessage({ type: "pmaker:media", files }, "*");
   }
   previewArrangeButton.addEventListener("click", () => setEditorTool(editorTool === "arrange" ? "edit" : "arrange"));
   previewAnnotateButton.addEventListener("click", () => setEditorTool(editorTool === "annotate" ? "edit" : "annotate"));
-  imageReplaceInput.addEventListener("change", async () => {
-    const file = imageReplaceInput.files?.[0];
-    const index = pendingImageIndex;
-    const size = pendingImageSize;
-    imageReplaceInput.value = "";
-    pendingImageIndex = undefined;
-    if (!file || index === undefined || !session?.selectedSlideId) return;
-    const slide = findSlide(session.document.manifest, session.selectedSlideId);
-    if (!slide) return;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const directory = slide.file.includes("/") ? slide.file.slice(0, slide.file.lastIndexOf("/") + 1) : "";
-    const safeName = file.name.normalize("NFKD").replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "image.png";
+  /** Path, relative to the slide, given to a file added beside it. */
+  function addSlideFile(slidePath: string, folder: string, file: File, bytes: Uint8Array): string {
+    const directory = slidePath.includes("/") ? slidePath.slice(0, slidePath.lastIndexOf("/") + 1) : "";
+    const safeName = file.name.normalize("NFKD").replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "file";
     let name = safeName;
-    const taken = (candidate: string): boolean => session!.document.files.some((entry) => entry.path === `${directory}images/${candidate}`);
+    const taken = (candidate: string): boolean => session!.document.files.some((entry) => entry.path === `${directory}${folder}/${candidate}`);
     for (let counter = 2; taken(name); counter += 1) name = safeName.replace(/(\.[^.]*)?$/, `-${counter}$1`);
-    const updated = replaceImageSource(editor.value, index, `images/${name}`, size);
-    if (!updated) {
-      showMessage(t("This image no longer exists on the slide."), "error");
+    session!.document.files.push({ path: `${directory}${folder}/${name}`, data: bytes });
+    return `${folder}/${name}`;
+  }
+
+  /** What the file chosen in the picker is for. */
+  type MediaTarget =
+    | { action: "replace"; kind: "image" | "video"; index: number; size?: ImageSize }
+    | { action: "insert"; kind: "image" | "video"; blockId: string; inner?: InnerElement };
+  let mediaTarget: (MediaTarget & { slideId: string }) | undefined;
+
+  function chooseMedia(target: MediaTarget): void {
+    if (!session?.selectedSlideId) return;
+    mediaTarget = { ...target, slideId: session.selectedSlideId };
+    (target.kind === "video" ? videoInput : imageReplaceInput).click();
+  }
+
+  async function useMediaFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    const target = mediaTarget;
+    input.value = "";
+    mediaTarget = undefined;
+    if (!file || !target || !session) return;
+    const startedSession = session;
+    const size = await readMediaSize(file, target.kind);
+    if (!size) {
+      showMessage(target.kind === "video"
+        ? t("The browser cannot read this video. Convert it to MP4 (H.264) or WebM, then try again.")
+        : t("The browser cannot read this image."), "error");
       return;
     }
-    session.document.files.push({ path: `${directory}images/${name}`, data: bytes });
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const slide = findSlide(startedSession.document.manifest, target.slideId);
+    if (session !== startedSession || session.selectedSlideId !== target.slideId || !slide) {
+      showMessage(t("The slide changed in the meantime: the file was not added."), "error");
+      return;
+    }
+    const files = session.document.files;
+    const count = files.length;
+    const src = addSlideFile(slide.file, target.kind === "video" ? VIDEO_FOLDER : "images", file, bytes);
+    let updated: string | undefined;
+    if (target.action === "insert") {
+      const added = addToBlock(editor.value, target.blockId, { kind: target.kind, src, label: file.name.replace(/\.[^.]*$/, ""), ...size }, target.inner);
+      updated = added?.html;
+      if (added) elementToSelect = { blockId: target.blockId, path: added.path };
+    } else if (target.kind === "video") updated = replaceVideoSource(editor.value, target.index, src, target.size);
+    else updated = replaceImageSource(editor.value, target.index, src, target.size);
+    if (!updated) {
+      files.length = count;
+      showMessage(target.action === "insert" ? cannotHold() : t("This element no longer exists on the slide."), "error");
+      return;
+    }
     editor.value = updated;
     updateSource(true);
-    showMessage(t("Image replaced. Ctrl+Z to go back."), "success");
-  });
+    const heavy = target.kind === "video" && file.size > 100 * 1024 * 1024;
+    showMessage(heavy
+      ? t("Video added ({size} MB). It makes the .pmaker and the exported HTML heavy: a lighter version is safer for presenting.", { size: Math.round(file.size / 1024 / 1024) })
+      : target.action === "insert"
+        ? t("Added. Place it, then “Harmonise” lets the AI tidy up the block.")
+        : target.kind === "video" ? t("Video in place. Ctrl+Z to go back.") : t("Image replaced. Ctrl+Z to go back."), "success");
+  }
+
+  function cannotHold(): string {
+    return t("This block cannot hold another element. Use “+ Block” to add one beside it.");
+  }
+
+  function addTextToBlock(blockId: string, inner?: InnerElement): void {
+    const added = addToBlock(editor.value, blockId, { kind: "text", text: t("Your text here") }, inner);
+    if (!added) {
+      showMessage(cannotHold(), "error");
+      return;
+    }
+    elementToSelect = { blockId, path: added.path };
+    editor.value = added.html;
+    updateSource(true);
+    showMessage(t("Text added. Place it, then click “Arrange” again to write in it."), "success");
+  }
+  imageReplaceInput.addEventListener("change", () => void useMediaFile(imageReplaceInput));
+  videoInput.addEventListener("change", () => void useMediaFile(videoInput));
 
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
   const editorHorizontalScrollbar = new PillScrollbar(editor, editorWrap, {
@@ -779,7 +849,7 @@ export function mountApp(root: HTMLElement): void {
 
   async function warnAboutOverlayZones(slideId: string, html: string, title: string): Promise<void> {
     if (!session) return;
-    const issues = await measureSlideIssues("<!doctype html>\n" + createStandaloneSlideDocument(session.document, findSlide(session.document.manifest, slideId)?.file ?? "slides/slide.html", html).documentElement.outerHTML, getPresentationLayoutConstraints(session.document.manifest, slideId));
+    const issues = await measureSlideIssues("<!doctype html>\n" + createStandaloneSlideDocument(session.document, findSlide(session.document.manifest, slideId)?.file ?? "slides/slide.html", html, { withoutVideos: true }).documentElement.outerHTML, getPresentationLayoutConstraints(session.document.manifest, slideId));
     if (issues.some((issue) => issue.kind === "overlay")) {
       showMessage(t("Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.", { title }), "error");
     } else {
@@ -822,7 +892,7 @@ export function mountApp(root: HTMLElement): void {
     const blockId = nextBlockId(before);
     const html = insertBlock(before, build(blockId), blockId, session.document.manifest.slideSize);
     if (!html) throw new Error(t("The answer contains no block. Ask the AI again for the block alone, in an html code block."));
-    blockToSelect = session.selectedSlideId === slideId ? blockId : undefined;
+    elementToSelect = session.selectedSlideId === slideId ? { blockId } : undefined;
     writeSlideFile(slideId, html);
     markDirty();
     if (session.selectedSlideId === slideId) setEditorTool("arrange");
@@ -2585,6 +2655,13 @@ export function mountApp(root: HTMLElement): void {
         askAi: t("Change this block with AI"),
         tools: {
           replaceImage: t("Replace image"),
+          replaceVideo: t("Choose the video"),
+          add: t("Add"),
+          addText: t("Text"),
+          addImage: t("Image"),
+          addVideo: t("Video"),
+          harmonise: t("Harmonise"),
+          harmoniseHelp: t("Let the AI tidy up this block after your changes"),
           selectParent: t("Select the containing element"),
           alignLeft: t("Align left"),
           alignCenter: t("Center horizontally"),
@@ -2700,12 +2777,29 @@ export function mountApp(root: HTMLElement): void {
         applyHistory(request["direction"]);
         return;
       }
-      if (request["type"] === "pmaker:image-replace" && typeof request["imageIndex"] === "number") {
-        pendingImageIndex = request["imageIndex"];
-        pendingImageSize = typeof request["width"] === "number" && typeof request["height"] === "number"
-          ? { width: request["width"], height: request["height"] }
+      if ((request["type"] === "pmaker:image-replace" || request["type"] === "pmaker:video-replace") && typeof request["imageIndex"] === "number") {
+        chooseMedia({
+          action: "replace",
+          kind: request["type"] === "pmaker:video-replace" ? "video" : "image",
+          index: request["imageIndex"],
+          size: typeof request["width"] === "number" && typeof request["height"] === "number"
+            ? { width: request["width"], height: request["height"] }
+            : undefined
+        });
+        return;
+      }
+      if (request["type"] === "pmaker:block-insert" && typeof request["blockId"] === "string") {
+        const inner = Array.isArray(request["path"]) && typeof request["tag"] === "string"
+          ? { path: request["path"].map(Number), tag: request["tag"] }
           : undefined;
-        imageReplaceInput.click();
+        if (request["kind"] === "text") addTextToBlock(request["blockId"], inner);
+        else if (request["kind"] === "image" || request["kind"] === "video") {
+          chooseMedia({ action: "insert", kind: request["kind"], blockId: request["blockId"], inner });
+        }
+        return;
+      }
+      if (request["type"] === "pmaker:block-harmonise" && typeof request["blockId"] === "string") {
+        blockAiDialog.open(session.selectedSlideId!, request["blockId"], t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide. Keep all the texts, images and videos."));
         return;
       }
     }
@@ -2873,9 +2967,10 @@ export function mountApp(root: HTMLElement): void {
   previewFrame.addEventListener("load", () => {
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
+    sendSlideVideos();
     if (editorTool !== "edit" && !presentationMode) {
-      sendEditorTool(blockToSelect);
-      blockToSelect = undefined;
+      sendEditorTool(elementToSelect);
+      elementToSelect = undefined;
       pendingPreviewBuild = "end";
     }
     if (presentationMode) {

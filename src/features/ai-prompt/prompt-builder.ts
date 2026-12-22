@@ -195,6 +195,7 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "- STEPS: to reveal content progressively, only add data-step=\"N\" (N = 1, 2, 3…) to the elements of each step; elements without data-step are always visible. PMaker hides them at first and reveals one step per click or arrow key, then moves to the next slide after the last step. A step element must be fully visible by default (no opacity: 0 or hidden start state of its own). Optionally style the states with the classes PMaker sets: .pm-step-hidden, .pm-step-visible, and .pm-step-current on the step just revealed; do not write JavaScript for steps.",
     "- Only when the request asks for something interactive (a quiz, a simulator…): its controls must be clearly identifiable, keyboard-accessible and marked with data-interactive=\"true\". Mark larger interactive regions with data-pmaker-interactive.",
     "- REPLACEABLE IMAGES: you cannot supply photos, so declare every place where the person should put their own picture (portrait, photo, screenshot, logo…). Add data-pm-image=\"short description\" to the element that stands for the picture, for example <svg class=\"portrait\" data-pm-image=\"Portrait of Anna\" viewBox=\"0 0 140 140\">…</svg> for a drawn placeholder, or the same attribute on an <img>. PMaker then offers \"Replace image\" on it and puts the chosen file in the same place, at the same size. One attribute per picture, each with its own description. The marked element holds only the placeholder: keep names, badges and captions outside it, and never cover it with another element (or give that element pointer-events: none). Style and position it with a class, not with an svg tag selector. A comment such as 'replace this SVG' has no effect. Do not mark decorative drawings, icons or diagrams. Keep every existing data-pm-image attribute; when the request concerns pictures, add it to existing placeholders that lack it.",
+    ...(mentionsVideo(request, currentSource) ? [VIDEO_RULE] : []),
     "- Do not invent statistics, dates, sources, quotations or citations. Mark illustrative data as illustrative.",
     "- Keep the slide visually coherent at the full canvas size; do not rely on page scrolling.",
     "",
@@ -283,6 +284,13 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
   }
 
   return sections.join("\n");
+}
+
+/** Given to the AI only when a video is mentioned: other slides must not get one. */
+export const VIDEO_RULE = "- VIDEOS: only if the request says that this slide shows a video (for example [VIDEO: product demo]), reserve a place for each one: an empty <div data-pm-video=\"short description\"> with a clear size (16:9 unless the request says otherwise), a visible background and nothing on top of it. PMaker offers to choose the file and puts the player inside. Never write a <video> with an invented file, and do not add a video to a slide that only talks about videos. Keep every existing <video> (with its src) and data-pm-video attribute.";
+
+export function mentionsVideo(...texts: string[]): boolean {
+  return texts.some((text) => /vid[eé]o/i.test(text));
 }
 
 interface CollectedStyleReference extends AiStyleReference {

@@ -1,4 +1,5 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
+import { withoutUnusedVideos } from "../../core/model/slide-videos";
 import {
   DECK_MANIFEST_FILENAME,
   DeckFormatError,
@@ -73,22 +74,20 @@ export class FflateArchiveCodec implements PmakerCodec {
   encode(document: PmakerDocument): Uint8Array {
     validateDeckManifest(document.manifest);
 
-    const entries: Record<string, Uint8Array> = Object.create(null) as Record<
-      string,
-      Uint8Array
-    >;
+    const entries = Object.create(null) as Zippable;
     entries[DECK_MANIFEST_FILENAME] = strToU8(
       JSON.stringify(document.manifest, null, 2) + "\n"
     );
 
     const seenPaths = new Set<string>([DECK_MANIFEST_FILENAME]);
 
-    for (const file of document.files) {
+    for (const file of withoutUnusedVideos(document.files)) {
       if (!isSafeRelativePath(file.path) || seenPaths.has(file.path)) {
         throw new DeckFormatError(`Invalid or duplicate archive path: ${file.path}.`);
       }
 
-      entries[file.path] = file.data;
+      // Already compressed: storing it as is saves seconds on a video.
+      entries[file.path] = /\.(?:mp4|m4v|webm|mov|mp3|jpe?g|png|webp|avif|gif|woff2?)$/i.test(file.path) ? [file.data, { level: 0 }] : file.data;
       seenPaths.add(file.path);
     }
 

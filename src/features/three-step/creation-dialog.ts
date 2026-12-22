@@ -245,6 +245,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       <label class="creation-field">
         <span>${esc(t("Plan — one line per slide, editable"))}</span>
         <textarea class="creation-outline" rows="10" spellcheck="false" placeholder="${esc(t("# Chapter\n- Slide title :: what the slide must convey\n\nYou can also paste the AI's answer here."))}"></textarea>
+        <small class="creation-hint">${esc(t("For a slide with a video, add [VIDEO: what it shows] at the end of its line."))}</small>
       </label>
       <div class="creation-row">
         <label class="creation-check" ${pristine ? "hidden" : ""}>
@@ -654,7 +655,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
   function standaloneHtml(slideId: string, html: string): string {
     const document = host.document()!;
     const file = document.manifest.chapters.flatMap((chapter) => chapter.slides).find((slide) => slide.id === slideId)?.file ?? "slides/slide.html";
-    return "<!doctype html>\n" + createStandaloneSlideDocument(document, file, html).documentElement.outerHTML;
+    return "<!doctype html>\n" + createStandaloneSlideDocument(document, file, html, { withoutVideos: true }).documentElement.outerHTML;
   }
 
   async function checkSlide(slideId: string, html: string): Promise<SlideIssue[]> {

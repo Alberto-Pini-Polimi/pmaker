@@ -347,6 +347,15 @@ document is asked once.
   asks for a written idea before the code of a new slide; `buildImprovementPrompt`
   is a second message for the same chat. No layout rules there: they made the
   slides poorer.
+- **Add to a block** (`slide-blocks/block-content.ts`): in Arrange, "+ Add" puts a
+  text, an image or a video in the selected container, or after the selected text;
+  "Harmonise" opens the block AI dialog with a ready-made request.
+- **Videos** (`src/core/model/slide-videos.ts`): files go in `pm-videos/` beside the
+  slide; those no slide uses any more are left out of the saved archive. The editor
+  preview does not embed them: it receives them as blobs after loading
+  (`pmaker:media`). Presentation and HTML export embed them as data URLs. The AI
+  reserves a frame with `data-pm-video="description"`, and gets that rule only when
+  the request, the plan or the slide mentions a video.
 - **Change one block** (`slide-blocks/new-block.ts`): the AI returns the whole
   block in one html code block and `replaceBlock` swaps it. FIND/REPLACE marks
   are used only for changes to a whole slide, inside a text code block: without

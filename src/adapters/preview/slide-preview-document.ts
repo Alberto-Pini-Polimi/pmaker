@@ -3,6 +3,7 @@ import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
 import editorToolsScript from "../../slide-runtime/editor-tools.js?raw";
 import { readDeckTheme, type DeckTheme } from "../../core/model/deck-theme";
 import { listReplaceableImages } from "../../core/model/replaceable-images";
+import { listReplaceableVideos } from "../../core/model/slide-videos";
 import { buildThemeCss } from "../../features/deck-style/theme-css";
 
 interface ResolvedReference {
@@ -29,7 +30,7 @@ const DROPPED_EDIT_TAGS = new Set([
 const MIME_TYPES: Record<string, string> = {
   ".avif": "image/avif", ".css": "text/css", ".gif": "image/gif",
   ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".js": "text/javascript",
-  ".json": "application/json", ".mp3": "audio/mpeg", ".mp4": "video/mp4",
+  ".json": "application/json", ".m4v": "video/mp4", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".mp4": "video/mp4",
   ".ogg": "audio/ogg", ".otf": "font/otf", ".png": "image/png",
   ".svg": "image/svg+xml", ".ttf": "font/ttf", ".wav": "audio/wav",
   ".webm": "video/webm", ".webp": "image/webp", ".woff": "font/woff",
@@ -52,6 +53,8 @@ export function createSlidePreviewSrcDoc(
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
   listReplaceableImages(parsed).forEach((image, index) => image.setAttribute("data-pmaker-img-index", String(index)));
+  listReplaceableVideos(parsed).forEach((video, index) => video.setAttribute("data-pmaker-video-index", String(index)));
+  deferVideos(parsed, slidePath);
   inlineSlideResources(parsed, document, slidePath);
   injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);
@@ -70,9 +73,10 @@ export function createStandaloneSlideDocument(
   document: PmakerDocument,
   slidePath: string,
   sourceHtml: string,
-  options: { theme?: DeckTheme } = {}
+  options: { theme?: DeckTheme; withoutVideos?: boolean } = {}
 ): Document {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  if (options.withoutVideos) deferVideos(parsed, slidePath);
   inlineSlideResources(parsed, document, slidePath);
   injectThemeStyles(parsed, options.theme ?? readDeckTheme(document));
   injectStepRuntime(parsed);
@@ -96,6 +100,38 @@ function injectStepRuntime(parsed: Document): void {
   script.setAttribute("data-pmaker-steps", "");
   script.textContent = stepRuntimeScript;
   parsed.body.append(script);
+}
+
+/**
+ * Videos are too heavy to be embedded at each refresh of the preview: the
+ * editor sends the files used by the slide once it is loaded ("pmaker:media").
+ */
+function deferVideos(parsed: Document, slidePath: string): void {
+  parsed.querySelectorAll("video[src], video source[src]").forEach((element) => {
+    const reference = resolveReference(element.getAttribute("src") ?? "", slidePath);
+    if (!reference) return;
+    element.setAttribute("data-pmaker-media", reference.path);
+    element.removeAttribute("src");
+  });
+}
+
+const videoBlobs = new WeakMap<Uint8Array, Blob>();
+
+/** The video files a slide uses, for the preview. */
+export function slideVideoFiles(document: PmakerDocument, slidePath: string, sourceHtml: string): Array<{ path: string; blob: Blob }> {
+  if (!/<video\b/i.test(sourceHtml)) return [];
+  const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
+  deferVideos(parsed, slidePath);
+  const paths = new Set([...parsed.querySelectorAll("[data-pmaker-media]")].map((element) => element.getAttribute("data-pmaker-media")));
+  return document.files.filter((file) => paths.has(file.path)).map((file) => {
+    let blob = videoBlobs.get(file.data);
+    if (!blob) {
+      const extension = file.path.slice(file.path.lastIndexOf(".")).toLowerCase();
+      blob = new Blob([file.data as BlobPart], { type: MIME_TYPES[extension] ?? "video/mp4" });
+      videoBlobs.set(file.data, blob);
+    }
+    return { path: file.path, blob };
+  });
 }
 
 function inlineSlideResources(
@@ -262,6 +298,13 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
     ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
     ".pm-ed-toolbar button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #fff; font-size: 16px; cursor: pointer; }",
     ".pm-ed-toolbar button:hover { background: rgba(255,255,255,.16); }",
+    ".pm-ed-toolbar button.pm-ed-wide { width: auto; padding: 0 9px; font-size: 13px; white-space: nowrap; }",
+    ".pm-ed-menu { position: fixed; z-index: 2147483002; display: none; flex-direction: column; min-width: 150px; padding: 4px; border-radius: 8px; background: #0F172A; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
+    ".pm-ed-menu button { padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }",
+    ".pm-ed-menu button:hover, .pm-ed-menu button:focus-visible { background: rgba(255,255,255,.16); outline: none; }",
+    "[data-pm-video]:empty { position: relative; min-height: 90px; }",
+    "[data-pm-video]:empty::after { content: '\u25B6  ' attr(data-pm-video); position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: #fff; background: rgba(15,23,42,.55); font: 600 16px system-ui, sans-serif; text-align: center; border-radius: inherit; }",
+    "body[data-pmaker-presentation] [data-pm-video]:empty::after { display: none; }",
     ".pm-ed-name { padding: 0 8px; color: #93C5FD; }",
     ".pm-ed-guide { position: fixed; z-index: 2147482999; display: none; background: #F43F5E; pointer-events: none; }",
     ".pm-ed-guide-x { top: 0; bottom: 0; width: 1px; }",
