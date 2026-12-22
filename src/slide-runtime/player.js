@@ -35,9 +35,9 @@
   stage.appendChild(laser);
 
   function fit() {
-    var scale = Math.min(window.innerWidth / width, window.innerHeight / height);
-    stage.style.width = width + 'px';
-    stage.style.height = height + 'px';
+    var scale = cinema ? 1 : Math.min(window.innerWidth / width, window.innerHeight / height);
+    stage.style.width = (cinema ? window.innerWidth : width) + 'px';
+    stage.style.height = (cinema ? window.innerHeight : height) + 'px';
     stage.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
   }
 
@@ -116,6 +116,7 @@
 
   function show(target, atEnd) {
     if (target < 0 || target >= slides.length) return;
+    setCinema(false);
     index = target;
     build = 1;
     totalBuilds = 1;
@@ -328,27 +329,44 @@
     }, 1200);
   }
 
-  /* Esc in a full-screen video leaves the full screen of the presentation too:
-     it comes back on the next click or key, when the browser allows it. */
-  var videoWasFullscreen = false;
+  /*
+   * A video enlarged in the slide: the slide gets the whole window, without
+   * the counter and the bar. Esc also makes the browser leave full screen: the
+   * presentation goes back to it at once or, if refused, on the next click.
+   */
+  var cinema = false;
+  var enteredFullscreen = false;
   var wantsFullscreen = false;
-  document.addEventListener('fullscreenchange', function () {
-    if (document.fullscreenElement) {
-      // The page itself was in full screen before the video.
-      videoWasFullscreen = document.fullscreenElement === frame && wasRoot;
-      wasRoot = document.fullscreenElement === document.documentElement;
-      wantsFullscreen = false;
-    } else {
-      wantsFullscreen = videoWasFullscreen;
-      videoWasFullscreen = wasRoot = false;
+  var isEmbedded = deck.embedded && window.parent !== window;
+  function setCinema(on) {
+    if (cinema === on) return;
+    cinema = on;
+    document.body.classList.toggle('is-cinema', on);
+    fit();
+    if (isEmbedded) { window.parent.postMessage({ pmakerPlayer: 'video-zoom', on: on }, '*'); return; }
+    if (on && !isFullscreen() && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(function () { enteredFullscreen = true; }, function () {});
+    } else if (!on && enteredFullscreen && isFullscreen()) {
+      toggleFullscreen();
     }
-  });
-  var wasRoot = false;
-  function restoreFullscreen() {
-    if (deck.embedded && window.parent !== window) window.parent.postMessage({ pmakerPlayer: 'input' }, '*');
-    if (wantsFullscreen && !isFullscreen()) toggleFullscreen();
-    wantsFullscreen = false;
+    if (!on) enteredFullscreen = false;
   }
+  function restoreFullscreen() {
+    if (isEmbedded) { window.parent.postMessage({ pmakerPlayer: 'input' }, '*'); return; }
+    if (!wantsFullscreen || isFullscreen()) return;
+    wantsFullscreen = false;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(function () { wantsFullscreen = true; });
+  }
+  document.addEventListener('fullscreenchange', function () {
+    if (isFullscreen() || !cinema || isEmbedded) return;
+    wantsFullscreen = !enteredFullscreen;
+    enteredFullscreen = false;
+    post({ pmakerPlayer: 'video-key', key: 'Escape' });
+    restoreFullscreen();
+  });
+  if (isEmbedded) window.addEventListener('message', function (event) {
+    if (event.source === window.parent && event.data && event.data.pmakerPlayer === 'video-key') post(event.data);
+  });
 
   frame.addEventListener('load', function () {
     frame.classList.remove('is-loading');
@@ -374,6 +392,8 @@
       // Keyboard and clicks move the slides without bringing the controls back.
       if (message.key !== 'Escape' && message.key.toLowerCase() !== 'f') restoreFullscreen();
       handleKey(message.key);
+    } else if (message.pmakerPlayer === 'video-zoom') {
+      setCinema(message.on === true);
     } else if (message.pmakerPlayer === 'activity') {
       wake();
     } else if (message.slideui === 'build-state') {
@@ -399,6 +419,11 @@
 
   document.addEventListener('keydown', function (event) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (cinema && (event.key === 'Escape' || event.key === ' ' || event.key.toLowerCase() === 'f')) {
+      event.preventDefault();
+      post({ pmakerPlayer: 'video-key', key: event.key });
+      return;
+    }
     if (event.target && event.target.closest && event.target.closest('button') &&
       (event.key === ' ' || event.key === 'Enter')) return;
     if (handleKey(event.key)) event.preventDefault();

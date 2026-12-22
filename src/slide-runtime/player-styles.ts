@@ -17,6 +17,8 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", 
 #pm-controls button:disabled { opacity: .35; cursor: default; }
 #pm-controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #pm-position { min-width: 72px; padding: 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; white-space: pre; }
+body.is-cinema { background: #000; }
+body.is-cinema #pm-controls, body.is-cinema #pm-overlays { display: none; }
 body.is-idle { cursor: none; }
 body.is-idle #pm-controls { opacity: 0; pointer-events: none; }
 #pm-laser { position: absolute; z-index: 5; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle, #ff3b30 0 38%, rgba(255, 59, 48, .45) 39% 62%, rgba(255, 59, 48, 0) 63%); box-shadow: 0 0 18px 6px rgba(255, 59, 48, .45); pointer-events: none; }

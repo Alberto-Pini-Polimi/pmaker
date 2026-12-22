@@ -1929,6 +1929,28 @@ body[data-pmaker-theme="dark"] .context-menu-item.danger:hover:not(:disabled) {
   background: var(--accent);
   color: #fff;
 }
+.next-step {
+  position: absolute;
+  z-index: 25;
+  bottom: 46px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 12px 10px 18px;
+  border: 1px solid #cfe0d7;
+  border-radius: 14px;
+  background: #fff;
+  color: #1c2b24;
+  box-shadow: 0 12px 34px rgba(20, 40, 30, .22);
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+.next-step[hidden] { display: none; }
+.next-step .button { flex: none; white-space: nowrap; }
+.app-shell[data-theme="dark"] .next-step { border-color: #404858; background: #232936; color: #eef2f7; }
 .presentation-hint {
   position: absolute;
   z-index: 30;

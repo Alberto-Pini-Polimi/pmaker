@@ -349,7 +349,10 @@ document is asked once.
   slides poorer.
 - **Add to a block** (`slide-blocks/block-content.ts`): in Arrange, "+ Add" puts a
   text, an image or a video in the selected container, or after the selected text;
-  "Harmonise" opens the block AI dialog with a ready-made request.
+  a bar (`#next-step`) then offers to let the AI adjust the block, in one click.
+- **Enlarged video**: the slides are sandboxed frames, where the browser ignores a
+  nested full screen. `slide-bridge.js` puts the video in the top layer of the slide
+  and `player.js` gives the slide the whole window (`video-zoom`).
 - **Animate** (`slide-blocks/block-motion.ts`, `slide-runtime/motion.css`): in Arrange,
   "Animation" writes `data-pm-motion="rise"…` and `data-step` on the element. The slide
   carries the stylesheet at the end of its body, so that text indexes do not move.

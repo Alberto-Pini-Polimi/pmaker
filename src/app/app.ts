@@ -349,6 +349,11 @@ export function mountApp(root: HTMLElement): void {
                   <div id="annotate-layer" class="annotate-layer" hidden></div>
                 </div>
               </div>
+              <div id="next-step" class="next-step" role="status" aria-live="polite" hidden>
+                <span id="next-step-text"></span>
+                <button type="button" class="button button-primary" id="next-step-adjust"></button>
+                <button type="button" class="button button-secondary" id="next-step-keep" ${i18nText("Leave it as it is")}></button>
+              </div>
               <div id="annotate-panel-host"></div>
               <input id="image-replace-input" type="file" accept="image/*" hidden>
               <input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" hidden>
@@ -427,6 +432,10 @@ export function mountApp(root: HTMLElement): void {
   const cursorPosition = requireElement<HTMLElement>(root, "#cursor-position");
   const previewPanel = requireElement<HTMLElement>(root, ".preview-panel");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
+  const nextStep = requireElement<HTMLElement>(root, "#next-step");
+  const nextStepText = requireElement<HTMLElement>(root, "#next-step-text");
+  const nextStepAdjust = requireElement<HTMLButtonElement>(root, "#next-step-adjust");
+  const nextStepKeep = requireElement<HTMLButtonElement>(root, "#next-step-keep");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
   const notesInput = requireElement<HTMLTextAreaElement>(root, "#slide-notes-input");
   const notesSummary = requireElement<HTMLElement>(root, "#slide-notes-summary");
@@ -550,11 +559,12 @@ export function mountApp(root: HTMLElement): void {
     }
     editor.value = updated;
     updateSource(true);
+    if (target.action === "insert") offerAdjustment(target.slideId, target.blockId, target.kind);
     const heavy = target.kind === "video" && file.size > 100 * 1024 * 1024;
     showMessage(heavy
       ? t("Video added ({size} MB). It makes the .pmaker and the exported HTML heavy: a lighter version is safer for presenting.", { size: Math.round(file.size / 1024 / 1024) })
       : target.action === "insert"
-        ? t("Added. Place it, then “Harmonise” lets the AI tidy up the block.")
+        ? t("Added. Drag it where you want.")
         : target.kind === "video" ? t("Video in place. Ctrl+Z to go back.") : t("Image replaced. Ctrl+Z to go back."), "success");
   }
 
@@ -571,6 +581,7 @@ export function mountApp(root: HTMLElement): void {
     elementToSelect = { blockId, path: added.path, edit: true };
     editor.value = added.html;
     updateSource(true);
+    offerAdjustment(session!.selectedSlideId!, blockId, "text");
     // The person can write in it at once: the keyboard goes to the slide.
     previewFrame.focus();
     showMessage(t("Write your text. Click outside to finish, then drag it where you want."), "success");
@@ -861,25 +872,27 @@ export function mountApp(root: HTMLElement): void {
     }
   }
 
+  function askBlockChange(slideId: string, blockId: string, instruction: string): void {
+    if (!session) return;
+    const startedSession = session;
+    const prompt = blockChangePrompt(slideId, blockId, instruction);
+    void runAiTask(t("Claude is changing the block “{block}”…", { block: blockId }), async (context) => {
+      const answer = await context.ask(BLOCK_SYSTEM_PROMPT, prompt);
+      if (session !== startedSession) {
+        showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+        return;
+      }
+      const before = readSlideHtml(startedSession.document, slideId) ?? "";
+      const html = resolveBlockAnswer(before, blockId, answer);
+      applyBlockHtml(slideId, blockId, before, html);
+      await warnAboutOverlayZones(slideId, html, blockId);
+    });
+  }
+
   const blockAiDialog = mountBlockAiDialog(appShell, {
     connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
     buildPrompt: blockChangePrompt,
-    ask: (slideId, blockId, instruction) => {
-      if (!session) return;
-      const startedSession = session;
-      const prompt = blockChangePrompt(slideId, blockId, instruction);
-      void runAiTask(t("Claude is changing the block “{block}”…", { block: blockId }), async (context) => {
-        const answer = await context.ask(BLOCK_SYSTEM_PROMPT, prompt);
-        if (session !== startedSession) {
-          showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
-          return;
-        }
-        const before = readSlideHtml(startedSession.document, slideId) ?? "";
-        const html = resolveBlockAnswer(before, blockId, answer);
-        applyBlockHtml(slideId, blockId, before, html);
-        await warnAboutOverlayZones(slideId, html, blockId);
-      });
-    },
+    ask: askBlockChange,
     applyAnswer: (slideId, blockId, answer) => {
       if (!session) return;
       const before = readSlideHtml(session.document, slideId) ?? "";
@@ -888,6 +901,45 @@ export function mountApp(root: HTMLElement): void {
       void warnAboutOverlayZones(slideId, html, blockId);
     }
   });
+
+  /* After an addition or a deletion, PMaker offers at once to let the AI adjust the block. */
+  let adjustment: { slideId: string; blockId: string; instruction: string } | undefined;
+  function offerAdjustment(slideId: string, blockId: string, change: "text" | "image" | "video" | "block" | "removed"): void {
+    adjustment = {
+      slideId,
+      blockId,
+      instruction: change === "block"
+        ? t("Integrate this block, just added, into the slide: give it the size, the place and the style that suit the slide, without covering the other elements, and make it appear at the right moment. Keep its texts, images and videos.")
+        : ADJUST_BLOCK()
+    };
+    nextStepText.textContent = {
+      text: t("Text added. The AI can adjust its size, its place and when it appears."),
+      image: t("Image added. The AI can adjust its size, its place and when it appears."),
+      video: t("Video added. The AI can adjust its size, its place and when it appears."),
+      block: t("Block added. The AI can adjust its size, its place and when it appears."),
+      removed: t("Element deleted. The AI can rearrange what remains.")
+    }[change];
+    nextStepAdjust.textContent = "\u2728 " + (aiConnection.isConnected() ? t("Adjust with Claude") : t("Adjust with the AI"));
+    nextStep.hidden = false;
+  }
+  function closeAdjustment(): void {
+    adjustment = undefined;
+    nextStep.hidden = true;
+  }
+  const ADJUST_BLOCK = (): string => t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide, and appears at the right moment. Keep all the texts, images and videos.");
+  nextStepAdjust.addEventListener("click", () => {
+    const wanted = adjustment;
+    closeAdjustment();
+    if (!wanted) return;
+    try {
+      // One click either way: Claude starts, or the prompt is copied and the answer awaited.
+      if (aiConnection.isConnected()) askBlockChange(wanted.slideId, wanted.blockId, wanted.instruction);
+      else blockAiDialog.open(wanted.slideId, wanted.blockId, wanted.instruction, true);
+    } catch (error) {
+      showError(error);
+    }
+  });
+  nextStepKeep.addEventListener("click", closeAdjustment);
 
   /** Rank of the click that reveals a block; 0 when it is visible from the start. */
   function clickOf(html: string, blockId: string): number {
@@ -907,6 +959,7 @@ export function mountApp(root: HTMLElement): void {
     writeSlideFile(slideId, html);
     markDirty();
     if (session.selectedSlideId === slideId) setEditorTool("arrange");
+    if (session.selectedSlideId === slideId) offerAdjustment(slideId, blockId, "block");
     const click = clickOf(html, blockId);
     showMessage(click
       ? t("Block added. It appears on click {n}: “Animation” lets you change that.", { n: click })
@@ -1696,7 +1749,8 @@ export function mountApp(root: HTMLElement): void {
       if (event.source !== frame.contentWindow) return;
       const data = event.data as Record<string, unknown> | null;
       if (data && data["pmakerPlayer"] === "exit") close();
-      if (data && data["pmakerPlayer"] === "input" && wantsFullscreen) restoreFullscreen();
+      if (data && data["pmakerPlayer"] === "video-zoom") videoZoomed = data["on"] === true;
+      if (data && (data["pmakerPlayer"] === "input" || data["pmakerPlayer"] === "video-zoom") && wantsFullscreen) restoreFullscreen();
       if (data && data["pmakerPlayer"] === "presenter-open") presenterOpen = true;
     };
     const onKey = (event: KeyboardEvent): void => {
@@ -1707,21 +1761,18 @@ export function mountApp(root: HTMLElement): void {
     };
     // With the presenter view open, leaving full screen keeps the presentation (Esc closes it).
     let presenterOpen = false;
-    // Esc in a full-screen video leaves every full screen at once: the presentation stays open,
+    // Esc in an enlarged video leaves every full screen at once: the presentation stays open,
     // and goes back to full screen now or, if the browser refuses, on the next click or key.
     let wantsFullscreen = false;
     const restoreFullscreen = (): void => {
       wantsFullscreen = false;
       host.requestFullscreen({ navigationUI: "hide" }).catch(() => { wantsFullscreen = !closed; });
     };
-    let nestedFullscreen = false;
+    let videoZoomed = false;
     const onFullscreenChange = (): void => {
-      if (document.fullscreenElement) {
-        nestedFullscreen = document.fullscreenElement !== host;
-        return;
-      }
-      if (nestedFullscreen) {
-        nestedFullscreen = false;
+      if (document.fullscreenElement) return;
+      if (videoZoomed) {
+        frame.contentWindow?.postMessage({ pmakerPlayer: "video-key", key: "Escape" }, "*");
         restoreFullscreen();
         return;
       }
@@ -2439,6 +2490,7 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    if (slideId !== adjustment?.slideId) closeAdjustment();
     if (slideId !== session.selectedSlideId) annotateMode.reset();
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewStateTimer = undefined;
@@ -2691,7 +2743,7 @@ export function mountApp(root: HTMLElement): void {
           addText: t("Text"),
           addImage: t("Image"),
           addVideo: t("Video"),
-          harmonise: t("Harmonise"),
+          harmonise: t("Adjust with the AI"),
           harmoniseHelp: t("Let the AI tidy up this block after your changes"),
           editText: t("Edit text"),
           editTextHelp: t("You can also double-click the text"),
@@ -2817,6 +2869,8 @@ export function mountApp(root: HTMLElement): void {
           // The preview already shows the new position: no reload.
           // A deletion shifts the element numbers used by text editing: reload.
           updateSource(request["remove"] === true);
+          if (request["remove"] === true && Array.isArray(request["path"])) offerAdjustment(session.selectedSlideId!, request["blockId"], "removed");
+          else if (request["remove"] === true) closeAdjustment();
           if (request["remove"] === true) showMessage(t("Element deleted. Ctrl+Z to go back."), "success");
         }
         return;
@@ -2860,7 +2914,7 @@ export function mountApp(root: HTMLElement): void {
         return;
       }
       if (request["type"] === "pmaker:block-harmonise" && typeof request["blockId"] === "string") {
-        blockAiDialog.open(session.selectedSlideId!, request["blockId"], t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide, and appears at the right moment. Keep all the texts, images and videos."));
+        blockAiDialog.open(session.selectedSlideId!, request["blockId"], ADJUST_BLOCK());
         return;
       }
     }

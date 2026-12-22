@@ -11,8 +11,8 @@ export interface BlockAiDialogHost {
 }
 
 export interface BlockAiDialogHandle {
-  /** `instruction` prefills the request, which the person can still edit. */
-  open(slideId: string, blockId: string, instruction?: string): void;
+  /** `instruction` prefills the request, still editable; `copy` also copies the prompt at once. */
+  open(slideId: string, blockId: string, instruction?: string, copy?: boolean): void;
 }
 
 /** Small window to change one block of a slide with the AI. */
@@ -73,19 +73,25 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
     pasteBox.hidden = !pasteBox.hidden;
     if (!pasteBox.hidden) pasteArea.focus();
   });
-  dialog.querySelector(".block-ai-copy")!.addEventListener("click", async () => {
+  async function copyPrompt(): Promise<void> {
     const value = requireInstruction();
     if (!value || !target) return;
     try {
       await navigator.clipboard.writeText(host.buildPrompt(target.slideId, target.blockId, value));
       pasteBox.hidden = false;
       pasteArea.focus();
-      setStatus(t("Prompt copied. Paste the AI's answer below."), "success");
+      setStatus(t("Prompt copied. Paste it in your AI, then paste its answer here: PMaker applies it at once."), "success");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");
     }
-  });
-  dialog.querySelector(".block-ai-apply")!.addEventListener("click", () => {
+  }
+  dialog.querySelector(".block-ai-copy")!.addEventListener("click", () => void copyPrompt());
+  dialog.querySelector(".block-ai-apply")!.addEventListener("click", applyPasted);
+  // Pasting the answer is enough, no other click is needed.
+  pasteArea.addEventListener("paste", () => window.setTimeout(() => {
+    if (target && pasteArea.value.includes(`data-pm-block="${target.blockId}"`) && !pasteArea.value.includes("OUTPUT FORMAT")) applyPasted();
+  }));
+  function applyPasted(): void {
     if (!target) return;
     try {
       host.applyAnswer(target.slideId, target.blockId, pasteArea.value);
@@ -94,7 +100,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");
     }
-  });
+  }
   askButton.addEventListener("click", () => {
     const value = requireInstruction();
     if (!value || !target) return;
@@ -103,7 +109,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
   });
 
   return {
-    open(slideId, blockId, preset) {
+    open(slideId, blockId, preset, copy) {
       const changed = !target || target.slideId !== slideId || target.blockId !== blockId;
       target = { slideId, blockId };
       applyTranslations(dialog);
@@ -117,7 +123,8 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
       if (preset) instruction.value = preset;
       setStatus("");
       if (!dialog.open) dialog.showModal();
-      instruction.focus();
+      if (copy) copyPrompt();
+      else instruction.focus();
     }
   };
 }

@@ -54,6 +54,7 @@ export function createSlidePreviewSrcDoc(
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
   listReplaceableImages(parsed).forEach((image, index) => image.setAttribute("data-pmaker-img-index", String(index)));
+  parsed.querySelectorAll("video").forEach((video) => video.setAttribute("controlslist", "nofullscreen"));
   listReplaceableVideos(parsed).forEach((video, index) => video.setAttribute("data-pmaker-video-index", String(index)));
   deferVideos(parsed, slidePath);
   inlineSlideResources(parsed, document, slidePath);
