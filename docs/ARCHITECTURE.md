@@ -301,3 +301,9 @@ document is asked once.
 - Changing the style or palette restyles every slide (CSS variables), the bands (theme colours) and the counter (`restyleCounterColors`).
 - Animation: the theme also carries a pure-CSS animation kit (`MOTION_KIT` in `theme-css.ts`: entrances `pm-anim-rise/fade/zoom/slide/grow-x/grow-y/draw`, ambient loops `pm-anim-float/pulse/orbit/wave/flow/glow`, `pm-delay-1…6`). An entrance inside a hidden step waits for the step to be revealed. The animation level (0 static … 3 rich) and "reveal step by step" are chosen with a slider in the 3-step window and the AI prompt (`animation-control.ts`, remembered in localStorage). Each animated illustration is its own block (`data-pm-block="anim-…"`), so it can be changed with the block AI.
 - Styles created by the user or the AI are kept in "Your styles" (theme.json `savedStyles` + localStorage `pmaker-saved-styles`).
+
+## Presenting (phase 6)
+
+- Speaker notes: `src/core/model/slide-notes.ts`. Slides from "Create in 3 steps" keep their notes in `pmaker/content.json` (Content step); other slides use `pmaker/notes.json`. Edited under the preview ("Speaker notes"). Notes do not mark a design as outdated.
+- The exported player (`player.js`) carries the notes, each slide's presenter, the presenter view (`presenter.js` + `presenter-styles.ts`, embedded in the deck data) and translated labels. Keys: P presenter view (second window: current and next slide or step, notes with A−/A+, presenter, clock, timer, laser, overview), G overview grid, digits + Enter jump to a slide. The presenter view drives the player with postMessage; the laser is drawn in the player's stage.
+- Present in the app uses the same player; with the presenter view open, leaving full screen keeps the presentation open (Esc closes it).

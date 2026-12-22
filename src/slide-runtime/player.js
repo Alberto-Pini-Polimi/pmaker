@@ -21,6 +21,18 @@
   var totalBuilds = 1;
   var revealEnd = false;
   var idleTimer = 0;
+  var labels = deck.labels || {};
+  var gridElement = document.getElementById('pm-grid');
+  var gotoElement = document.getElementById('pm-goto');
+  var presenterButton = document.getElementById('pm-presenter');
+  var gridButton = document.getElementById('pm-grid-toggle');
+  var presenterWindow = null;
+  var gotoBuffer = '';
+  var gotoTimer = 0;
+  var laser = document.createElement('div');
+  laser.id = 'pm-laser';
+  laser.hidden = true;
+  stage.appendChild(laser);
 
   function fit() {
     var scale = Math.min(window.innerWidth / width, window.innerHeight / height);
@@ -86,7 +98,15 @@
     });
   }
 
+  function syncPresenter() {
+    if (!presenterWindow || presenterWindow.closed) { presenterWindow = null; return; }
+    try {
+      presenterWindow.postMessage({ pmPresenter: 'state', index: index, build: build, totalBuilds: totalBuilds }, '*');
+    } catch (error) { presenterWindow = null; }
+  }
+
   function updateControls() {
+    syncPresenter();
     var text = (index + 1) + ' / ' + slides.length;
     if (totalBuilds > 1) text += '  ·  ' + (build - 1) + '/' + (totalBuilds - 1);
     position.textContent = text;
@@ -143,8 +163,145 @@
     }
   }
 
+  /* Overview grid: every slide as a thumbnail; click one to jump to it. */
+  function buildGrid() {
+    if (gridElement.childElementCount) return;
+    var list = document.createElement('div');
+    list.className = 'pm-grid-list';
+    slides.forEach(function (slide, slideIndex) {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'pm-grid-item';
+      item.dataset.index = String(slideIndex);
+      var screen = document.createElement('span');
+      screen.className = 'pm-grid-screen';
+      screen.style.aspectRatio = width + ' / ' + height;
+      var thumb = document.createElement('iframe');
+      thumb.setAttribute('sandbox', '');
+      thumb.setAttribute('tabindex', '-1');
+      thumb.setAttribute('aria-hidden', 'true');
+      thumb.loading = 'lazy';
+      thumb.style.width = width + 'px';
+      thumb.style.height = height + 'px';
+      thumb.srcdoc = slide.html;
+      screen.appendChild(thumb);
+      var caption = document.createElement('span');
+      caption.className = 'pm-grid-caption';
+      caption.textContent = pad(slideIndex + 1) + '  ' + (slide.title || '');
+      item.appendChild(screen);
+      item.appendChild(caption);
+      item.addEventListener('click', function () {
+        closeGrid();
+        show(slideIndex, false);
+      });
+      list.appendChild(item);
+    });
+    gridElement.appendChild(list);
+  }
+
+  function scaleGrid() {
+    gridElement.querySelectorAll('.pm-grid-screen').forEach(function (screen) {
+      var thumb = screen.firstChild;
+      thumb.style.transform = 'scale(' + (screen.clientWidth / width) + ')';
+    });
+  }
+
+  function openGrid() {
+    buildGrid();
+    gridElement.hidden = false;
+    document.body.classList.add('has-grid');
+    gridElement.querySelectorAll('.pm-grid-item').forEach(function (item) {
+      item.classList.toggle('is-current', Number(item.dataset.index) === index);
+    });
+    scaleGrid();
+    var current = gridElement.querySelector('.pm-grid-item.is-current');
+    if (current) { current.scrollIntoView({ block: 'center' }); current.focus(); }
+  }
+
+  function closeGrid() {
+    gridElement.hidden = true;
+    document.body.classList.remove('has-grid');
+    frame.focus();
+  }
+
+  /* Type a slide number, then Enter, to jump to it. */
+  function typeDigit(digit) {
+    gotoBuffer = (gotoBuffer + digit).slice(-4);
+    gotoElement.textContent = (labels.goTo || 'Go to slide') + ' ' + gotoBuffer;
+    gotoElement.hidden = false;
+    window.clearTimeout(gotoTimer);
+    gotoTimer = window.setTimeout(clearGoto, 2500);
+  }
+
+  function clearGoto() {
+    gotoBuffer = '';
+    gotoElement.hidden = true;
+  }
+
+  function jumpToTyped() {
+    var number = parseInt(gotoBuffer, 10);
+    clearGoto();
+    if (isFinite(number) && number >= 1 && number <= slides.length) show(number - 1, false);
+  }
+
+  /* Presenter view: a second window with current and next slide, notes and timer. */
+  function openPresenter() {
+    if (presenterWindow && !presenterWindow.closed) { presenterWindow.focus(); syncPresenter(); return; }
+    var source = JSON.stringify({ deck: deck, index: index, build: build, totalBuilds: totalBuilds })
+      .replace(/</g, '\\u003c');
+    var html = '<!doctype html><html lang="' + (deck.language || 'en') + '"><head><meta charset="utf-8">' +
+      '<title>' + escapeHtml((labels.presenterView || 'Presenter view').replace(/\s*\(.\)$/, '') + ' · ' + (deck.title || 'PMaker')) + '</title>' +
+      '<style>' + deck.presenterCss + '</style></head><body>' +
+      '<script type="application/json" id="pm-presenter-data">' + source + '</' + 'script>' +
+      '<script>' + deck.presenterSource + '</' + 'script></body></html>';
+    var features = 'popup,width=1280,height=800';
+    var opened = null;
+    try {
+      opened = window.open('', 'pmaker-presenter', features);
+      if (opened) {
+        opened.document.open();
+        opened.document.write(html);
+        opened.document.close();
+      }
+    } catch (error) {
+      try {
+        opened = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), 'pmaker-presenter', features);
+      } catch (ignored) { opened = null; }
+    }
+    if (!opened) {
+      typeMessage(labels.popupBlocked || 'Pop-ups are blocked.');
+      return;
+    }
+    presenterWindow = opened;
+    // Opening a window makes the browser leave full screen: PMaker must keep the presentation open.
+    if (deck.embedded && window.parent !== window) window.parent.postMessage({ pmakerPlayer: 'presenter-open' }, '*');
+  }
+
+  function typeMessage(text) {
+    gotoElement.textContent = text;
+    gotoElement.hidden = false;
+    window.clearTimeout(gotoTimer);
+    gotoTimer = window.setTimeout(clearGoto, 4000);
+  }
+
+  function showLaser(x, y, on) {
+    laser.hidden = !on;
+    if (!on) return;
+    laser.style.left = (x * width) + 'px';
+    laser.style.top = (y * height) + 'px';
+  }
+
   function handleKey(key) {
+    if (!gridElement.hidden) {
+      if (key === 'Escape' || key === 'g' || key === 'G') { closeGrid(); return true; }
+      return false;
+    }
+    if (/^[0-9]$/.test(key)) { typeDigit(key); return true; }
+    if (key === 'Enter' && gotoBuffer) { jumpToTyped(); return true; }
+    if (key === 'Escape' && gotoBuffer) { clearGoto(); return true; }
     switch (key) {
+      case 'g': case 'G': openGrid(); return true;
+      case 'p': case 'P': openPresenter(); return true;
       case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter':
         next(); return true;
       case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
@@ -178,6 +335,16 @@
   });
 
   window.addEventListener('message', function (event) {
+    if (presenterWindow && event.source === presenterWindow) {
+      var command = event.data;
+      if (!command || typeof command !== 'object') return;
+      if (command.pmPresenter === 'hello') syncPresenter();
+      else if (command.pmPresenter === 'next') next();
+      else if (command.pmPresenter === 'previous') previous();
+      else if (command.pmPresenter === 'goto' && isFinite(command.index)) show(Math.max(0, Math.min(slides.length - 1, Math.round(command.index))), false);
+      else if (command.pmPresenter === 'laser') showLaser(Number(command.x), Number(command.y), Boolean(command.on));
+      return;
+    }
     if (event.source !== frame.contentWindow) return;
     var message = event.data;
     if (!message || typeof message !== 'object') return;
@@ -217,6 +384,13 @@
   previousButton.addEventListener('click', function () { previous(); });
   nextButton.addEventListener('click', function () { next(); });
   fullscreenButton.addEventListener('click', toggleFullscreen);
+  if (gridButton) gridButton.addEventListener('click', openGrid);
+  if (presenterButton) presenterButton.addEventListener('click', openPresenter);
+  gridElement.addEventListener('click', function (event) { if (event.target === gridElement) closeGrid(); });
+  window.addEventListener('resize', function () { if (!gridElement.hidden) scaleGrid(); });
+  window.addEventListener('beforeunload', function () {
+    if (presenterWindow && !presenterWindow.closed) presenterWindow.close();
+  });
   document.addEventListener('pointermove', wake);
   window.addEventListener('resize', fit);
 

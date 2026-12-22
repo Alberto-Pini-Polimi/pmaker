@@ -19,5 +19,18 @@ body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", 
 #pm-position { min-width: 72px; padding: 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; white-space: pre; }
 body.is-idle { cursor: none; }
 body.is-idle #pm-controls { opacity: 0; pointer-events: none; }
+#pm-laser { position: absolute; z-index: 5; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle, #ff3b30 0 38%, rgba(255, 59, 48, .45) 39% 62%, rgba(255, 59, 48, 0) 63%); box-shadow: 0 0 18px 6px rgba(255, 59, 48, .45); pointer-events: none; }
+#pm-grid { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: 28px; background: rgba(11, 13, 16, .94); }
+#pm-grid[hidden], #pm-goto[hidden], #pm-laser[hidden] { display: none; }
+.pm-grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; max-width: 1500px; margin: 0 auto; }
+.pm-grid-item { display: grid; gap: 7px; padding: 0; border: 0; background: none; color: #d9dce2; font: 600 12px/1.3 Inter, ui-sans-serif, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.pm-grid-screen { position: relative; display: block; overflow: hidden; border-radius: 6px; background: #fff; outline: 2px solid transparent; outline-offset: 3px; }
+.pm-grid-screen iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: top left; pointer-events: none; }
+.pm-grid-caption { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.pm-grid-item:hover .pm-grid-screen, .pm-grid-item:focus-visible .pm-grid-screen { outline-color: rgba(255, 255, 255, .55); }
+.pm-grid-item.is-current .pm-grid-screen { outline-color: #4ade80; }
+.pm-grid-item:focus-visible { outline: none; }
+#pm-goto { position: fixed; left: 50%; top: 22px; z-index: 11; padding: 9px 16px; border-radius: 10px; background: rgba(20, 22, 26, .9); color: #fff; font: 600 15px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; transform: translateX(-50%); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+body.has-grid #pm-controls { display: none; }
 @media print { #pm-controls { display: none; } }
 `;

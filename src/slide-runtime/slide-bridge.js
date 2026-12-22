@@ -7,7 +7,8 @@
 (function () {
   if (window.parent === window) return;
   var KEYS = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'ArrowUp',
-    'PageUp', 'Backspace', 'Home', 'End', 'f', 'F', 'Escape'];
+    'PageUp', 'Backspace', 'Home', 'End', 'f', 'F', 'Escape',
+    'g', 'G', 'p', 'P', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
   var INTERACTIVE = 'a[href],button,input,textarea,select,label,summary,video,audio,' +
     '[contenteditable],[role="button"],[data-pmaker-interactive]';
   var lastActivity = 0;

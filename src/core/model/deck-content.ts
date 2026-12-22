@@ -72,8 +72,10 @@ export function contentFields(content: SlideContentFields): SlideContentFields {
   return { title: content.title, points: [...content.points], data: [...content.data], notes: content.notes };
 }
 
+/** True when what the slide shows is unchanged (speaker notes are not shown, so they do not count). */
 export function sameContentFields(left: SlideContentFields, right: SlideContentFields): boolean {
-  return JSON.stringify(contentFields(left)) === JSON.stringify(contentFields(right));
+  const shown = (content: SlideContentFields) => JSON.stringify({ ...contentFields(content), notes: "" });
+  return shown(left) === shown(right);
 }
 
 function sanitizeDeckContent(value: unknown): DeckContent {

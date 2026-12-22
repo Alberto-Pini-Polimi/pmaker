@@ -60,6 +60,7 @@ import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
 import { buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
 import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
+import { readSlideNotes, writeSlideNotes } from "../core/model/slide-notes";
 import { loadAnimationChoice } from "../features/ai-prompt/animation-control";
 import { applyBandProposal } from "../features/presentation-overlays/band-proposal";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
@@ -75,7 +76,7 @@ import {
 } from "../core/use-cases/document-history";
 import { clearDraft, loadDraft, saveDraft, type StoredDraft } from "../adapters/recovery/draft-store";
 import { openHtmlExportDialog, type HtmlExportAction } from "../features/html-export/html-export-dialog";
-import { exportPresentationHtml } from "../adapters/export/html-presentation-export";
+import { exportPresentationHtml, type HtmlExportLabels } from "../adapters/export/html-presentation-export";
 import { saveHtmlFile } from "../adapters/export/save-html-file";
 import type { ExportScope } from "../core/use-cases/export-selection";
 import { openNewPresentationDialog } from "../features/new-presentation/new-presentation-dialog";
@@ -319,6 +320,10 @@ export function mountApp(root: HTMLElement): void {
                   <div id="presentation-overlay-layer" class="presentation-overlay-layer" ${i18nAttr("aria-label", "Presentation overlays")}></div>
                 </div>
               </div>
+              <details class="slide-notes" id="slide-notes">
+                <summary><span ${i18nText("Speaker notes")}></span><small id="slide-notes-summary"></small></summary>
+                <textarea id="slide-notes-input" rows="4" ${i18nAttr("placeholder", "What you will say on this slide. Shown in the presenter view, never on the slide.")}></textarea>
+              </details>
               <div id="presentation-hint" class="presentation-hint" role="status" aria-live="polite" hidden ${i18nText("Press Esc to return to the editor")}></div>
             </section>
           </div>
@@ -391,6 +396,8 @@ export function mountApp(root: HTMLElement): void {
   const previewPanel = requireElement<HTMLElement>(root, ".preview-panel");
   const previewFrame = requireElement<HTMLIFrameElement>(root, "#slide-preview");
   const previewStage = requireElement<HTMLElement>(root, "#preview-stage");
+  const notesInput = requireElement<HTMLTextAreaElement>(root, "#slide-notes-input");
+  const notesSummary = requireElement<HTMLElement>(root, "#slide-notes-summary");
   const presentationOverlayLayer = requireElement<HTMLElement>(root, "#presentation-overlay-layer");
   const presentationHint = requireElement<HTMLElement>(root, "#presentation-hint");
   const previewPreviousButton = requireElement<HTMLButtonElement>(root, "#preview-previous");
@@ -1019,6 +1026,55 @@ export function mountApp(root: HTMLElement): void {
     bandSectionsHandle = undefined;
   }
 
+  function playerLabels(): HtmlExportLabels {
+    return {
+      previous: t("Previous"),
+      next: t("Next"),
+      fullscreen: t("Full screen (F)"),
+      controls: t("Presentation controls"),
+      presenter: {
+        presenterView: t("Presenter view (P)"),
+        overview: t("Overview (G)"),
+        goTo: t("Go to slide"),
+        current: t("Current slide"),
+        nextSlide: t("Next"),
+        end: t("End of the presentation"),
+        notes: t("Speaker notes"),
+        noNotes: t("No notes for this slide."),
+        timer: t("Timer"),
+        start: t("Start"),
+        pause: t("Pause"),
+        reset: t("Reset"),
+        laser: t("Laser (L)"),
+        laserHint: t("Move the mouse over the slide to point."),
+        step: t("Step"),
+        popupBlocked: t("The presenter view was blocked: allow pop-ups for this page.")
+      }
+    };
+  }
+
+  function refreshNotesField(): void {
+    const slideId = session?.selectedSlideId;
+    notesInput.disabled = !slideId;
+    if (document.activeElement === notesInput && notesInput.dataset.slide === slideId) return;
+    notesInput.dataset.slide = slideId ?? "";
+    notesInput.value = session && slideId ? readSlideNotes(session.document, slideId) : "";
+    updateNotesSummary();
+  }
+
+  function updateNotesSummary(): void {
+    const text = notesInput.value.trim();
+    notesSummary.textContent = text ? (text.length > 70 ? text.slice(0, 70) + "…" : text).replace(/\s+/g, " ") : t("None");
+  }
+
+  notesInput.addEventListener("input", () => {
+    const slideId = notesInput.dataset.slide;
+    if (!session || !slideId) return;
+    writeSlideNotes(session.document, slideId, notesInput.value);
+    updateNotesSummary();
+    markDirty(`notes:${slideId}`);
+  });
+
   function saveOverlayLogo(type: "header" | "footer", fileName: string, bytes: Uint8Array): string {
     const extension = (/\.(png|jpe?g|svg|webp)$/i.exec(fileName)?.[1] ?? "png").toLowerCase();
     const path = `assets/overlays/${type}-logo-${Date.now().toString(36)}.${extension}`;
@@ -1086,6 +1142,7 @@ export function mountApp(root: HTMLElement): void {
     }
 
     bandSectionsHandle?.refresh();
+    refreshNotesField();
     const overlays = getPresentationSettings(session.document.manifest).overlays;
     const selectedSlideId = session.selectedSlideId;
     for (const overlay of overlays) {
@@ -1291,12 +1348,7 @@ export function mountApp(root: HTMLElement): void {
       html = exportPresentationHtml(session.document, {
         scope: { kind: "all" },
         language: session.document.manifest.language ?? getLanguage(),
-        labels: {
-          previous: t("Previous"),
-          next: t("Next"),
-          fullscreen: t("Full screen (F)"),
-          controls: t("Presentation controls")
-        },
+        labels: playerLabels(),
         embedded: true
       }).html;
     } catch (error) {
@@ -1334,6 +1386,7 @@ export function mountApp(root: HTMLElement): void {
       if (event.source !== frame.contentWindow) return;
       const data = event.data as Record<string, unknown> | null;
       if (data && data["pmakerPlayer"] === "exit") close();
+      if (data && data["pmakerPlayer"] === "presenter-open") presenterOpen = true;
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
@@ -1341,8 +1394,10 @@ export function mountApp(root: HTMLElement): void {
         close();
       }
     };
+    // With the presenter view open, leaving full screen keeps the presentation (Esc closes it).
+    let presenterOpen = false;
     const onFullscreenChange = (): void => {
-      if (!document.fullscreenElement) close();
+      if (!document.fullscreenElement && !presenterOpen) close();
     };
     window.addEventListener("message", onMessage);
     window.addEventListener("keydown", onKey, true);
@@ -1717,12 +1772,7 @@ export function mountApp(root: HTMLElement): void {
       const result = exportPresentationHtml(session.document, {
         scope,
         language: session.document.manifest.language ?? getLanguage(),
-        labels: {
-          previous: t("Previous"),
-          next: t("Next"),
-          fullscreen: t("Full screen (F)"),
-          controls: t("Presentation controls")
-        }
+        labels: playerLabels()
       });
       const blob = new Blob([result.html], { type: "text/html" });
       const notes: string[] = [];

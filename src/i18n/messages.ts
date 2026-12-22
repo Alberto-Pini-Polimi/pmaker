@@ -552,7 +552,23 @@ export const messages = {
   "Static": { fr: "Statique", it: "Statico" },
   "Balanced": { fr: "Équilibré", it: "Equilibrato" },
   "Animation level": { fr: "Niveau d'animation", it: "Livello di animazione" },
-  "Reveal step by step (click or arrow keys)": { fr: "Révéler étape par étape (clic ou flèches)", it: "Rivelare passo dopo passo (clic o frecce)" }
+  "Reveal step by step (click or arrow keys)": { fr: "Révéler étape par étape (clic ou flèches)", it: "Rivelare passo dopo passo (clic o frecce)" },
+  "Current slide": { fr: "Slide en cours", it: "Slide corrente" },
+  "End of the presentation": { fr: "Fin de la présentation", it: "Fine della presentazione" },
+  "Go to slide": { fr: "Aller à la slide", it: "Vai alla slide" },
+  "Laser (L)": { fr: "Laser (L)", it: "Laser (L)" },
+  "Move the mouse over the slide to point.": { fr: "Passez la souris sur la slide pour pointer.", it: "Passate il mouse sulla slide per indicare." },
+  "No notes for this slide.": { fr: "Pas de notes pour cette slide.", it: "Nessuna nota per questa slide." },
+  "None": { fr: "Aucune", it: "Nessuna" },
+  "Overview (G)": { fr: "Vue d'ensemble (G)", it: "Panoramica (G)" },
+  "Pause": { fr: "Pause", it: "Pausa" },
+  "Presenter view (P)": { fr: "Vue relateur (P)", it: "Vista relatore (P)" },
+  "Reset": { fr: "Remettre à zéro", it: "Azzera" },
+  "Start": { fr: "Démarrer", it: "Avvia" },
+  "Step": { fr: "Étape", it: "Passo" },
+  "The presenter view was blocked: allow pop-ups for this page.": { fr: "La vue relateur a été bloquée : autorisez les fenêtres pop-up pour cette page.", it: "La vista relatore è stata bloccata: consentite i pop-up per questa pagina." },
+  "Timer": { fr: "Minuteur", it: "Timer" },
+  "What you will say on this slide. Shown in the presenter view, never on the slide.": { fr: "Ce que vous direz sur cette slide. Affiché dans la vue relateur, jamais sur la slide.", it: "Ciò che direte su questa slide. Mostrato nella vista relatore, mai sulla slide." }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

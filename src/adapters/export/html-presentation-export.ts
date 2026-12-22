@@ -1,5 +1,5 @@
 import type { PmakerDocument } from "../../core/model/pmaker-document";
-import { getPresentationSettings } from "../../core/model/deck-manifest";
+import { effectivePresenterId, getPresentationSettings } from "../../core/model/deck-manifest";
 import { getPresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
 import { selectSlidesForExport, type ExportScope } from "../../core/use-cases/export-selection";
 import { createStandaloneSlideDocument } from "../preview/slide-preview-document";
@@ -9,6 +9,9 @@ import { hasDeckTheme, readDeckTheme } from "../../core/model/deck-theme";
 import { themeBodyFont } from "../../features/deck-style/theme-css";
 import { fileDataUrl } from "../preview/slide-preview-document";
 import playerScript from "../../slide-runtime/player.js?raw";
+import presenterScript from "../../slide-runtime/presenter.js?raw";
+import { presenterStyles } from "../../slide-runtime/presenter-styles";
+import { readAllSlideNotes } from "../../core/model/slide-notes";
 import { playerStyles } from "../../slide-runtime/player-styles";
 import slideBridgeScript from "../../slide-runtime/slide-bridge.js?raw";
 
@@ -17,7 +20,47 @@ export interface HtmlExportLabels {
   next: string;
   fullscreen: string;
   controls: string;
+  /** Presenter view, overview grid and jump labels (English when missing). */
+  presenter?: Partial<PresenterLabels>;
 }
+
+export interface PresenterLabels {
+  presenterView: string;
+  overview: string;
+  goTo: string;
+  current: string;
+  nextSlide: string;
+  end: string;
+  notes: string;
+  noNotes: string;
+  timer: string;
+  start: string;
+  pause: string;
+  reset: string;
+  laser: string;
+  laserHint: string;
+  step: string;
+  popupBlocked: string;
+}
+
+const DEFAULT_PRESENTER_LABELS: PresenterLabels = {
+  presenterView: "Presenter view (P)",
+  overview: "Overview (G)",
+  goTo: "Go to slide",
+  current: "Current slide",
+  nextSlide: "Next",
+  end: "End of the presentation",
+  notes: "Notes",
+  noNotes: "No notes for this slide.",
+  timer: "Timer",
+  start: "Start",
+  pause: "Pause",
+  reset: "Reset",
+  laser: "Laser (L)",
+  laserHint: "Move the mouse over the slide to point.",
+  step: "Step",
+  popupBlocked: "The presenter view was blocked: allow pop-ups for this page."
+};
 
 export interface HtmlExportOptions {
   scope: ExportScope;
@@ -52,7 +95,17 @@ export function exportPresentationHtml(
   const selected = selectSlidesForExport(manifest, options.scope);
   const externalHosts = new Set<string>();
   const missingSlides: string[] = [];
-  const slides: Array<{ id: string; title: string; chapter: string; html: string }> = [];
+  const slides: Array<{ id: string; title: string; chapter: string; html: string; notes: string; presenter?: { name: string; color: string } }> = [];
+  const notes = readAllSlideNotes(document);
+  const presenters = new Map((manifest.presenters ?? []).map((presenter) => [presenter.id, presenter]));
+
+  function presenterFor(chapterId: string, slideId: string): { name: string; color: string } | undefined {
+    const chapter = manifest.chapters.find((candidate) => candidate.id === chapterId);
+    const slide = chapter?.slides.find((candidate) => candidate.id === slideId);
+    const id = chapter && slide ? effectivePresenterId(chapter, slide) : undefined;
+    const presenter = id ? presenters.get(id) : undefined;
+    return presenter ? { name: presenter.name, color: presenter.color } : undefined;
+  }
 
   for (const entry of selected) {
     const file = document.files.find((candidate) => candidate.path === entry.slide.file);
@@ -77,7 +130,9 @@ export function exportPresentationHtml(
       id: entry.slide.id,
       title: entry.slide.title ?? "",
       chapter: entry.chapterTitle,
-      html: "<!doctype html>\n" + parsed.documentElement.outerHTML
+      html: "<!doctype html>\n" + parsed.documentElement.outerHTML,
+      notes: notes[entry.slide.id] ?? "",
+      presenter: presenterFor(entry.chapterId, entry.slide.id)
     });
   }
 
@@ -104,6 +159,9 @@ export function exportPresentationHtml(
 
   const deckData = {
     title: manifest.title,
+    labels: { ...DEFAULT_PRESENTER_LABELS, ...options.labels.presenter },
+    presenterSource: presenterScript,
+    presenterCss: presenterStyles,
     language: options.language ?? manifest.language ?? "en",
     embedded: options.embedded === true,
     slideSize: manifest.slideSize,
@@ -113,6 +171,7 @@ export function exportPresentationHtml(
   };
 
   const labels = options.labels;
+  const presenterLabels: PresenterLabels = { ...DEFAULT_PRESENTER_LABELS, ...options.labels.presenter };
   const title = manifest.title.trim() || "PMaker";
   const html = `<!doctype html>
 <html lang="${escapeAttribute(options.language ?? "en")}">
@@ -134,8 +193,12 @@ ${playerStyles}
 <button id="pm-previous" type="button" title="${escapeAttribute(labels.previous)}" aria-label="${escapeAttribute(labels.previous)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>
 <span id="pm-position" aria-live="polite"></span>
 <button id="pm-next" type="button" title="${escapeAttribute(labels.next)}" aria-label="${escapeAttribute(labels.next)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button>
+<button id="pm-grid-toggle" type="button" title="${escapeAttribute(presenterLabels.overview)}" aria-label="${escapeAttribute(presenterLabels.overview)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+<button id="pm-presenter" type="button" title="${escapeAttribute(presenterLabels.presenterView)}" aria-label="${escapeAttribute(presenterLabels.presenterView)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12v9H3zM17 8h4v9h-8M7 18h4"/></svg></button>
 <button id="pm-fullscreen" type="button" title="${escapeAttribute(labels.fullscreen)}" aria-label="${escapeAttribute(labels.fullscreen)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </nav>
+<div id="pm-grid" hidden></div>
+<div id="pm-goto" hidden></div>
 <script type="application/json" id="pm-deck">${serializeJsonForScript(deckData)}</script>
 <script>
 ${playerScript}
