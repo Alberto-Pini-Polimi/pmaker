@@ -91,13 +91,13 @@ function createInitialSlideHtml(title: string, labels: EmptyDocumentLabels): str
       body {
         display: grid;
         place-items: center;
-        background: #f7f7fb;
-        color: #242435;
-        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        background: var(--pm-bg, #f7f7fb);
+        color: var(--pm-text, #242435);
+        font-family: var(--pm-font-body, Inter, ui-sans-serif, system-ui, sans-serif);
       }
       main { width: 900px; }
       .eyebrow {
-        color: #777e8d;
+        color: var(--pm-muted, #777e8d);
         font-size: 15px;
         font-weight: 700;
         letter-spacing: 2px;
@@ -105,18 +105,19 @@ function createInitialSlideHtml(title: string, labels: EmptyDocumentLabels): str
       }
       h1 {
         margin: 22px 0 16px;
+        font-family: var(--pm-font-heading, inherit);
         font-size: 76px;
         letter-spacing: -4px;
         line-height: 1;
       }
-      p { color: #777e8d; font-size: 24px; }
+      p { color: var(--pm-muted, #777e8d); font-size: 24px; }
     </style>
   </head>
   <body>
     <main>
-      <div class="eyebrow">${escapeHtml(labels.eyebrow)}</div>
-      <h1>${escapeHtml(title || labels.heading)}</h1>
-      <p>${escapeHtml(labels.body)}</p>
+      <div class="eyebrow" data-pm-block="eyebrow">${escapeHtml(labels.eyebrow)}</div>
+      <h1 data-pm-block="title">${escapeHtml(title || labels.heading)}</h1>
+      <p data-pm-block="subtitle">${escapeHtml(labels.body)}</p>
     </main>
   </body>
 </html>

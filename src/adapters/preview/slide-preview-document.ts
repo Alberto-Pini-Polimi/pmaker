@@ -1,5 +1,7 @@
 import type { PmakerDocument } from "../../core/model/pmaker-document";
 import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
+import { readDeckTheme, type DeckTheme } from "../../core/model/deck-theme";
+import { buildThemeCss } from "../../features/deck-style/theme-css";
 
 interface ResolvedReference {
   path: string;
@@ -47,6 +49,7 @@ export function createSlidePreviewSrcDoc(
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
   inlineSlideResources(parsed, document, slidePath);
+  injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);
   injectPreviewTextEditing(parsed, slideId, previewRevision);
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
@@ -60,12 +63,25 @@ export function createSlidePreviewSrcDoc(
 export function createStandaloneSlideDocument(
   document: PmakerDocument,
   slidePath: string,
-  sourceHtml: string
+  sourceHtml: string,
+  options: { theme?: DeckTheme } = {}
 ): Document {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   inlineSlideResources(parsed, document, slidePath);
+  injectThemeStyles(parsed, options.theme ?? readDeckTheme(document));
   injectStepRuntime(parsed);
   return parsed;
+}
+
+/**
+ * Puts the global style (variables + component catalog) first in the head,
+ * so the slide's own CSS can still refine it.
+ */
+function injectThemeStyles(parsed: Document, theme: DeckTheme): void {
+  const style = parsed.createElement("style");
+  style.setAttribute("data-pmaker-theme", theme.graphicStyle);
+  style.textContent = buildThemeCss(theme);
+  parsed.head.prepend(style);
 }
 
 /** Adds PMaker's native data-step runtime at the end of the slide. */

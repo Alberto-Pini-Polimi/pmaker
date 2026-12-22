@@ -56,6 +56,9 @@ import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
 import { mountCreationDialog } from "../features/three-step/creation-dialog";
+import { describeStyleSystem } from "../features/deck-style/theme-css";
+import { mountStyleDialog } from "../features/deck-style/style-dialog";
+import { createDefaultTheme, hasDeckTheme, readDeckTheme, writeDeckTheme } from "../core/model/deck-theme";
 import {
   DocumentHistory,
   restoreDocumentSnapshot,
@@ -266,6 +269,15 @@ export function mountApp(root: HTMLElement): void {
                     </svg>
                     <span ${i18nText("Overlays")}></span>
                   </button>
+                  <button id="deck-style" class="ai-prompt-trigger" type="button" disabled
+                    aria-haspopup="dialog"
+                    ${i18nAttr("title", "Global style: graphic style and colour palette of every slide")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3Z"></path>
+                      <circle cx="7.5" cy="11" r="1.2"></circle><circle cx="10.5" cy="7" r="1.2"></circle><circle cx="15.5" cy="7.5" r="1.2"></circle>
+                    </svg>
+                    <span ${i18nText("Style")}></span>
+                  </button>
                   <div class="history-controls" role="group" ${i18nAttr("aria-label", "Undo and redo")}>
                     <button id="undo-change" class="preview-navigation-button history-button" type="button" disabled ${i18nAttr("title", "Undo (Ctrl+Z)")} ${i18nAttr("aria-label", "Undo")}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
@@ -376,6 +388,7 @@ export function mountApp(root: HTMLElement): void {
   const previewNextButton = requireElement<HTMLButtonElement>(root, "#preview-next");
   const aiPromptButton = requireElement<HTMLButtonElement>(root, "#ai-prompt-open");
   const creationButton = requireElement<HTMLButtonElement>(root, "#creation-open");
+  const styleButton = requireElement<HTMLButtonElement>(root, "#deck-style");
   const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
   const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
@@ -611,6 +624,21 @@ export function mountApp(root: HTMLElement): void {
     },
     selectSlide: (slideId) => selectSlide(slideId),
     showMessage
+  });
+
+  const styleDialog = mountStyleDialog(appShell, {
+    document: () => session?.document,
+    apply: (theme) => {
+      if (!session) return;
+      writeDeckTheme(session.document, theme);
+      markDirty();
+      renderPreview();
+      renderPresentationOverlays();
+      showMessage(t("Style applied to the whole presentation. Ctrl+Z to go back."), "success");
+    },
+    connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
+    runAiTask,
+    presentationLanguage: () => session?.document.manifest.language || getLanguage()
   });
 
   aiConnection.onChange(renderAiConnection);
@@ -1352,7 +1380,8 @@ export function mountApp(root: HTMLElement): void {
       currentSlideHtml: currentHtml,
       currentSlideStylesheets: collectSlideStylesheets(selectedSlide.file, currentHtml),
       styleReferences,
-      layoutConstraints: getPresentationLayoutConstraints(manifest)
+      layoutConstraints: getPresentationLayoutConstraints(manifest),
+      styleSystem: hasDeckTheme(session.document) ? describeStyleSystem(readDeckTheme(session.document)) : undefined
     };
   }
 
@@ -1443,6 +1472,7 @@ export function mountApp(root: HTMLElement): void {
         fileName: `${sanitizeFileName(title) || t("Untitled presentation")}.pmaker`,
         dirty: true
       };
+      writeDeckTheme(session.document, createDefaultTheme());
       displayDocument();
       showMessage(t("New presentation created. Save it to choose where the .pmaker file goes."), "success");
       // A new presentation starts with the 3-step creation (closable).
@@ -1617,6 +1647,7 @@ export function mountApp(root: HTMLElement): void {
     toggleCodeViewButton.disabled = false;
     overlaysButton.disabled = false;
     creationButton.disabled = false;
+    styleButton.disabled = false;
     setPreviewOnly(true);
     pageTitleUpdate();
     renderExplorer();
@@ -2254,6 +2285,7 @@ export function mountApp(root: HTMLElement): void {
     welcomeBlankButton.disabled = busy || !support.supported;
     welcomeCreateButton.disabled = busy || !support.supported;
     creationButton.disabled = busy || !session;
+    styleButton.disabled = busy || !session;
     openButton.disabled = busy || !support.supported;
     welcomeOpenButton.disabled = busy || !support.supported;
     saveButton.disabled = busy || !session || !support.supported;
@@ -2320,6 +2352,7 @@ export function mountApp(root: HTMLElement): void {
   welcomeBlankButton.addEventListener("click", () => startBlankPresentation(welcomeBlankButton));
   welcomeCreateButton.addEventListener("click", () => startBlankPresentation(welcomeCreateButton, () => creationDialog.open("structure", creationButton)));
   creationButton.addEventListener("click", () => creationDialog.open(undefined, creationButton));
+  styleButton.addEventListener("click", () => styleDialog.open(styleButton));
   welcomeNewButton.addEventListener("click", createTutorial);
   openButton.addEventListener("click", () => void openDocument());
   welcomeOpenButton.addEventListener("click", () => void openDocument());

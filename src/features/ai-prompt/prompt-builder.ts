@@ -27,6 +27,8 @@ export interface AiPromptContext {
   currentSlideStylesheets: Array<{ path: string; content: string }>;
   styleReferences: AiStyleReference[];
   layoutConstraints: PresentationLayoutConstraints;
+  /** The deck's global style and component catalog (phase 5). */
+  styleSystem?: string;
 }
 
 export interface AiPromptOptions {
@@ -88,7 +90,9 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
         : "Write all visible slide text in English.";
 
   const themeInstruction = options.theme === "match"
-    ? "Match the visual system of the surrounding presentation. Treat the supplied slides as the source of truth for palette, typography, spacing, borders, radii, density and overall visual tone."
+    ? (context.styleSystem
+      ? "Follow the deck style system below (graphic style, palette, components). Use the supplied slides only for layout rhythm and density."
+      : "Match the visual system of the surrounding presentation. Treat the supplied slides as the source of truth for palette, typography, spacing, borders, radii, density and overall visual tone.")
     : options.theme === "dark"
       ? "Use a deliberate dark theme with strong contrast, while retaining the deck's visual character where possible."
       : "Use a deliberate light theme with restrained colours and clear contrast, while retaining the deck's visual character where possible.";
@@ -174,6 +178,7 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "- Do not invent statistics, dates, sources, quotations or citations. Mark illustrative data as illustrative.",
     "- Keep the slide visually coherent at the full canvas size; do not rely on page scrolling.",
     "",
+    ...(context.styleSystem ? ["DECK STYLE SYSTEM — MANDATORY", context.styleSystem, ""] : []),
     "DOCUMENT-LEVEL OVERLAYS — RESERVED AREAS",
     "The counter and any future document-level overlays are rendered above the slide. Treat every safeArea below as reserved: keep all important text, charts, controls and essential visual details outside it. Do not recreate, hide or imitate the native counter inside the slide.",
     JSON.stringify(context.layoutConstraints, null, 2),

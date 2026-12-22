@@ -3990,3 +3990,51 @@ html[data-pmaker-theme="dark"] body {
 @container preview-pane (max-width: 620px) {
   .preview-toolbar-leading .ai-prompt-trigger.creation-trigger { width: auto; padding: 0 12px; }
 }
+
+/* ---- Global style dialog (phase 5) ---- */
+.style-dialog { width: min(1180px, calc(100vw - 30px)); max-width: 1180px; max-height: min(92vh, 920px); }
+.style-form { display: flex; max-height: inherit; flex-direction: column; gap: 12px; padding: 21px; overflow: hidden; }
+.style-layout { display: grid; grid-template-columns: minmax(300px, 410px) minmax(0, 1fr); gap: 20px; min-height: 0; overflow: hidden; }
+.style-controls { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; padding-right: 4px; }
+.style-controls h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .02em; color: var(--ink); }
+.style-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.style-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.style-card strong { font-size: 13px; }
+.style-card > span:last-child { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.style-card.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft, #e2f4ea); }
+.style-card-art { display: flex; gap: 6px; width: 100%; height: 34px; margin-bottom: 4px; padding: 6px; border-radius: 6px; background: #eef0f5; }
+.style-card-art i { flex: 1; background: #fff; }
+.style-art-minimalist i { border: 1px solid #d9dce5; border-radius: 4px; }
+.style-art-glassmorphism { background: linear-gradient(120deg, #a9c5ff, #ffc2d1); }
+.style-art-glassmorphism i { background: rgba(255,255,255,.45); border: 1px solid rgba(255,255,255,.7); border-radius: 8px; }
+.style-art-swiss { background: #fff; }
+.style-art-swiss i { background: #fff; border-top: 5px solid #111; }
+.style-art-swiss i + i { border-top-color: #e4474c; }
+.style-art-neumorphism { background: #e6e9ef; }
+.style-art-neumorphism i { background: #e6e9ef; border-radius: 9px; box-shadow: 3px 3px 6px #c4c8d1, -3px -3px 6px #fff; }
+.style-art-brutalism { background: #fff4c2; }
+.style-art-brutalism i { border: 2px solid #111; box-shadow: 3px 3px 0 #111; }
+.style-palettes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.style-palette { display: flex; height: 30px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; background: none; }
+.style-palette span { flex: 1; }
+.style-palette.is-selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.style-colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; margin-top: 10px; }
+.style-color { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.style-color input { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; }
+.style-contrast { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: #a15c00; }
+.style-contrast .is-ok { color: var(--success, #1d8a5b); list-style: "✓  "; }
+.style-ai textarea, .style-ai-paste textarea {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 7px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; resize: vertical;
+}
+.style-ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.style-ai-paste { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-top: 6px; }
+.style-preview { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.style-preview-label { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.style-preview-frames { display: grid; gap: 10px; }
+.style-preview-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; container-type: inline-size; }
+.style-preview-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0; transform-origin: top left; transform: scale(calc(100cqw / 1280px)); pointer-events: none; }
+@media (max-width: 1100px) { .style-layout { grid-template-columns: 1fr; overflow: auto; } }

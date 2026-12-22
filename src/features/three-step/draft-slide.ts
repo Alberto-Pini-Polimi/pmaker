@@ -13,9 +13,9 @@ export function isDraftSlideHtml(html: string): boolean {
  */
 export function renderDraftSlideHtml(content: SlideContent, language: string | undefined, size: { width: number; height: number }): string {
   const points = content.points.length ? content.points : (content.brief ? [content.brief] : []);
-  const items = points.map((point) => `      <li>${escapeHtml(point)}</li>`).join("\n");
+  const items = points.map((point) => `        <li>${escapeHtml(point)}</li>`).join("\n");
   const data = content.data.length
-    ? `\n    <p class="data">${content.data.map(escapeHtml).join(" · ")}</p>`
+    ? `\n      <p class="pm-text pm-accent">${content.data.map(escapeHtml).join(" · ")}</p>`
     : "";
   return `<!doctype html>
 <html lang="${escapeHtml(language || "en")}">
@@ -24,21 +24,19 @@ export function renderDraftSlideHtml(content: SlideContent, language: string | u
   <meta name="${DRAFT_SLIDE_MARKER}" content="${content.stage}">
   <title>${escapeHtml(content.title)}</title>
   <style>
-    * { box-sizing: border-box; }
     html, body { width: ${size.width}px; height: ${size.height}px; margin: 0; overflow: hidden; }
-    body { background: #f7f7fb; color: #242435; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-    main { position: absolute; inset: 72px 112px 96px; border: 2px dashed #d5d8e2; border-radius: 14px; padding: 48px 56px; }
-    h1 { margin: 0 0 28px; font-size: 48px; line-height: 1.1; letter-spacing: -1.5px; }
-    ul { margin: 0; padding-left: 28px; display: grid; gap: 14px; font-size: 26px; line-height: 1.35; color: #4a4f62; }
-    .data { margin: 28px 0 0; font-size: 20px; font-weight: 600; color: #263d85; }
+    .draft-frame { height: 100%; padding: 44px 56px; border: 2px dashed var(--pm-muted, #c9ccd6); border-radius: var(--pm-radius, 14px); opacity: .96; }
+    .pm-list { margin-top: 8px; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>${escapeHtml(content.title)}</h1>
-    <ul>
+  <main class="pm-slide">
+    <div class="draft-frame" data-pm-block="draft">
+      <h1 class="pm-title">${escapeHtml(content.title)}</h1>
+      <ul class="pm-list">
 ${items}
-    </ul>${data}
+      </ul>${data}
+    </div>
   </main>
 </body>
 </html>
