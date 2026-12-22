@@ -328,6 +328,28 @@
     }, 1200);
   }
 
+  /* Esc in a full-screen video leaves the full screen of the presentation too:
+     it comes back on the next click or key, when the browser allows it. */
+  var videoWasFullscreen = false;
+  var wantsFullscreen = false;
+  document.addEventListener('fullscreenchange', function () {
+    if (document.fullscreenElement) {
+      // The page itself was in full screen before the video.
+      videoWasFullscreen = document.fullscreenElement === frame && wasRoot;
+      wasRoot = document.fullscreenElement === document.documentElement;
+      wantsFullscreen = false;
+    } else {
+      wantsFullscreen = videoWasFullscreen;
+      videoWasFullscreen = wasRoot = false;
+    }
+  });
+  var wasRoot = false;
+  function restoreFullscreen() {
+    if (deck.embedded && window.parent !== window) window.parent.postMessage({ pmakerPlayer: 'input' }, '*');
+    if (wantsFullscreen && !isFullscreen()) toggleFullscreen();
+    wantsFullscreen = false;
+  }
+
   frame.addEventListener('load', function () {
     frame.classList.remove('is-loading');
     post({ slideui: 'queryState' });
@@ -350,6 +372,7 @@
     if (!message || typeof message !== 'object') return;
     if (message.pmakerPlayer === 'key') {
       // Keyboard and clicks move the slides without bringing the controls back.
+      if (message.key !== 'Escape' && message.key.toLowerCase() !== 'f') restoreFullscreen();
       handleKey(message.key);
     } else if (message.pmakerPlayer === 'activity') {
       wake();

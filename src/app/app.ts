@@ -1696,6 +1696,7 @@ export function mountApp(root: HTMLElement): void {
       if (event.source !== frame.contentWindow) return;
       const data = event.data as Record<string, unknown> | null;
       if (data && data["pmakerPlayer"] === "exit") close();
+      if (data && data["pmakerPlayer"] === "input" && wantsFullscreen) restoreFullscreen();
       if (data && data["pmakerPlayer"] === "presenter-open") presenterOpen = true;
     };
     const onKey = (event: KeyboardEvent): void => {
@@ -1706,7 +1707,13 @@ export function mountApp(root: HTMLElement): void {
     };
     // With the presenter view open, leaving full screen keeps the presentation (Esc closes it).
     let presenterOpen = false;
-    // Esc in a full-screen video leaves every full screen at once: the presentation stays open too.
+    // Esc in a full-screen video leaves every full screen at once: the presentation stays open,
+    // and goes back to full screen now or, if the browser refuses, on the next click or key.
+    let wantsFullscreen = false;
+    const restoreFullscreen = (): void => {
+      wantsFullscreen = false;
+      host.requestFullscreen({ navigationUI: "hide" }).catch(() => { wantsFullscreen = !closed; });
+    };
     let nestedFullscreen = false;
     const onFullscreenChange = (): void => {
       if (document.fullscreenElement) {
@@ -1715,7 +1722,7 @@ export function mountApp(root: HTMLElement): void {
       }
       if (nestedFullscreen) {
         nestedFullscreen = false;
-        void host.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+        restoreFullscreen();
         return;
       }
       // The player's "presenter view opened" message can arrive just after the browser leaves full screen.
