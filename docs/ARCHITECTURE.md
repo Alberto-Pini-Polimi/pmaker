@@ -356,6 +356,8 @@ document is asked once.
 - **Write in Arrange**: double-clicking a text edits it in place
   (`window.__pmakerText`); the toolbar is sized with `--pm-ui`, sent by the editor,
   so that it stays readable when the slide is shown reduced.
+- **Order of appearance** (`slide-blocks/slide-steps.ts`): on a slide with steps, the
+  block prompts list them and ask for a `data-step`; a new block without one comes last.
 - **Videos** (`src/core/model/slide-videos.ts`): files go in `pm-videos/` beside the
   slide; those no slide uses any more are left out of the saved archive. The editor
   preview does not embed them: it receives them as blobs after loading

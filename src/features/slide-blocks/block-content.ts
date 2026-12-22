@@ -1,5 +1,6 @@
 import { createVideo } from "../../core/model/slide-videos";
 import type { InnerElement } from "./block-edit";
+import { listSlideSteps } from "./slide-steps";
 
 /** What "+ Add" puts in a block. Media sizes are the natural ones of the file. */
 export type BlockContent =
@@ -48,6 +49,9 @@ export function addToBlock(source: string, blockId: string, content: BlockConten
     else item.append(element);
     element = item;
   }
+  // Beside parts revealed click by click, it comes with the last of them.
+  const step = container.closest("[data-step]") ? undefined : listSlideSteps(container).pop();
+  if (step) element.setAttribute("data-step", String(step.value));
   if (after) after.after(element);
   else container.append(element);
 

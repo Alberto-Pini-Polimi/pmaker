@@ -1,6 +1,7 @@
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
 import { mentionsVideo, VIDEO_RULE } from "../ai-prompt/prompt-builder";
 import { listSlideBlocks } from "./block-edit";
+import { nextStep, stepsForPrompt } from "./slide-steps";
 
 /**
  * Blocks written by the AI, new or changed. The AI returns the block alone,
@@ -48,6 +49,7 @@ export function buildNewBlockPrompt(context: NewBlockContext): string {
     "- Animation classes go on elements inside the block, not on its root.",
     "- For a picture the person must supply, draw a placeholder and give it data-pm-image=\"short description\".",
     ...(mentionsVideo(context.description) ? [VIDEO_RULE] : []),
+    ...stepsForPrompt(context.slideHtml, context.blockId, true),
     ...sharedContext(context)
   ].join("\n");
 }
@@ -74,6 +76,7 @@ export function buildBlockChangePrompt(context: Omit<NewBlockContext, "descripti
     "- Elements inside the block may carry an inline translate, width, height or position set by hand: when the request is to rearrange or harmonise the block, replace them with a clean layout.",
     ...(mentionsVideo(context.instruction, context.blockHtml) ? [VIDEO_RULE] : []),
     "- Stay inside the block's current area, unless the request says otherwise. No JavaScript, no network resource.",
+    ...stepsForPrompt(context.slideHtml, context.blockId, false),
     ...sharedContext(context)
   ].join("\n");
 }
@@ -143,6 +146,9 @@ export function replaceBlock(slideHtml: string, answer: string, blockId: string)
     const value = current.style.getPropertyValue(property);
     if (value && !block.style.getPropertyValue(property)) block.style.setProperty(property, value);
   }
+  // An answer that forgets the steps does not make the block visible from the start.
+  const step = current.getAttribute("data-step");
+  if (step !== null && !block.hasAttribute("data-step") && !block.querySelector("[data-step]")) block.setAttribute("data-step", step);
   addBlockCss(slide, blockId, css);
   current.replaceWith(slide.importNode(block, true));
   return "<!doctype html>\n" + slide.documentElement.outerHTML;
@@ -153,8 +159,6 @@ export function insertBlock(slideHtml: string, answer: string, blockId: string, 
   const found = readBlockAnswer(answer, blockId);
   if (!found) return undefined;
   const { block, css } = found;
-  block.removeAttribute("data-step");
-
   const width = pixels(block.style.width) || 360;
   const left = pixels(block.style.left) ?? (size.width - width) / 2;
   const top = pixels(block.style.top) ?? size.height * 0.35;
@@ -166,6 +170,10 @@ export function insertBlock(slideHtml: string, answer: string, blockId: string, 
   if (!Number(block.style.zIndex)) block.style.zIndex = "50";
 
   const slide = new DOMParser().parseFromString(slideHtml, "text/html");
+  // On a slide revealed click by click, a block with no step of its own comes last.
+  const last = nextStep(slide);
+  if (last === undefined) [block, ...block.querySelectorAll("[data-step]")].forEach((element) => element.removeAttribute("data-step"));
+  else if (!block.hasAttribute("data-step") && !block.querySelector("[data-step]")) block.setAttribute("data-step", String(last));
   addBlockCss(slide, blockId, css);
   (slide.querySelector(".pm-slide") ?? slide.body).append(slide.importNode(block, true), "\n");
   return "<!doctype html>\n" + slide.documentElement.outerHTML;

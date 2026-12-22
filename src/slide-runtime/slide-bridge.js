@@ -87,7 +87,10 @@
   window.addEventListener('pointermove', function (event) {
     hoveredVideo = videoAt(event.clientX, event.clientY);
     // The player's bar would cover the controls of the video.
-    if (hoveredVideo) return;
+    if (hoveredVideo) {
+      if (!document.hasFocus()) window.focus();
+      return;
+    }
     var now = Date.now();
     if (now - lastActivity < 250) return;
     lastActivity = now;

@@ -4,6 +4,8 @@ import { listReplaceableImages } from "../src/core/model/replaceable-images";
 import { replaceVideoSource, withoutUnusedVideos } from "../src/core/model/slide-videos";
 import { textIndexShift } from "../src/adapters/preview/slide-preview-document";
 import { applyMotion, readMotionChange } from "../src/features/slide-blocks/block-motion";
+import { insertBlock, replaceBlock } from "../src/features/slide-blocks/new-block";
+import { stepsForPrompt } from "../src/features/slide-blocks/slide-steps";
 import { addToBlock } from "../src/features/slide-blocks/block-content";
 
 const slide = (body: string): string => `<!doctype html><html><head></head><body><main class="pm-slide">${body}</main></body></html>`;
@@ -67,5 +69,27 @@ describe("numbers of the texts", () => {
   it("follow the elements added while writing", () => {
     const before = slide(`<p>a</p><p>b</p>`);
     expect(textIndexShift(before, before.replace("<p>a</p>", "<p>a<br>c</p>"), 4)).toEqual({ index: 4, last: 4, delta: 1 });
+  });
+});
+
+describe("the order of appearance", () => {
+  const stepped = slide(`<h1 data-pm-block="t">T</h1><p data-pm-block="a" data-step="1">First</p><p data-pm-block="b" data-step="2">Second</p><div data-pm-block="v">V</div>`);
+  const size = { width: 1280, height: 720 };
+  const answer = (attributes: string): string => "```html\n<div data-pm-block=\"block-1\"" + attributes + "><p>x</p></div>\n```";
+  const stepOf = (html: string, id: string): string | null => new DOMParser().parseFromString(html, "text/html").querySelector(`[data-pm-block="${id}"]`)!.getAttribute("data-step");
+  it("gives a new block the step the AI chose, or the last one", () => {
+    expect(stepOf(insertBlock(stepped, answer(' data-step="1.5"'), "block-1", size)!, "block-1")).toBe("1.5");
+    expect(stepOf(insertBlock(stepped, answer(""), "block-1", size)!, "block-1")).toBe("3");
+    expect(stepOf(insertBlock(slide("<p>x</p>"), answer(' data-step="1"'), "block-1", size)!, "block-1")).toBeNull();
+  });
+  it("is kept when the changed block forgets it, and can be given to a block that had none", () => {
+    expect(stepOf(replaceBlock(stepped, `<p data-pm-block="b">New</p>`, "b")!, "b")).toBe("2");
+    expect(stepOf(replaceBlock(stepped, `<div data-pm-block="v" data-step="2">V</div>`, "v")!, "v")).toBe("2");
+  });
+  it("is explained in the prompts of a slide that has one", () => {
+    const lines = stepsForPrompt(stepped, "v", false).join("\n");
+    expect(lines).toContain('- data-step="2": [b] Second');
+    expect(lines).toContain("visible from the start, before everything else");
+    expect(stepsForPrompt(slide("<p>x</p>"), "v", false)).toEqual([]);
   });
 });

@@ -60,6 +60,7 @@ import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
 import { applyBlockArrangement, checkBlockOnlyChange, findSlideBlock, readContainerStyles, type InnerElement } from "../features/slide-blocks/block-edit";
 import { applyMotion, readMotionChange } from "../features/slide-blocks/block-motion";
+import { listSlideSteps } from "../features/slide-blocks/slide-steps";
 import { addToBlock } from "../features/slide-blocks/block-content";
 import { readMediaSize } from "../features/slide-blocks/media-file";
 import { replaceVideoSource, VIDEO_FOLDER } from "../core/model/slide-videos";
@@ -888,6 +889,13 @@ export function mountApp(root: HTMLElement): void {
     }
   });
 
+  /** Rank of the click that reveals a block; 0 when it is visible from the start. */
+  function clickOf(html: string, blockId: string): number {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const step = parsed.querySelector(`[data-pm-block="${blockId}"]`)?.getAttribute("data-step");
+    return step ? listSlideSteps(parsed).findIndex(({ value }) => value === Number.parseFloat(step)) + 1 : 0;
+  }
+
   /** Adds one block to a slide, then selects it in "Arrange". */
   function addBlock(slideId: string, build: (blockId: string) => string): void {
     const before = session ? readSlideHtml(session.document, slideId) : undefined;
@@ -899,7 +907,10 @@ export function mountApp(root: HTMLElement): void {
     writeSlideFile(slideId, html);
     markDirty();
     if (session.selectedSlideId === slideId) setEditorTool("arrange");
-    showMessage(t("Block added: drag it where you want. Click “Arrange” again to edit its text."), "success");
+    const click = clickOf(html, blockId);
+    showMessage(click
+      ? t("Block added. It appears on click {n}: “Animation” lets you change that.", { n: click })
+      : t("Block added: drag it where you want, double-click its text to edit it."), "success");
   }
 
   function newBlockPrompt(slideId: string, description: string): string {
@@ -2842,7 +2853,7 @@ export function mountApp(root: HTMLElement): void {
         return;
       }
       if (request["type"] === "pmaker:block-harmonise" && typeof request["blockId"] === "string") {
-        blockAiDialog.open(session.selectedSlideId!, request["blockId"], t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide. Keep all the texts, images and videos."));
+        blockAiDialog.open(session.selectedSlideId!, request["blockId"], t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide, and appears at the right moment. Keep all the texts, images and videos."));
         return;
       }
     }
