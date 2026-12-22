@@ -18,13 +18,13 @@ const REVIEW: Record<ThinkingTask, { explore: string; check: string; final: stri
     final: "the JSON object in one ```json block"
   },
   slide: {
-    explore: "State the slide's single message, then compare three clearly different compositions (one line each) and choose the one that makes this message visible fastest. Plan the grid with real pixel positions, the hierarchy, the illustration and the order of the steps.",
-    check: "all text is present and exact; nothing leaves the canvas, overlaps or enters a reserved area (add up heights and widths, allowing for the longest text wrapping); text is large enough and contrasts well; alignments and gaps are regular; the deck style is respected; the animation helps understanding; replaceable images carry data-pm-image; the HTML is valid and complete.",
+    explore: "State the slide's single message, then compare three clearly different compositions (one line each) and choose the one that makes this message visible fastest. Then draw the LAYOUT MAP of the chosen one: one line per block, floating card and caption, with name, x, y, width and height in pixels on the real canvas. Estimate each text height honestly (characters per line from the font size and the width, then number of lines × line height; count one extra line for a title that nearly fills its width).",
+    check: "all text is present and exact; going through the LAYOUT MAP pair by pair, no two blocks intersect, none leaves the canvas or enters a reserved area, and the blocks together occupy the whole usable area without a large hole on one side; the CSS really produces that map (look for a later rule of equal specificity that would override a position); text is large enough and contrasts well; alignments and gaps are regular; the deck style is respected; the animation helps understanding; replaceable images carry data-pm-image; the HTML is valid and complete.",
     final: "the complete HTML document in one ```html block"
   },
   edits: {
     explore: "Restate precisely what must change and what must stay. Locate every passage concerned, in the HTML and in the CSS, and foresee the side effects on the layout.",
-    check: "each FIND is copied exactly and appears only once in the slide; the whole request is covered and nothing else changes; the result still fits the canvas without overlap; the HTML stays valid.",
+    check: "each FIND is copied exactly and appears only once in the slide; the whole request is covered and nothing else changes; the changed elements and their neighbours still fit the canvas, with no overlap and no hole (compute their x, y, width and height before and after); the HTML stays valid.",
     final: "the FIND/REPLACE blocks, without a code fence"
   },
   style: {
@@ -45,7 +45,7 @@ export function withDeepThinking(prompt: string, task: ThinkingTask): string {
     "2. Draft the complete answer mentally.",
     `3. Review the draft as a demanding critic. Check that ${check}`,
     "4. Correct every weakness you found, then review once more.",
-    "Before the final answer, write short WORKING NOTES in plain text (at most 15 lines: options compared, choice made, weaknesses found and corrected). The notes contain no code, no code fence, no curly or angle brackets. This is the only text allowed besides the answer, whatever the output format above says.",
+    "Before the final answer, write short WORKING NOTES in plain text (at most 30 lines: options compared, choice made, layout map if there is one, weaknesses found and corrected). The notes contain no code, no code fence, no curly or angle brackets. This is the only text allowed besides the answer, whatever the output format above says.",
     `Then finish with exactly one final answer: ${final}. Write nothing after it.`
   ].join("\n");
 }

@@ -1,5 +1,6 @@
 import { readDeckContent, writeDeckContent, type SlideContentFields } from "../../core/model/deck-content";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
+import { createStandaloneSlideDocument } from "../../adapters/preview/slide-preview-document";
 import { resolveSlideAnswer, EditBlockError } from "../ai-prompt/edit-blocks";
 import {
   buildAiPrompt,
@@ -559,10 +560,17 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
   }
 
+  /** The slide as displayed: deck theme and media embedded. */
+  function standaloneHtml(slideId: string, html: string): string {
+    const document = host.document()!;
+    const file = document.manifest.chapters.flatMap((chapter) => chapter.slides).find((slide) => slide.id === slideId)?.file ?? "slides/slide.html";
+    return "<!doctype html>\n" + createStandaloneSlideDocument(document, file, html).documentElement.outerHTML;
+  }
+
   async function checkSlide(slideId: string, html: string): Promise<SlideIssue[]> {
     const context = host.promptContext(slideId, html);
     const statics = findStaticSlideIssues(html);
-    const measured = context ? await measureSlideIssues(html, context.layoutConstraints) : [];
+    const measured = context ? await measureSlideIssues(standaloneHtml(slideId, html), context.layoutConstraints) : [];
     return [...statics, ...measured];
   }
 
@@ -736,7 +744,9 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       network: t("Internet resource"),
       outside: t("Text outside the slide"),
       clipped: t("Text cut off"),
-      overlay: t("Text over an overlay")
+      overlay: t("Text over an overlay"),
+      covered: t("Overlapping elements"),
+      empty: t("Unbalanced slide: a large area is empty")
     };
     const quoted = /“([^”]*)”/.exec(issue.message)?.[1];
     return labels[issue.kind] + (quoted ? ` — “${quoted}”` : "");

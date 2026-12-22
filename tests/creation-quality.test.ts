@@ -32,3 +32,12 @@ describe("copied prompts", () => {
     expect(parseContentAnswer(notes + '```json\n{"slides":[{"id":"a","title":"T"}]}\n```', ["a"]).get("a")!.title).toBe("T");
   });
 });
+
+describe("blanket position rules", () => {
+  it("lose their specificity, other rules are untouched", () => {
+    const page = (css: string): string => `<!doctype html><html><head><style>${css}</style></head><body><p>x</p></body></html>`;
+    const css = ".scene { position: absolute; }\n/* steps */\n[data-step] { position: relative; z-index: 4; }\n[data-step].a { position: relative; }\n[data-step] { color: red; }";
+    const out = resolveSlideAnswer("```html\n" + page(css) + "\n```", "");
+    expect(out).toBe(page(css.replace("[data-step] { position", ":where([data-step]) { position")));
+  });
+});

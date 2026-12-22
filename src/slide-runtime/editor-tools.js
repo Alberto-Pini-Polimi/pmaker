@@ -7,8 +7,9 @@
  *  - arrange: drag a block (data-pm-block) to move it, drag its corner to
  *    resize it, align it with the toolbar; guides snap to the slide and to
  *    the other blocks. Each change is sent to the editor, which writes it
- *    into the slide source (translate / width / height). Double-clicking a
- *    block enters it: its inner elements are then arranged the same way;
+ *    into the slide source (translate / width / height). Clicking the
+ *    selected block again selects a part of it (a whole card, a picture…),
+ *    arranged the same way; double-clicking a part goes one level deeper;
  *  - annotate: the editor draws on top; this script only answers hit tests
  *    (which blocks are under a mark).
  */
@@ -72,35 +73,91 @@
 
   /* ---------- Arrange mode ---------- */
   var selected = null;
-  /** Block entered by double-click: clicks then select elements inside it. */
-  var entered = null;
+  /**
+   * Containers entered, outermost first: the block, then the inner elements
+   * opened one by one. A click selects a direct part of the last one (a whole
+   * card, not the text under the pointer); a double-click opens that part.
+   */
+  var scopes = [];
+  var drilledAt = -1000;
   var lastPress = { time: -1000, x: 0, y: 0 };
   function blockOf(element) { return element.closest('[data-pm-block]'); }
-  function isInner(element) { return Boolean(entered && element !== entered && entered.contains(element)); }
-  /** The movable element under a target: whole drawings, no inline text fragments. */
-  function innerElement(target) {
-    var element = target;
-    while (element !== entered) {
-      var parent = element.parentElement;
-      var inDrawing = parent && parent.namespaceURI === 'http://www.w3.org/2000/svg';
-      var display = getComputedStyle(element).display;
-      var replaced = /^(svg|img|video|canvas)$/.test(element.localName);
-      if (!inDrawing && display !== 'contents' && (display !== 'inline' || replaced)) {
-        // A picture alone in a frame that crops it (round photo…): move the frame.
-        var crops = replaced && parent !== entered && parent.children.length === 1 && /hidden|clip/.test(getComputedStyle(parent).overflow);
-        return crops ? parent : element;
-      }
-      element = parent;
-    }
-    return entered;
+  function isInner(element) { return scopes.length > 0 && element !== scopes[0] && scopes[0].contains(element); }
+  function isSvgPart(element) { return element.namespaceURI === 'http://www.w3.org/2000/svg' && element.localName !== 'svg'; }
+  function opacityOf(element) {
+    var value = 1;
+    for (var node = element; node && node.nodeType === 1; node = node.parentElement) value *= Number(getComputedStyle(node).opacity || 1);
+    return value;
   }
-  /** Looks through the empty parts of a drawing (decorative ring over a text…). */
-  function targetAt(event, target) {
-    if (target.localName !== 'svg') return target;
-    var below = document.elementsFromPoint(event.clientX, event.clientY).filter(function (element) {
-      return entered.contains(element) && element !== entered && element.localName !== 'svg' && !element.closest('[data-pmaker-editor-ui]');
+  /** Shows something itself: text, picture, drawing, background or border. */
+  function paints(element) {
+    if (isSvgPart(element) || /^(img|video|canvas)$/.test(element.localName)) return true;
+    if (element.localName === 'svg') return false;
+    for (var i = 0; i < element.childNodes.length; i += 1) {
+      var node = element.childNodes[i];
+      if (node.nodeType === 3 && node.textContent.trim()) return true;
+    }
+    var style = getComputedStyle(element);
+    return !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) || style.backgroundImage !== 'none' || parseFloat(style.borderTopWidth) > 0;
+  }
+  /** What the person sees under the pointer: ignores empty layers and faint background motifs. */
+  function visibleAt(x, y) {
+    var all = document.elementsFromPoint(x, y).filter(function (element) {
+      return !element.closest('[data-pmaker-editor-ui]') && blockOf(element);
     });
-    return below[0] || target;
+    for (var i = 0; i < all.length; i += 1) if (paints(all[i]) && opacityOf(all[i]) >= 0.2) return all[i];
+    // An empty spot of a block selects the block, except in a scene laid over the slide.
+    return all.filter(function (element) { return !/^anim-/.test(blockOf(element).getAttribute('data-pm-block')); })[0] || null;
+  }
+  /** The direct part of a container that holds `hit`, looking through full-size layers and single wrappers. */
+  function partOf(container, hit) {
+    while (container !== hit && container.contains(hit) && container.localName !== 'svg') {
+      var part = hit;
+      while (part.parentElement !== container) part = part.parentElement;
+      var style = getComputedStyle(part);
+      if (style.display === 'inline' && !/^(svg|img|video|canvas)$/.test(part.localName)) return null;
+      var outer = container.getBoundingClientRect();
+      var rect = part.getBoundingClientRect();
+      var layer = style.display === 'contents' || !rect.width || !rect.height ||
+        (rect.width >= outer.width * .85 && rect.height >= outer.height * .85) || container.children.length === 1;
+      if (part === hit || part.localName === 'svg' || paints(part) || !layer) return part;
+      container = part;
+    }
+    return null;
+  }
+  /** What a press at this point selects, and the containers it is reached through. */
+  function pick(x, y) {
+    var hit = visibleAt(x, y);
+    if (!hit) return null;
+    var block = blockOf(hit);
+    var path = scopes.slice();
+    while (path.length && (path[0] !== block || !path[path.length - 1].contains(hit))) path.pop();
+    if (path.length) {
+      var part = partOf(path[path.length - 1], hit);
+      return part ? { element: part, scopes: path } : { element: path[path.length - 1], scopes: path.slice(0, -1) };
+    }
+    // An animated scene is a set of separate parts: take the part at once.
+    if (/^anim-/.test(block.getAttribute('data-pm-block')) && selected !== block) {
+      var piece = partOf(block, hit);
+      if (piece && block.children.length > 1) return { element: piece, scopes: [block] };
+    }
+    return { element: block, scopes: [] };
+  }
+  /** Opens the selected element: selects its part under the pointer. */
+  function drill(x, y) {
+    var hit = visibleAt(x, y);
+    if (!hit || !selected || !selected.contains(hit)) return;
+    var part = partOf(selected, hit);
+    if (!part) return;
+    scopes = scopes.concat([selected]);
+    selected = part;
+    drilledAt = performance.now();
+    showSelection();
+  }
+  function selectContainer() {
+    selected = scopes.length ? scopes[scopes.length - 1] : null;
+    scopes = scopes.slice(0, -1);
+    showSelection();
   }
   function pathInBlock(element, block) {
     var path = [];
@@ -110,6 +167,7 @@
   var frameBox = el('div', { class: 'pm-ed-frame' });
   var handle = el('div', { class: 'pm-ed-handle' });
   frameBox.appendChild(handle);
+  var hoverBox = el('div', { class: 'pm-ed-hover' });
   var toolbar = el('div', { class: 'pm-ed-toolbar' });
   var guideX = el('div', { class: 'pm-ed-guide pm-ed-guide-x' });
   var guideY = el('div', { class: 'pm-ed-guide pm-ed-guide-y' });
@@ -133,7 +191,20 @@
   var nameTag = el('span', { class: 'pm-ed-name' });
   toolbar.insertBefore(nameTag, toolbar.firstChild);
 
+  /** Outlines what a click would select. */
+  function showHover(event) {
+    var found = tool === 'arrange' && !(event.target instanceof Element && event.target.closest('[data-pmaker-editor-ui]')) ? pick(event.clientX, event.clientY) : null;
+    hoverBox.style.display = found && found.element !== selected ? 'block' : 'none';
+    if (!found) return;
+    var rect = found.element.getBoundingClientRect();
+    hoverBox.style.left = rect.left + 'px';
+    hoverBox.style.top = rect.top + 'px';
+    hoverBox.style.width = rect.width + 'px';
+    hoverBox.style.height = rect.height + 'px';
+  }
+
   function showSelection() {
+    hoverBox.style.display = 'none';
     var visible = tool === 'arrange' && selected && document.contains(selected);
     frameBox.style.display = toolbar.style.display = visible ? 'block' : 'none';
     if (!visible) return;
@@ -146,7 +217,7 @@
     var inner = isInner(selected);
     parentButton.style.display = inner ? '' : 'none';
     nameTag.textContent = inner
-      ? entered.getAttribute('data-pm-block') + ' \u203A ' + (selected.classList[0] || selected.localName)
+      ? scopes[0].getAttribute('data-pm-block') + ' \u203A ' + (selected.classList[0] || selected.localName)
       : selected.getAttribute('data-pm-block');
     var top = rect.top - 40;
     if (top < 4) top = rect.bottom + 8;
@@ -156,7 +227,7 @@
 
   function contentBox() {
     // An inner element is aligned in its block, a block in the slide.
-    var slide = selected && isInner(selected) ? entered : document.querySelector('.pm-slide') || document.body;
+    var slide = selected && isInner(selected) ? scopes[scopes.length - 1] : document.querySelector('.pm-slide') || document.body;
     var style = getComputedStyle(slide);
     var rect = slide.getBoundingClientRect();
     return {
@@ -193,8 +264,7 @@
     event.stopPropagation();
     var kind = button.getAttribute('data-align');
     if (kind === 'parent') {
-      selected = innerElement(selected.parentElement);
-      showSelection();
+      selectContainer();
       return;
     }
     if (kind === 'reset') {
@@ -228,10 +298,10 @@
     var xs = [0, size.width / 2, size.width, box.left, box.right];
     var ys = [0, size.height / 2, size.height, box.top, box.bottom];
     var others = isInner(exclude)
-      ? [entered].concat(Array.prototype.slice.call(exclude.parentElement.children))
+      ? [scopes[0]].concat(Array.prototype.slice.call(exclude.parentElement.children))
       : topBlocks();
     others.forEach(function (block) {
-      if (block === entered && isInner(exclude)) {
+      if (block === scopes[0] && isInner(exclude)) {
         var frame = block.getBoundingClientRect();
         xs.push(frame.left, (frame.left + frame.right) / 2, frame.right);
         ys.push(frame.top, (frame.top + frame.bottom) / 2, frame.bottom);
@@ -261,20 +331,19 @@
     var target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest('[data-pmaker-editor-ui]') && !target.closest('.pm-ed-handle')) return;
     var resizing = Boolean(target.closest('.pm-ed-handle'));
-    var block = resizing ? selected : target.closest('[data-pm-block]');
     event.preventDefault();
     event.stopPropagation();
-    if (!resizing) {
-      // Second press of a double-click on the selected block: enter it.
-      // (pointerdown carries no click count, so the delay is measured here.)
-      var again = event.timeStamp - lastPress.time < 450 && Math.abs(event.clientX - lastPress.x) + Math.abs(event.clientY - lastPress.y) < 8;
-      lastPress = { time: event.timeStamp, x: event.clientX, y: event.clientY };
-      if (block && !entered && again && block === selected) entered = block;
-      if (entered && entered.contains(target)) block = blockOf(target) === entered ? innerElement(targetAt(event, target)) : block;
-      else entered = null;
-    }
-    if (!block) { selected = null; showSelection(); return; }
-    selected = block;
+    // preventDefault keeps the focus outside the slide: arrows and Esc need it here.
+    window.focus();
+    // (pointerdown carries no click count, so the delay is measured here.)
+    var twice = event.timeStamp - lastPress.time < 450 && Math.abs(event.clientX - lastPress.x) + Math.abs(event.clientY - lastPress.y) < 8;
+    lastPress = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    var found = resizing ? { element: selected, scopes: scopes } : pick(event.clientX, event.clientY);
+    if (!found) { selected = null; scopes = []; showSelection(); return; }
+    var wasSelected = found.element === selected;
+    selected = found.element;
+    scopes = found.scopes;
+    var block = selected;
     var rect = block.getBoundingClientRect();
     drag = {
       block: block,
@@ -284,13 +353,15 @@
       translate: parseTranslate(block),
       rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
       lines: snapLines(block),
-      moved: false
+      moved: false,
+      wasSelected: wasSelected,
+      twice: twice
     };
     showSelection();
   }, true);
 
   document.addEventListener('pointermove', function (event) {
-    if (!drag) return;
+    if (!drag) { showHover(event); return; }
     var dx = event.clientX - drag.startX;
     var dy = event.clientY - drag.startY;
     if (Math.abs(dx) + Math.abs(dy) > 1) drag.moved = true;
@@ -330,6 +401,12 @@
     drag = null;
     guideX.style.display = guideY.style.display = 'none';
     if (finished.moved) commit(finished.block);
+    else if (!finished.resizing) {
+      var now = performance.now();
+      // Second click on the selected block, or double-click on one of its
+      // parts. A quick double-click goes down one level only.
+      if (finished.wasSelected && now - drilledAt > 500 && (!scopes.length || finished.twice)) drill(finished.startX, finished.startY);
+    }
   }, true);
 
   document.addEventListener('click', function (event) {
@@ -350,7 +427,7 @@
     if (tool !== 'arrange' || !selected) return;
     var step = event.shiftKey ? 10 : 1;
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-    if (event.key === 'Escape') { selected = entered; entered = null; showSelection(); event.stopImmediatePropagation(); return; }
+    if (event.key === 'Escape') { selectContainer(); event.stopImmediatePropagation(); return; }
     if (!delta) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -404,7 +481,7 @@
       tool = message.tool === 'arrange' || message.tool === 'annotate' ? message.tool : 'edit';
       document.body.toggleAttribute('data-pmaker-arranging', tool === 'arrange');
       document.body.toggleAttribute('data-pmaker-annotating', tool === 'annotate');
-      if (tool !== 'arrange') selected = entered = null;
+      if (tool !== 'arrange') { selected = null; scopes = []; }
       imageChip.style.display = 'none';
       showSelection();
     } else if (message.type === 'pmaker:hit-test' && Array.isArray(message.rects)) {
@@ -414,6 +491,7 @@
 
   function start() {
     document.body.appendChild(imageChip);
+    document.body.appendChild(hoverBox);
     document.body.appendChild(frameBox);
     document.body.appendChild(toolbar);
     document.body.appendChild(guideX);

@@ -1,4 +1,5 @@
 import { t } from "../../i18n/i18n";
+import { softenBlanketPositionRules } from "../three-step/layout-check";
 import { AgentResponseError, extractSingleHtmlDocument } from "./agent-response";
 
 /**
@@ -72,9 +73,9 @@ export function applyEditBlocks(html: string, blocks: EditBlock[]): string {
 export function resolveSlideAnswer(answer: string, currentHtml: string): string {
   if (hasEditBlocks(answer)) {
     const html = applyEditBlocks(currentHtml, parseEditBlocks(answer));
-    return extractSingleHtmlDocument(html);
+    return softenBlanketPositionRules(extractSingleHtmlDocument(html));
   }
-  return extractSingleHtmlDocument(answer);
+  return softenBlanketPositionRules(extractSingleHtmlDocument(answer));
 }
 
 function countOccurrences(text: string, part: string): number {

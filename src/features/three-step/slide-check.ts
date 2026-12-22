@@ -1,4 +1,5 @@
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
+import { measureLayoutIssues } from "./layout-check";
 
 /**
  * Checks a generated slide before it is accepted: what the HTML must not
@@ -8,7 +9,7 @@ import type { PresentationLayoutConstraints } from "../../core/use-cases/present
  * written for the repair prompt.
  */
 export interface SlideIssue {
-  kind: "navigation" | "network" | "outside" | "clipped" | "overlay";
+  kind: "navigation" | "network" | "outside" | "clipped" | "overlay" | "covered" | "empty";
   message: string;
 }
 
@@ -32,7 +33,11 @@ export function findStaticSlideIssues(html: string): SlideIssue[] {
   return issues;
 }
 
-/** Lays the slide out in a hidden frame (scripts disabled) and measures its text. */
+/**
+ * Lays the slide out in a hidden frame (scripts disabled) and measures its text.
+ * Pass the slide with the deck theme and its media embedded: without them the
+ * fonts, sizes and card backgrounds are not those the reader sees.
+ */
 export async function measureSlideIssues(
   html: string,
   constraints: PresentationLayoutConstraints
@@ -58,7 +63,11 @@ export async function measureSlideIssues(
     } catch {
       // Fonts are not essential to the measure.
     }
-    return measureDocument(doc, constraints);
+    // Measure the slide at rest, and let elementsFromPoint see every layer.
+    const settle = doc.createElement("style");
+    settle.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; } * { pointer-events: auto !important; }";
+    doc.head.append(settle);
+    return [...measureDocument(doc, constraints), ...measureLayoutIssues(doc, constraints.slideSize)];
   } finally {
     frame.remove();
   }

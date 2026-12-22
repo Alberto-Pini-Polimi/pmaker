@@ -1,6 +1,6 @@
 import { FflateArchiveCodec } from "../adapters/archive/fflate-archive-codec";
 import { BrowserPmakerFileAccess, getFileAccessSupport } from "../adapters/file-access/browser-pmaker-file-access";
-import { applyPreviewTextEdit, createSlidePreviewSrcDoc } from "../adapters/preview/slide-preview-document";
+import { applyPreviewTextEdit, createSlidePreviewSrcDoc, createStandaloneSlideDocument } from "../adapters/preview/slide-preview-document";
 import type { PmakerDocument } from "../core/model/pmaker-document";
 import {
   DeckFormatError,
@@ -313,7 +313,7 @@ export function mountApp(root: HTMLElement): void {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     <span ${i18nText("Show all")}></span>
                   </button>
-                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide. Double-click a block to move an element inside it.")}>
+                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide. Click a selected block again to move a part of it, double-click a part to go deeper.")}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>
                     <span ${i18nText("Arrange")}></span>
                   </button>
@@ -766,7 +766,7 @@ export function mountApp(root: HTMLElement): void {
 
   async function warnAboutOverlayZones(slideId: string, html: string, title: string): Promise<void> {
     if (!session) return;
-    const issues = await measureSlideIssues(html, getPresentationLayoutConstraints(session.document.manifest, slideId));
+    const issues = await measureSlideIssues("<!doctype html>\n" + createStandaloneSlideDocument(session.document, findSlide(session.document.manifest, slideId)?.file ?? "slides/slide.html", html).documentElement.outerHTML, getPresentationLayoutConstraints(session.document.manifest, slideId));
     if (issues.some((issue) => issue.kind === "overlay")) {
       showMessage(t("Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.", { title }), "error");
     } else {

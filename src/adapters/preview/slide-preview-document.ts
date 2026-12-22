@@ -267,7 +267,9 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
     ".pm-ed-guide-x { top: 0; bottom: 0; width: 1px; }",
     ".pm-ed-guide-y { left: 0; right: 0; height: 1px; }",
     "body[data-pmaker-arranging] [data-pm-block] { cursor: move; }",
-    "body[data-pmaker-arranging] [data-pm-block]:hover { outline: 1px dashed rgba(37, 99, 235, .7); outline-offset: 2px; }",
+    // Scenes often ignore the pointer; every part must be selectable here.
+    "body[data-pmaker-arranging] .pm-slide * { pointer-events: auto !important; }",
+    ".pm-ed-hover { position: fixed; z-index: 2147482999; display: none; border: 1px dashed rgba(37, 99, 235, .8); pointer-events: none; }",
     "body[data-pmaker-arranging] [data-pmaker-text-index], body[data-pmaker-annotating] [data-pmaker-text-index] { cursor: inherit !important; outline: none !important; }",
     "body[data-pmaker-arranging] [data-pmaker-block-chip], body[data-pmaker-annotating] [data-pmaker-block-chip] { display: none !important; }",
     "body[data-pmaker-arranging] [data-pm-block][data-pmaker-block-hover], body[data-pmaker-annotating] [data-pm-block][data-pmaker-block-hover] { outline: none !important; }"

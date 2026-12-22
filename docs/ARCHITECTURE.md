@@ -318,7 +318,8 @@ document is asked once.
   toolbar, arrows nudge it (Shift = 10 px), Alt disables the snapping guides.
   The slide posts `pmaker:block-arrange`; `applyBlockArrangement` writes
   `translate`, `width`, `height` as inline styles on the block in the source.
-  Double-clicking a block enters it: an inner element is arranged the same way
+  Clicking the selected block again selects a whole part of it (in an `anim-…`
+  block the first click does); a double-click goes deeper. A part is arranged the same way
   and is identified by its child path from the block (`InnerElement`). An SVG
   drawing moves as a whole. Esc goes back to the block.
 - **Replace image**: hovering a replaceable image (indexed
@@ -335,6 +336,10 @@ document is asked once.
   `buildAnnotationRequest` builds the request (positions, block ids, block
   sources), sent as a "modify" prompt (FIND/REPLACE edits) through Claude or
   copy/paste.
+- **Layout check** (`layout-check.ts`): hidden text, collisions and large empty
+  areas are measured on the themed slide. `softenBlanketPositionRules` wraps
+  `[data-step] { position… }` in `:where()`, because it cancelled the absolute
+  position of whole scenes.
 - **Copied prompts**: `withDeepThinking` (`src/features/ai-prompt/deep-thinking.ts`)
   adds a working method (explore, draft, review, correct) to every prompt copied
   to an external AI. Prompts sent to the connected Claude do not carry it.
