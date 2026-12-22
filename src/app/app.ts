@@ -326,10 +326,6 @@ export function mountApp(root: HTMLElement): void {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
                     <span ${i18nText("Block")}></span>
                   </button>
-                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide. Click a selected block again to move a part of it, double-click a part to go deeper.")}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>
-                    <span ${i18nText("Arrange")}></span>
-                  </button>
                   <button id="preview-annotate" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Draw and write instructions on the slide, then let the AI apply them")}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"></path></svg>
                     <span ${i18nText("Annotate")}></span>
@@ -338,7 +334,7 @@ export function mountApp(root: HTMLElement): void {
                 <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
               </div>
               <div id="harmonise-bar" class="harmonise-bar" hidden>
-                <button type="button" class="button button-primary" id="harmonise-changes" ${i18nAttr("title", "The AI rearranges the blocks you changed, one after the other. The rest of the slide does not move.")}>
+                <button type="button" class="button button-primary" id="harmonise-changes" ${i18nAttr("title", "Copies the prompt that asks the AI to rearrange the blocks you changed. The rest of the slide does not move.")}>
                   <span aria-hidden="true">✨</span> <span ${i18nText("Harmonise the changes")}></span>
                 </button>
                 <span id="harmonise-count" role="status" aria-live="polite"></span>
@@ -453,7 +449,7 @@ export function mountApp(root: HTMLElement): void {
   const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
   const previewShowAllButton = requireElement<HTMLButtonElement>(root, "#preview-show-all");
   /** Editor option: show every slide at its last step, so all of it can be edited. */
-  let showAllSteps = localStorage.getItem("pmaker-show-all-steps") === "1";
+  let showAllSteps = localStorage.getItem("pmaker-show-all-steps") !== "0";
   previewShowAllButton.setAttribute("aria-pressed", String(showAllSteps));
   previewShowAllButton.addEventListener("click", () => {
     showAllSteps = !showAllSteps;
@@ -465,25 +461,24 @@ export function mountApp(root: HTMLElement): void {
       updatePreviewNavigation();
     }
   });
-  const previewArrangeButton = requireElement<HTMLButtonElement>(root, "#preview-arrange");
   const previewAnnotateButton = requireElement<HTMLButtonElement>(root, "#preview-annotate");
   const annotateLayer = requireElement<HTMLElement>(root, "#annotate-layer");
   const imageReplaceInput = requireElement<HTMLInputElement>(root, "#image-replace-input");
   const videoInput = requireElement<HTMLInputElement>(root, "#video-input");
   /** Preview tool: edit text (default), arrange the blocks, or annotate. */
-  let editorTool: "edit" | "arrange" | "annotate" = "edit";
+  /** "edit": everything is done on the slide itself (move, write, add…). */
+  let editorTool: "edit" | "annotate" = "edit";
   let hitTestCounter = 0;
   const hitTests = new Map<number, (results: AnnotatedBlock[][]) => void>();
 
-  function setEditorTool(next: "edit" | "arrange" | "annotate"): void {
+  function setEditorTool(next: "edit" | "annotate"): void {
     editorTool = next;
-    previewArrangeButton.setAttribute("aria-pressed", String(next === "arrange"));
     previewAnnotateButton.setAttribute("aria-pressed", String(next === "annotate"));
     if (next === "annotate") annotateMode.open();
     else if (annotateMode.isOpen()) annotateMode.close();
     sendEditorTool();
     if (next !== "edit" && previewStateReady && previewBuild < previewTotalBuilds) {
-      // Arrange and annotate the whole slide: show its last step.
+      // Annotate the whole slide: show its last step.
       previewBuild = previewTotalBuilds;
       sendPreviewBuild(previewBuild);
       updatePreviewNavigation();
@@ -492,7 +487,7 @@ export function mountApp(root: HTMLElement): void {
   /** Element to select once the preview has reloaded (just added). */
   let elementToSelect: { blockId: string; path?: number[]; edit?: boolean } | undefined;
   function sendEditorTool(select?: { blockId: string; path?: number[]; edit?: boolean }): void {
-    previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool, select }, "*");
+    previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool === "annotate" ? "annotate" : "arrange", select }, "*");
   }
   function sendSlideVideos(): void {
     const slide = session?.selectedSlideId ? findSlide(session.document.manifest, session.selectedSlideId) : undefined;
@@ -500,7 +495,6 @@ export function mountApp(root: HTMLElement): void {
     const files = slideVideoFiles(session.document, slide.file, editor.value);
     if (files.length) previewFrame.contentWindow?.postMessage({ type: "pmaker:media", files }, "*");
   }
-  previewArrangeButton.addEventListener("click", () => setEditorTool(editorTool === "arrange" ? "edit" : "arrange"));
   previewAnnotateButton.addEventListener("click", () => setEditorTool(editorTool === "annotate" ? "edit" : "annotate"));
   /** Path, relative to the slide, given to a file added beside it. */
   function addSlideFile(slidePath: string, folder: string, file: File, bytes: Uint8Array): string {
@@ -831,13 +825,16 @@ export function mountApp(root: HTMLElement): void {
   });
 
   /** Local overlays: one block of a slide changed by the AI, the rest kept. */
-  function blockChangePrompt(slideId: string, blockId: string, instruction: string): string {
+  function blockChangePrompt(slideId: string, blockIds: string[], instruction: string): string {
     const context = getAiPromptContext(slideId);
-    const block = context ? findSlideBlock(context.currentSlideHtml, blockId) : undefined;
-    if (!block || !context) throw new Error(t("This block no longer exists on the slide."));
+    if (!session || !context) throw new Error(t("The selected slide no longer exists."));
+    const added = changesOf(session).list(slideId, context.currentSlideHtml).filter((change) => change.isNew).map((change) => change.blockId);
     return buildBlockChangePrompt({
-      blockId,
-      blockHtml: block.html,
+      blocks: blockIds.map((blockId) => {
+        const block = findSlideBlock(context.currentSlideHtml, blockId);
+        if (!block) throw new Error(t("This block no longer exists on the slide."));
+        return { blockId, blockHtml: block.html, isNew: added.includes(blockId) };
+      }),
       instruction,
       slideSize: context.slideSize,
       slideHtml: context.currentSlideHtml,
@@ -854,15 +851,34 @@ export function mountApp(root: HTMLElement): void {
     return html;
   }
 
-  function applyBlockHtml(slideId: string, blockId: string, before: string, html: string): void {
-    const check = checkBlockOnlyChange(before, html, blockId);
-    if (!check.ok) {
-      throw new Error(check.reason === "missing-block"
-        ? t("The answer no longer contains the block “{block}”. Nothing was changed.", { block: blockId })
-        : t("The answer also changed other parts of the slide. Nothing was changed: ask again, insisting on this block only."));
+  /** Puts the blocks of an answer in the slide, one by one; nothing is written if one of them cannot be. */
+  function applyBlockAnswer(slideId: string, blockIds: string[], answer: string): void {
+    if (!session) return;
+    let html = readSlideHtml(session.document, slideId) ?? "";
+    const missing: string[] = [];
+    for (const blockId of blockIds) {
+      const next = blockIds.length === 1 ? resolveBlockAnswer(html, blockId, answer) : replaceBlock(html, answer, blockId, true);
+      if (!next) {
+        missing.push(blockId);
+        continue;
+      }
+      const check = checkBlockOnlyChange(html, next, blockId);
+      if (!check.ok) {
+        throw new Error(check.reason === "missing-block"
+          ? t("The answer no longer contains the block “{block}”. Nothing was changed.", { block: blockId })
+          : t("The answer also changed other parts of the slide. Nothing was changed: ask again, insisting on this block only."));
+      }
+      html = next;
     }
+    if (missing.length === blockIds.length) {
+      throw new Error(t("The answer does not contain the block “{block}”. Copy the whole code block of the AI's answer, or ask it again.", { block: missing.join(", ") }));
+    }
+    const changes = changesOf(session);
+    blockIds.filter((blockId) => !missing.includes(blockId)).forEach((blockId) => changes.done(slideId, blockId, html));
     if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
     markDirty();
+    if (missing.length) showMessage(t("Applied, except “{block}”, missing from the answer: it stays in “Harmonise the changes”.", { block: missing.join(", ") }), "error");
+    else void warnAboutOverlayZones(slideId, html, blockIds.join(", "));
   }
 
   async function warnAboutOverlayZones(slideId: string, html: string, title: string): Promise<void> {
@@ -875,43 +891,25 @@ export function mountApp(root: HTMLElement): void {
     }
   }
 
-  function askBlockChange(slideId: string, blocks: Array<{ blockId: string; instruction: string; onApplied?: () => void }>): void {
-    if (!session) return;
-    const startedSession = session;
-    const labelOf = (index: number): string => t("Claude is changing the block “{block}”…", { block: blocks[index]!.blockId }) +
-      (blocks.length > 1 ? ` (${index + 1}/${blocks.length})` : "");
-    void runAiTask(labelOf(0), async (context) => {
-      for (const [index, { blockId, instruction, onApplied }] of blocks.entries()) {
-        if (index) context.setLabel(labelOf(index));
-        // Each prompt shows the slide with the blocks already changed.
-        const answer = await context.ask(BLOCK_SYSTEM_PROMPT, blockChangePrompt(slideId, blockId, instruction));
+  const blockAiDialog = mountBlockAiDialog(appShell, {
+    connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
+    buildPrompt: blockChangePrompt,
+    ask: (slideId, blockIds, instruction) => {
+      const startedSession = session;
+      const prompt = blockChangePrompt(slideId, blockIds, instruction);
+      void runAiTask(t("Claude is changing the block “{block}”…", { block: blockIds.join(", ") }), async (context) => {
+        const answer = await context.ask(BLOCK_SYSTEM_PROMPT, prompt);
         if (session !== startedSession) {
           showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
           return;
         }
-        const before = readSlideHtml(startedSession.document, slideId) ?? "";
-        const html = resolveBlockAnswer(before, blockId, answer);
-        applyBlockHtml(slideId, blockId, before, html);
-        onApplied?.();
-        await warnAboutOverlayZones(slideId, html, blockId);
-      }
-    });
-  }
-
-  const blockAiDialog = mountBlockAiDialog(appShell, {
-    connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
-    buildPrompt: blockChangePrompt,
-    ask: (slideId, blockId, instruction) => askBlockChange(slideId, [{ blockId, instruction }]),
-    applyAnswer: (slideId, blockId, answer) => {
-      if (!session) return;
-      const before = readSlideHtml(session.document, slideId) ?? "";
-      const html = resolveBlockAnswer(before, blockId, answer);
-      applyBlockHtml(slideId, blockId, before, html);
-      void warnAboutOverlayZones(slideId, html, blockId);
-    }
+        applyBlockAnswer(slideId, blockIds, answer);
+      });
+    },
+    applyAnswer: applyBlockAnswer
   });
 
-  /* Additions and deletions are remembered: one button above the slide harmonises them, block by block. */
+  /* Additions and deletions are remembered: one button above the slide gives the prompt that harmonises them all. */
   const pendingChanges = new WeakMap<DocumentSession, PendingChanges>();
   function changesOf(current: DocumentSession): PendingChanges {
     const changes = pendingChanges.get(current) ?? new PendingChanges();
@@ -924,46 +922,13 @@ export function mountApp(root: HTMLElement): void {
     harmoniseBar.hidden = count === 0;
     harmoniseCount.textContent = count > 1 ? t("{n} blocks changed", { n: count }) : t("1 block changed");
   }
-  /** One click either way: Claude starts, or the prompt is copied and the answer awaited, one block after the other. */
-  function harmonise(slideId: string, blocks: Array<{ blockId: string; isNew: boolean }>): void {
-    if (!session) return;
-    const changes = changesOf(session);
-    const tasks = blocks.map(({ blockId, isNew }) => ({
-      blockId,
-      instruction: isNew
-        ? t("Integrate this block, just added, into the slide: give it the size, the place and the style that suit the slide, without covering the other elements, and make it appear at the right moment. Keep its texts, images and videos.")
-        : t("Harmonise this block: elements were added, removed or moved by hand. Rearrange them so that everything is aligned, balanced and readable, in the style of the slide, and appears at the right moment. Keep all the texts, images and videos."),
-      onApplied: () => {
-        changes.done(slideId, blockId);
-        refreshHarmonise();
-      }
-    }));
-    if (aiConnection.isConnected()) {
-      askBlockChange(slideId, tasks);
-      return;
-    }
-    const openTask = (index: number): void => {
-      const task = tasks[index];
-      if (!task) return;
-      blockAiDialog.open(slideId, task.blockId, {
-        instruction: task.instruction,
-        progress: tasks.length > 1 ? `${index + 1}/${tasks.length}` : undefined,
-        onApplied: () => {
-          task.onApplied();
-          openTask(index + 1);
-        }
-      });
-    };
-    openTask(0);
-  }
   harmoniseButton.addEventListener("click", () => {
     const slideId = session?.selectedSlideId;
     if (!session || !slideId) return;
-    try {
-      harmonise(slideId, changesOf(session).list(slideId, editor.value));
-    } catch (error) {
-      showError(error);
-    }
+    // The prompt is copied at once; the dialog awaits the answer and also offers Claude when it is connected.
+    blockAiDialog.open(slideId, changesOf(session).list(slideId, editor.value).map((change) => change.blockId), {
+      instruction: t("Harmonise the changes made by hand (elements added, removed or moved): rearrange each block so that everything is aligned, balanced and readable, in the style of the slide, and appears at the right moment. Keep all the texts, images and videos.")
+    });
   });
   harmoniseIgnore.addEventListener("click", () => {
     if (session?.selectedSlideId) changesOf(session).ignore(session.selectedSlideId);
@@ -977,7 +942,7 @@ export function mountApp(root: HTMLElement): void {
     return step ? listSlideSteps(parsed).findIndex(({ value }) => value === Number.parseFloat(step)) + 1 : 0;
   }
 
-  /** Adds one block to a slide, then selects it in "Arrange". */
+  /** Adds one block to a slide, then selects it. */
   function addBlock(slideId: string, build: (blockId: string) => string): void {
     const before = session ? readSlideHtml(session.document, slideId) : undefined;
     if (!session || before === undefined) throw new Error(t("The selected slide no longer exists."));
@@ -988,11 +953,11 @@ export function mountApp(root: HTMLElement): void {
     changesOf(session).track(slideId, blockId, before);
     writeSlideFile(slideId, html);
     markDirty();
-    if (session.selectedSlideId === slideId) setEditorTool("arrange");
+    if (session.selectedSlideId === slideId) setEditorTool("edit");
     const click = clickOf(html, blockId);
     showMessage(click
       ? t("Block added. It appears on click {n}: “Animation” lets you change that.", { n: click })
-      : t("Block added: drag it where you want, double-click its text to edit it."), "success");
+      : t("Block added: drag it where you want, click its text to edit it."), "success");
   }
 
   function newBlockPrompt(slideId: string, description: string): string {
@@ -2003,7 +1968,7 @@ export function mountApp(root: HTMLElement): void {
 
     const navigationReady = hasSlide && previewStateReady;
     previewPreviousButton.disabled = !navigationReady ||
-      (slideIndex === 0 && previewBuild <= 1);
+      (slideIndex === 0 && (previewBuild <= 1 || showAllSteps));
     previewNextButton.disabled = !navigationReady ||
       (slideIndex === slides.length - 1 && previewBuild >= previewTotalBuilds);
   }
@@ -2030,7 +1995,7 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
-    if (previewBuild > 1) {
+    if (previewBuild > 1 && !showAllSteps) {
       previewBuild -= 1;
       updatePreviewNavigation();
       sendPreviewBuild(previewBuild);
@@ -2764,7 +2729,6 @@ export function mountApp(root: HTMLElement): void {
       slide.id,
       previewRevision,
       {
-        askAi: t("Change this block with AI"),
         tools: {
           replaceImage: t("Replace image"),
           replaceVideo: t("Choose the video"),
@@ -2772,10 +2736,6 @@ export function mountApp(root: HTMLElement): void {
           addText: t("Text"),
           addImage: t("Image"),
           addVideo: t("Video"),
-          harmonise: t("Harmonise"),
-          harmoniseHelp: t("Let the AI tidy up this block after your changes"),
-          editText: t("Edit text"),
-          editTextHelp: t("You can also double-click the text"),
           align: t("Align"),
           motion: t("Animation"),
           motionEffect: t("Effect"),
@@ -2791,6 +2751,10 @@ export function mountApp(root: HTMLElement): void {
           withSlide: t("With the slide"),
           onClick: t("On click {n}"),
           onNewClick: t("On a new click ({n})"),
+          replace: t("Replace"),
+          move: t("Drag to move"),
+          ai: t("AI"),
+          aiHelp: t("Change this block with AI"),
           selectParent: t("Select the containing element"),
           alignLeft: t("Align left"),
           alignCenter: t("Center horizontally"),
@@ -2941,10 +2905,6 @@ export function mountApp(root: HTMLElement): void {
         if (typeof change.step === "number") showMessage(t("This element now appears on a click. “Present” shows it."), "success");
         return;
       }
-      if (request["type"] === "pmaker:block-harmonise" && typeof request["blockId"] === "string") {
-        harmonise(session.selectedSlideId!, [{ blockId: request["blockId"], isNew: false }]);
-        return;
-      }
     }
 
     if (request["type"] === "pmaker:block-ai") {
@@ -2955,7 +2915,7 @@ export function mountApp(root: HTMLElement): void {
         typeof blockId === "string" && blockId &&
         !presentationMode
       ) {
-        blockAiDialog.open(session.selectedSlideId!, blockId);
+        blockAiDialog.open(session.selectedSlideId!, [blockId]);
       }
       return;
     }
@@ -3115,10 +3075,11 @@ export function mountApp(root: HTMLElement): void {
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
     sendSlideVideos();
     updatePreviewScale();
-    if (editorTool !== "edit" && !presentationMode) {
+    if (!presentationMode) {
+      // What was just added may belong to the last step.
+      if (editorTool === "annotate" || elementToSelect) pendingPreviewBuild = "end";
       sendEditorTool(elementToSelect);
       elementToSelect = undefined;
-      pendingPreviewBuild = "end";
     }
     if (presentationMode) {
       previewFrame.contentWindow?.postMessage({

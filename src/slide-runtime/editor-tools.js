@@ -1,16 +1,14 @@
 /*
  * PMaker editor tools, injected only into the editor preview (never into
- * exports). Three modes, chosen by the editor with
- * { type: 'pmaker:set-tool', tool: 'edit' | 'arrange' | 'annotate' }:
- *  - edit: hovering an image, or a placeholder declared with data-pm-image,
- *    shows "Replace image";
- *  - arrange: drag a block (data-pm-block) to move it, drag its corner to
- *    resize it, align it with the toolbar; guides snap to the slide and to
- *    the other blocks. Each change is sent to the editor, which writes it
- *    into the slide source (translate / width / height). Clicking the
- *    selected block again selects a part of it (a whole card, a picture…),
- *    arranged the same way; double-clicking a part goes one level deeper, and
- *    double-clicking a text writes in it;
+ * exports). Two modes, chosen by the editor with
+ * { type: 'pmaker:set-tool', tool: 'arrange' | 'annotate' }:
+ *  - arrange (the normal mode): everything is done on the slide itself.
+ *    Dragging a block (data-pm-block) moves it, clicking it shows its toolbar,
+ *    clicking it again takes a part of it (a card, a picture…), deeper at each
+ *    click; clicking a text writes in it, and the grip of the frame moves that
+ *    text alone. Hovering an image or a video shows "Replace". Guides snap to
+ *    the slide and to the other blocks. Each change is sent to the editor,
+ *    which writes it into the slide source;
  *  - annotate: the editor draws on top; this script only answers hit tests
  *    (which blocks are under a mark).
  */
@@ -18,8 +16,12 @@
   var LABELS = window.__pmakerEditorLabels || {};
   var slideId = window.__pmakerSlideId;
   var revision = window.__pmakerRevision;
-  var tool = 'edit';
+  var tool = '';
   var SNAP = 6;
+  /** The slide is being shown, or its overlays placed: nothing here answers. */
+  function idle() {
+    return tool !== 'arrange' || document.body.hasAttribute('data-pmaker-presentation') || document.body.hasAttribute('data-pmaker-overlay-editing');
+  }
 
   function post(message) {
     message.slideId = slideId;
@@ -46,7 +48,7 @@
     return Array.prototype.slice.call(document.querySelectorAll('[data-pm-block]'));
   }
 
-  /* ---------- Replace image (edit mode) ---------- */
+  /* ---------- Replace an image or a video ---------- */
   var imageChip = el('button', { type: 'button', class: 'pm-ed-image-chip' });
   imageChip.textContent = LABELS.replaceImage || 'Replace image';
   var hoveredImage = null;
@@ -62,17 +64,26 @@
   imageChip.addEventListener('click', function (event) {
     event.stopPropagation();
     event.preventDefault();
-    if (!hoveredImage) return;
+    if (hoveredImage) replaceMedia(hoveredImage);
+  });
+  function replaceMedia(media) {
     // Layout size, without the transforms of an animation in progress.
-    var computed = window.getComputedStyle(hoveredImage);
-    var rect = hoveredImage.getBoundingClientRect();
+    var computed = window.getComputedStyle(media);
+    var rect = media.getBoundingClientRect();
     post({
-      type: isVideo(hoveredImage) ? 'pmaker:video-replace' : 'pmaker:image-replace',
-      imageIndex: Number(hoveredImage.getAttribute(isVideo(hoveredImage) ? 'data-pmaker-video-index' : 'data-pmaker-img-index')),
+      type: isVideo(media) ? 'pmaker:video-replace' : 'pmaker:image-replace',
+      imageIndex: Number(media.getAttribute(isVideo(media) ? 'data-pmaker-video-index' : 'data-pmaker-img-index')),
       width: parseFloat(computed.width) || rect.width,
       height: parseFloat(computed.height) || rect.height
     });
-  });
+  }
+  /** The picture or video of an element, when there is no doubt which one. */
+  function mediaIn(element) {
+    var MEDIA = '[data-pmaker-video-index], [data-pmaker-img-index]';
+    if (element.matches(MEDIA)) return element;
+    var found = element.querySelectorAll(MEDIA);
+    return found.length === 1 ? found[0] : null;
+  }
 
   /* ---------- Arrange mode ---------- */
   var selected = null;
@@ -254,6 +265,8 @@
   var frameBox = el('div', { class: 'pm-ed-frame' });
   var handle = el('div', { class: 'pm-ed-handle' });
   frameBox.appendChild(handle);
+  var grip = el('div', { class: 'pm-ed-grip', title: LABELS.move || 'Drag to move' });
+  frameBox.appendChild(grip);
   var hoverBox = el('div', { class: 'pm-ed-hover' });
   var toolbar = el('div', { class: 'pm-ed-toolbar' });
   var guideX = el('div', { class: 'pm-ed-guide pm-ed-guide-x' });
@@ -263,7 +276,7 @@
     parent: 'M18 18 7 7M7 14V7h7', add: 'M12 5v14M5 12h14', motion: 'M13 3 5 14h6l-1 7 8-11h-6z',
     left: 'M4 4v16M8 8h12M8 16h7', center: 'M12 4v16M5 8h14M8 16h8', right: 'M20 4v16M4 8h12M9 16h7',
     top: 'M4 4h16M8 8v12M16 8v7', middle: 'M4 12h16M8 5v14M16 8v8', bottom: 'M4 20h16M8 4v12M16 9v7',
-    harmonise: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', reset: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 14', remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
+    replace: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4', ai: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', reset: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 14', remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
   };
   function icon(name) {
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -284,15 +297,13 @@
     toolbar.appendChild(button);
     return button;
   }
-  var nameTag = el('span', { class: 'pm-ed-name' });
-  toolbar.appendChild(nameTag);
   var parentButton = addTool('parent', LABELS.selectParent || 'Select the containing element');
-  var textButton = addTool('text', LABELS.editText || 'Edit text', true, LABELS.editTextHelp || 'You can also double-click the text');
   addTool('add', LABELS.add || 'Add', true).setAttribute('aria-haspopup', 'true');
   addTool('motion', LABELS.motion || 'Animation', true).setAttribute('aria-haspopup', 'true');
   addTool('align', LABELS.align || 'Align', true).setAttribute('aria-haspopup', 'true');
-  addTool('harmonise', LABELS.harmonise || 'Harmonise', true, LABELS.harmoniseHelp || 'Let the AI tidy up this block');
-  addTool('reset', LABELS.resetPosition || 'Reset position and size');
+  var replaceButton = addTool('replace', LABELS.replace || 'Replace', true);
+  addTool('ai', LABELS.ai || 'AI', true, LABELS.aiHelp || 'Change this block with AI');
+  var resetButton = addTool('reset', LABELS.resetPosition || 'Reset position and size');
   addTool('remove', LABELS.remove || 'Delete (Del)');
 
   /* ---------- Menus of the toolbar ---------- */
@@ -438,11 +449,11 @@
   function editText(text, point) {
     if (!window.__pmakerText) return;
     // The text stays selected afterwards; words in a sentence cannot be moved.
-    var element = text;
-    while (!element.hasAttribute('data-pm-block') && getComputedStyle(element).display === 'inline') element = element.parentElement;
+    var element = blockOf(text) ? text : null;
+    while (element && !element.hasAttribute('data-pm-block') && getComputedStyle(element).display === 'inline') element = element.parentElement;
     if (element !== selected) {
       selected = element;
-      scopes = element.hasAttribute('data-pm-block') ? [] : [blockOf(element)];
+      scopes = !element || element.hasAttribute('data-pm-block') ? [] : [blockOf(element)];
     }
     stopPlaying();
     window.__pmakerText.edit(text, point);
@@ -454,7 +465,7 @@
 
   /** Outlines what a click would select. */
   function showHover(event) {
-    var found = tool === 'arrange' && !(event.target instanceof Element && event.target.closest('[data-pmaker-editor-ui]')) ? pick(event.clientX, event.clientY) : null;
+    var found = !idle() && !(event.target instanceof Element && event.target.closest('[data-pmaker-editor-ui]')) ? pick(event.clientX, event.clientY) : null;
     hoverBox.style.display = found && found.element !== selected ? 'block' : 'none';
     if (!found) return;
     var rect = found.element.getBoundingClientRect();
@@ -467,23 +478,22 @@
   function showSelection() {
     closeMenu();
     hoverBox.style.display = 'none';
-    var visible = tool === 'arrange' && selected && document.contains(selected);
+    var visible = !idle() && selected && document.contains(selected);
     frameBox.style.display = toolbar.style.display = visible ? 'block' : 'none';
     if (!visible) return;
-    // Nothing over the slide while writing.
-    toolbar.style.display = editedText() ? 'none' : 'flex';
+    toolbar.style.display = 'flex';
     handle.style.display = editedText() ? 'none' : '';
-    textButton.style.display = textIn(selected) ? '' : 'none';
+    replaceButton.style.display = mediaIn(selected) ? '' : 'none';
+    resetButton.style.display = selected.style.translate || selected.style.width || selected.style.height ? '' : 'none';
     var rect = selected.getBoundingClientRect();
     frameBox.style.left = rect.left + 'px';
     frameBox.style.top = rect.top + 'px';
     frameBox.style.width = rect.width + 'px';
     frameBox.style.height = rect.height + 'px';
+    // Under the frame, so that it never covers a text; inside it at the bottom of the slide.
+    grip.style.bottom = rect.bottom + grip.offsetHeight + 8 > slideSize().height ? '4px' : '-2.5em';
     var inner = isInner(selected);
     parentButton.style.display = inner ? '' : 'none';
-    nameTag.textContent = inner
-      ? scopes[0].getAttribute('data-pm-block') + ' \u203A ' + (selected.classList[0] || selected.localName)
-      : selected.getAttribute('data-pm-block');
     toolbar.style.left = '4px'; // measured on the full width
     var height = toolbar.offsetHeight;
     var top = rect.top - height - 8;
@@ -553,8 +563,8 @@
       if (openedMenu === kind) closeMenu(); else openMenu(kind);
       return;
     }
-    if (kind === 'text') { editText(textIn(selected)); return; }
-    if (kind === 'harmonise') { post({ type: 'pmaker:block-harmonise', blockId: blockOf(selected).getAttribute('data-pm-block') }); return; }
+    if (kind === 'replace') { replaceMedia(mediaIn(selected)); return; }
+    if (kind === 'ai') { post({ type: 'pmaker:block-ai', blockId: blockOf(selected).getAttribute('data-pm-block') }); return; }
     if (kind === 'remove') { removeSelected(); return; }
     if (kind === 'reset') {
       selected.style.translate = '';
@@ -620,16 +630,24 @@
     return best;
   }
 
+  /** A quiz, a field…: used as in the presentation once its block is selected. */
+  function usesControl(target) {
+    return Boolean(selected && blockOf(target) === blockOf(selected) &&
+      target.closest('[data-pmaker-interactive],[data-interactive],input,select,textarea,summary'));
+  }
+
   document.addEventListener('pointerdown', function (event) {
-    if (tool !== 'arrange' || event.button !== 0) return;
+    if (idle() || event.button !== 0) return;
     var target = event.target instanceof Element ? event.target : null;
-    if (!target || target.closest('[data-pmaker-editor-ui]') && !target.closest('.pm-ed-handle')) return;
+    if (!target || target.closest('[data-pmaker-editor-ui]') && !target.closest('.pm-ed-handle, .pm-ed-grip')) return;
     if (editedText()) {
       if (editedText().contains(target)) return;
       window.__pmakerText.finish();
     }
     stopPlaying();
+    if (usesControl(target)) return;
     var resizing = Boolean(target.closest('.pm-ed-handle'));
+    var gripped = Boolean(target.closest('.pm-ed-grip'));
     event.preventDefault();
     event.stopPropagation();
     // preventDefault keeps the focus outside the slide: arrows and Esc need it here.
@@ -637,8 +655,16 @@
     // (pointerdown carries no click count, so the delay is measured here.)
     var twice = event.timeStamp - lastPress.time < 450 && Math.abs(event.clientX - lastPress.x) + Math.abs(event.clientY - lastPress.y) < 8;
     lastPress = { time: event.timeStamp, x: event.clientX, y: event.clientY };
-    var found = resizing ? { element: selected, scopes: scopes } : pick(event.clientX, event.clientY);
-    if (!found) { selected = null; scopes = []; showSelection(); return; }
+    var found = resizing || gripped ? { element: selected, scopes: scopes } : pick(event.clientX, event.clientY);
+    if (!found) {
+      selected = null;
+      scopes = [];
+      showSelection();
+      // Slides made without blocks: their texts can be edited all the same.
+      var loose = target.closest('[data-pmaker-text-index]');
+      if (loose) editText(loose, { x: event.clientX, y: event.clientY });
+      return;
+    }
     var wasSelected = found.element === selected;
     selected = found.element;
     scopes = found.scopes;
@@ -647,6 +673,7 @@
     drag = {
       block: block,
       resizing: resizing,
+      gripped: gripped,
       startX: event.clientX,
       startY: event.clientY,
       translate: parseTranslate(block),
@@ -665,7 +692,10 @@
     if (!drag) { showHover(event); return; }
     var dx = event.clientX - drag.startX;
     var dy = event.clientY - drag.startY;
-    if (Math.abs(dx) + Math.abs(dy) > 1) drag.moved = true;
+    // A click is never perfectly still.
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    drag.moved = true;
+    imageChip.style.display = 'none';
     guideX.style.display = guideY.style.display = 'none';
     if (drag.resizing) {
       var width = Math.max(24, drag.rect.width + dx);
@@ -707,33 +737,38 @@
       commit(finished.block, { styles: adjustedStyles() });
       adjusted = [];
     }
-    else if (!finished.resizing) {
-      var text = finished.twice ? textIn(selected, finished.startX, finished.startY) : null;
+    else if (!finished.resizing && !finished.gripped) {
+      var text = textIn(selected, finished.startX, finished.startY);
       if (text) { editText(text, { x: finished.startX, y: finished.startY }); return; }
       var now = performance.now();
-      // Second click on the selected block, or double-click on one of its
-      // parts. A quick double-click goes down one level only.
-      if (finished.wasSelected && now - drilledAt > 500 && (!scopes.length || finished.twice)) drill(finished.startX, finished.startY);
+      if (finished.wasSelected && selected.localName === 'video') {
+        if (selected.paused) selected.play().catch(function () {}); else selected.pause();
+        return;
+      }
+      // Click on what is already selected: takes the part under the pointer.
+      // A quick double-click goes down one level only.
+      if (finished.wasSelected && now - drilledAt > 500) drill(finished.startX, finished.startY);
     }
   }, true);
 
   document.addEventListener('click', function (event) {
-    if (tool === 'arrange' && !(event.target instanceof Element && event.target.closest('[data-pmaker-editor-ui]'))) {
+    if (!idle() && !(event.target instanceof Element && (event.target.closest('[data-pmaker-editor-ui]') || usesControl(event.target)))) {
       event.preventDefault();
       event.stopPropagation();
     }
   }, true);
 
   document.addEventListener('keydown', function (event) {
-    if (event.defaultPrevented || editedText()) return;
+    if (idle() || event.defaultPrevented || editedText()) return;
+    if (event.target instanceof Element && event.target.closest('input,select,textarea')) return;
     // The editor's own shortcuts do not reach it while the slide has the focus.
     var key = event.key.toLowerCase();
-    if (tool === 'arrange' && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
       event.preventDefault();
       post({ type: 'pmaker:history', direction: key === 'y' || event.shiftKey ? 'redo' : 'undo' });
       return;
     }
-    if (tool !== 'arrange' || !selected) return;
+    if (!selected) return;
     var step = event.shiftKey ? 10 : 1;
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (event.key === 'Escape') { selectContainer(); event.stopImmediatePropagation(); return; }
@@ -788,7 +823,6 @@
       });
       clone.removeAttribute('data-pmaker-text-index');
       clone.removeAttribute('data-pmaker-img-index');
-      clone.removeAttribute('data-pmaker-block-hover');
       var html = clone.outerHTML;
       return { id: entry.element.getAttribute('data-pm-block'), html: html.length > 4000 ? html.slice(0, 4000) + '…' : html };
     });
@@ -809,7 +843,7 @@
         else if (index > message.index) element.removeAttribute('data-pmaker-text-index');
       });
     } else if (message.type === 'pmaker:set-tool') {
-      tool = message.tool === 'arrange' || message.tool === 'annotate' ? message.tool : 'edit';
+      tool = message.tool === 'annotate' ? 'annotate' : 'arrange';
       document.body.toggleAttribute('data-pmaker-arranging', tool === 'arrange');
       document.body.toggleAttribute('data-pmaker-annotating', tool === 'annotate');
       if (tool !== 'arrange') { selected = null; scopes = []; }
@@ -850,7 +884,7 @@
     imageChip.style.display = 'none';
     showSelection();
     document.addEventListener('pointermove', function (event) {
-      if (tool !== 'edit') return;
+      if (idle() || drag || editedText()) return;
       var target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       if (target === imageChip) { window.clearTimeout(imageHideTimer); return; }

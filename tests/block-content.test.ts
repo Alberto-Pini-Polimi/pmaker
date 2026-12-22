@@ -88,10 +88,10 @@ describe("the order of appearance", () => {
     expect(stepOf(replaceBlock(stepped, `<div data-pm-block="v" data-step="2">V</div>`, "v")!, "v")).toBe("2");
   });
   it("is explained in the prompts of a slide that has one", () => {
-    const lines = stepsForPrompt(stepped, "v", false).join("\n");
+    const lines = stepsForPrompt(stepped, ["v"], false).join("\n");
     expect(lines).toContain('- data-step="2": [b] Second');
     expect(lines).toContain("visible from the start, before everything else");
-    expect(stepsForPrompt(slide("<p>x</p>"), "v", false)).toEqual([]);
+    expect(stepsForPrompt(slide("<p>x</p>"), ["v"], false)).toEqual([]);
   });
 });
 
@@ -106,8 +106,7 @@ describe("changes to harmonise", () => {
     changes.track("s", "c", withText);
     const withBlock = insertBlock(withText, `<div data-pm-block="c"><p>z</p></div>`, "c", { width: 1280, height: 720 })!;
     expect(changes.list("s", withBlock)).toEqual([{ blockId: "a", isNew: false }, { blockId: "c", isNew: true }]);
-    changes.done("s", "a");
-    expect(changes.list("s", withBlock)).toHaveLength(1);
-    expect(changes.list("s", withText)).toEqual([]);
+    changes.done("s", "a", withBlock);
+    expect(changes.list("s", withBlock)).toEqual([{ blockId: "c", isNew: true }]);
   });
 });

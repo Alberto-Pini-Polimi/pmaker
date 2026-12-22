@@ -49,7 +49,7 @@ export function createSlidePreviewSrcDoc(
   sourceHtml: string,
   slideId: string,
   previewRevision: number,
-  labels: PreviewBlockLabels = { askAi: "Change this block with AI" }
+  labels: PreviewBlockLabels = {}
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
@@ -61,7 +61,6 @@ export function createSlidePreviewSrcDoc(
   injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);
   injectPreviewTextEditing(parsed, slideId, previewRevision);
-  injectBlockHighlighting(parsed, slideId, previewRevision, labels);
   injectEditorTools(parsed, slideId, previewRevision, labels.tools ?? {});
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
@@ -299,15 +298,16 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
   const style = parsed.createElement("style");
   style.setAttribute("data-pmaker-preview-editor", "");
   style.textContent = [
-    "[data-pmaker-editor-ui] { box-sizing: border-box; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; font-size: calc(15px * var(--pm-ui, 1)); }",
+    "[data-pmaker-editor-ui] { box-sizing: border-box; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; font-size: calc(13px * var(--pm-ui, 1)); }",
     ".pm-ed-image-chip { position: fixed; z-index: 2147483001; display: none; padding: 7px 11px; border: 0; border-radius: 7px; background: rgba(15, 23, 42, .86); color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }",
     // A scene may ignore the pointer: its pictures can be replaced all the same.
     "[data-pmaker-img-index], [data-pmaker-video-index] { pointer-events: auto !important; }",
     ".pm-ed-image-chip:hover { background: #2563EB; }",
     ".pm-ed-frame { position: fixed; z-index: 2147483000; display: none; border: 2px solid #2563EB; pointer-events: none; }",
     ".pm-ed-handle { position: absolute; right: -.55em; bottom: -.55em; width: 1.1em; height: 1.1em; border: 2px solid #fff; border-radius: 3px; background: #2563EB; cursor: nwse-resize; pointer-events: auto; }",
-    ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; flex-wrap: wrap; align-items: center; gap: .15em; max-width: calc(100vw - 8px); padding: .3em; border-radius: .65em; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
-    ".pm-ed-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 2.5em; height: 2.5em; padding: 0 .6em; border: 0; border-radius: .4em; background: transparent; color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }",
+    ".pm-ed-grip { position: absolute; left: 50%; width: 2em; height: 2em; margin-left: -1em; border: 2px solid #fff; border-radius: 50%; background: #2563EB url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16M4 12h16M9 7l3-3 3 3M9 17l3 3 3-3M7 9l-3 3 3 3M17 9l3 3-3 3'/%3E%3C/svg%3E\") center / 70% no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: move; pointer-events: auto; }",
+    ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; flex-wrap: wrap; align-items: center; gap: .1em; max-width: calc(100vw - 8px); padding: .25em; border-radius: .65em; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
+    ".pm-ed-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: .35em; min-width: 2.3em; height: 2.3em; padding: 0 .55em; border: 0; border-radius: .4em; background: transparent; color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }",
     ".pm-ed-toolbar button:hover, .pm-ed-toolbar button:focus-visible, .pm-ed-toolbar button[aria-expanded=\"true\"] { background: rgba(255,255,255,.16); }",
     ".pm-ed-icon { flex: none; width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }",
     ".pm-ed-menu { position: fixed; z-index: 2147483002; display: none; grid-template-columns: repeat(var(--columns, 1), auto); max-height: calc(100vh - 8px); overflow: auto; padding: .3em; border-radius: .65em; color: #fff; background: #0F172A; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
@@ -321,7 +321,6 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
     "[data-pm-video]:empty { position: relative; min-height: 90px; }",
     "[data-pm-video]:empty::after { content: '\u25B6  ' attr(data-pm-video); position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: #fff; background: rgba(15,23,42,.55); font: 600 16px system-ui, sans-serif; text-align: center; border-radius: inherit; }",
     "body[data-pmaker-presentation] [data-pm-video]:empty::after { display: none; }",
-    ".pm-ed-name { max-width: 14em; padding: 0 .6em; overflow: hidden; color: #93C5FD; text-overflow: ellipsis; white-space: nowrap; }",
     ".pm-ed-guide { position: fixed; z-index: 2147482999; display: none; background: #F43F5E; pointer-events: none; }",
     ".pm-ed-guide-x { top: 0; bottom: 0; width: 1px; }",
     ".pm-ed-guide-y { left: 0; right: 0; height: 1px; }",
@@ -329,9 +328,7 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
     // Scenes often ignore the pointer; every part must be selectable here.
     "body[data-pmaker-arranging] .pm-slide * { pointer-events: auto !important; }",
     ".pm-ed-hover { position: fixed; z-index: 2147482999; display: none; border: 1px dashed rgba(37, 99, 235, .8); pointer-events: none; }",
-    "body[data-pmaker-arranging] [data-pmaker-text-index], body[data-pmaker-annotating] [data-pmaker-text-index] { cursor: inherit !important; outline: none !important; }",
-    "body[data-pmaker-arranging] [data-pmaker-block-chip], body[data-pmaker-annotating] [data-pmaker-block-chip] { display: none !important; }",
-    "body[data-pmaker-arranging] [data-pm-block][data-pmaker-block-hover], body[data-pmaker-annotating] [data-pm-block][data-pmaker-block-hover] { outline: none !important; }"
+    "body[data-pmaker-annotating] [data-pmaker-text-index] { cursor: inherit !important; outline: none !important; }",
   ].join("\n") + "\n" + motionCss;
   parsed.head.append(style);
   const settings = parsed.createElement("script");
@@ -344,100 +341,8 @@ function injectEditorTools(parsed: Document, slideId: string, previewRevision: n
 }
 
 export interface PreviewBlockLabels {
-  askAi: string;
   /** Labels of the editor tools (image replacement, arrange toolbar). */
   tools?: Record<string, string>;
-}
-
-/**
- * Local overlays: hovering a block (data-pm-block) outlines it and shows a
- * chip with its id and an AI button that asks the editor to change that
- * block only. Text inside the block stays directly editable on click.
- */
-function injectBlockHighlighting(
-  parsed: Document,
-  slideId: string,
-  previewRevision: number,
-  labels: PreviewBlockLabels
-): void {
-  const style = parsed.createElement("style");
-  style.setAttribute("data-pmaker-preview-editor", "");
-  style.textContent = [
-    "[data-pm-block][data-pmaker-block-hover] { outline: 2px solid rgba(37, 99, 235, .55) !important; outline-offset: 4px; }",
-    "[data-pmaker-block-chip] { position: fixed; z-index: 2147483000; display: none; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border-radius: 7px; background: #2563EB; color: #fff; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; box-shadow: 0 4px 14px rgba(15, 23, 42, .25); pointer-events: auto; }",
-    "[data-pmaker-block-chip] button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(255,255,255,.18); color: #fff; font: inherit; cursor: pointer; }",
-    "[data-pmaker-block-chip] button:hover { background: rgba(255,255,255,.32); }",
-    "body[data-pmaker-presentation] [data-pmaker-block-chip], body[data-pmaker-overlay-editing] [data-pmaker-block-chip] { display: none !important; }",
-    "body[data-pmaker-presentation] [data-pm-block], body[data-pmaker-overlay-editing] [data-pm-block] { outline: none !important; }"
-  ].join("\n");
-  parsed.head.append(style);
-
-  const script = parsed.createElement("script");
-  script.setAttribute("data-pmaker-preview-editor", "");
-  script.textContent = [
-    "(function () {",
-    "  var slideId = " + JSON.stringify(slideId) + ";",
-    "  var revision = " + String(previewRevision) + ";",
-    "  var label = " + JSON.stringify(labels.askAi) + ";",
-    "  var chip = document.createElement('div');",
-    "  chip.setAttribute('data-pmaker-block-chip', '');",
-    "  var name = document.createElement('span');",
-    "  var button = document.createElement('button');",
-    "  button.type = 'button';",
-    "  button.title = label;",
-    "  button.textContent = '\u2728 IA';",
-    "  chip.appendChild(name);",
-    "  chip.appendChild(button);",
-    "  var current = null;",
-    "  var hideTimer = 0;",
-    "  function place() {",
-    "    if (!current) return;",
-    "    var rect = current.getBoundingClientRect();",
-    "    var top = rect.top - 36;",
-    "    if (top < 4) top = Math.max(4, rect.top + 6);",
-    "    chip.style.top = top + 'px';",
-    "    chip.style.left = Math.max(4, Math.min(window.innerWidth - chip.offsetWidth - 4, rect.right - chip.offsetWidth)) + 'px';",
-    "  }",
-    "  function show(block) {",
-    "    clearTimeout(hideTimer);",
-    "    if (current === block) return;",
-    "    if (current) current.removeAttribute('data-pmaker-block-hover');",
-    "    current = block;",
-    "    block.setAttribute('data-pmaker-block-hover', '');",
-    "    name.textContent = block.getAttribute('data-pm-block');",
-    "    chip.style.display = 'flex';",
-    "    place();",
-    "  }",
-    "  function hide() {",
-    "    hideTimer = setTimeout(function () {",
-    "      if (current) current.removeAttribute('data-pmaker-block-hover');",
-    "      current = null;",
-    "      chip.style.display = 'none';",
-    "    }, 220);",
-    "  }",
-    "  function start() {",
-    "    document.body.appendChild(chip);",
-    "    document.addEventListener('pointerover', function (event) {",
-    "      var target = event.target instanceof Element ? event.target : null;",
-    "      if (!target) return;",
-    "      if (chip.contains(target)) { clearTimeout(hideTimer); return; }",
-    "      var block = target.closest('[data-pm-block]');",
-    "      if (block) show(block); else hide();",
-    "    });",
-    "    document.documentElement.addEventListener('pointerleave', hide);",
-    "    window.addEventListener('scroll', place, true);",
-    "    button.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);",
-    "    button.addEventListener('click', function (event) {",
-    "      event.preventDefault();",
-    "      event.stopPropagation();",
-    "      if (!current) return;",
-    "      window.parent.postMessage({ type: 'pmaker:block-ai', slideId: slideId, revision: revision, blockId: current.getAttribute('data-pm-block') }, '*');",
-    "    });",
-    "  }",
-    "  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);",
-    "})();"
-  ].join("\n");
-  parsed.body.append(script);
 }
 
 function injectPreviewTextEditing(

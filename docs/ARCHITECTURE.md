@@ -313,7 +313,7 @@ document is asked once.
 - `src/slide-runtime/editor-tools.js` is injected only into the editor preview
   (`injectEditorTools` in `slide-preview-document.ts`), never into exports.
   The editor picks the tool with `{ type: "pmaker:set-tool", tool }`.
-- **Arrange** (button "Arrange" in the preview bar): drag a `data-pm-block` to
+- **Direct editing** (no mode to enter): drag a `data-pm-block` to
   move it, drag the corner handle to resize it, align it with the small
   toolbar, arrows nudge it (Shift = 10 px), Alt disables the snapping guides.
   The slide posts `pmaker:block-arrange`; `applyBlockArrangement` writes
@@ -347,17 +347,19 @@ document is asked once.
   asks for a written idea before the code of a new slide; `buildImprovementPrompt`
   is a second message for the same chat. No layout rules there: they made the
   slides poorer.
-- **Add to a block** (`slide-blocks/block-content.ts`): in Arrange, "+ Add" puts a
+- **Add to a block** (`slide-blocks/block-content.ts`): "+ Add" in the toolbar of a block puts a
   text, an image or a video in the selected container, or after the selected text;
   the changed blocks are remembered (`pending-changes.ts`), and "Harmonise the changes",
-  above the slide, sends them to the AI one after the other.
+  above the slide, copies one prompt for all of them; each block of the answer is put
+  in place separately. There is no "Arrange" mode: `editor-tools.js` does everything
+  on the slide itself.
 - **Enlarged video**: the slides are sandboxed frames, where the browser ignores a
   nested full screen. `slide-bridge.js` puts the video in the top layer of the slide
   and `player.js` gives the slide the whole window (`video-zoom`).
-- **Animate** (`slide-blocks/block-motion.ts`, `slide-runtime/motion.css`): in Arrange,
+- **Animate** (`slide-blocks/block-motion.ts`, `slide-runtime/motion.css`):
   "Animation" writes `data-pm-motion="rise"…` and `data-step` on the element. The slide
   carries the stylesheet at the end of its body, so that text indexes do not move.
-- **Write in Arrange**: double-clicking a text edits it in place
+- **Write**: clicking a text edits it in place
   (`window.__pmakerText`); the toolbar is sized with `--pm-ui`, sent by the editor,
   so that it stays readable when the slide is shown reduced.
 - **Order of appearance** (`slide-blocks/slide-steps.ts`): on a slide with steps, the
@@ -375,7 +377,7 @@ document is asked once.
 - **New block** (`slide-blocks/new-block.ts`): "+ Block" asks the AI for one block
   only. `insertBlock` places it (absolute) in the slide and wraps its CSS in
   `@scope`, so the rest of the slide cannot change.
-- **Arrange**: an element dragged out of its container stays visible
+- **Moving**: an element dragged out of its container stays visible
   (`keepVisible` in `editor-tools.js`): containers that cut it get
   `overflow: visible`, and z-index is raised only when something hides it.
 - **Create in 3 steps** has an options bar: graphic style and palette

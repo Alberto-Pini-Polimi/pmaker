@@ -1,7 +1,7 @@
 import motionCss from "../../slide-runtime/motion.css?raw";
 import { findElement, type InnerElement } from "./block-edit";
 
-/** Animations offered in Arrange, written as data-pm-motion on the element. */
+/** Animations offered on an element, written as data-pm-motion on the element. */
 export const MOTIONS = ["none", "fade", "rise", "left", "right", "zoom", "float", "pulse"] as const;
 export type Motion = (typeof MOTIONS)[number];
 export { motionCss };

@@ -23,19 +23,20 @@ export function nextStep(root: ParentNode): number | undefined {
 }
 
 /** Prompt lines about the reveal order; none when the slide has no steps. */
-export function stepsForPrompt(slideHtml: string, blockId: string, isNew: boolean): string[] {
+export function stepsForPrompt(slideHtml: string, blockIds: string[], isNew: boolean): string[] {
   const parsed = new DOMParser().parseFromString(slideHtml, "text/html");
   const steps = listSlideSteps(parsed);
   if (!steps.length) return [];
-  const block = [...parsed.querySelectorAll("[data-pm-block]")].find((element) => element.getAttribute("data-pm-block") === blockId);
-  const always = !isNew && block && !block.closest("[data-step]") && !block.querySelector("[data-step]");
+  const always = isNew ? [] : [...parsed.querySelectorAll("[data-pm-block]")].filter((element) =>
+    blockIds.includes(element.getAttribute("data-pm-block") ?? "") && !element.closest("[data-step]") && !element.querySelector("[data-step]"))
+    .map((element) => element.getAttribute("data-pm-block"));
   return [
     "",
     "ORDER OF APPEARANCE — this slide is revealed click by click with data-step: an element without data-step, and outside any element that has one, is visible from the start.",
     ...steps.map((step) => `- data-step="${step.value}": ${step.text || "(a picture or a drawing)"}`),
     isNew
       ? "Give the new block its place in this order: a data-step on its root, chosen from what the block says or illustrates."
-      : (always ? "At present, this block is visible from the start, before everything else. " : "") +
+      : (always.length ? `At present, ${always.join(", ")}: visible from the start, before everything else. ` : "") +
         "When the request is to integrate, harmonise or place the block in the slide, its place in this order is part of the work: give its root (or its parts) the data-step that fits what it says or illustrates. For any other request, keep its data-step as it is.",
     "- The same number as an element makes both appear together. A number in between (2.5 between 2 and 3) inserts a click without renumbering the others. A higher number comes last.",
     "- Leave the block without data-step only if it must be seen from the start, such as a title or a background."
