@@ -8,7 +8,7 @@
 
 ## Install and run
 
-From the repository root, on the `rebuild/architecture-foundation` branch:
+From the repository root, on the branch you want to run:
 
 ```bash
 npm install
@@ -33,13 +33,14 @@ npm run preview
 
 ## Current editing workflow
 
-The **New** action in the top toolbar and **Start guided tour** on the welcome
-screen both open the same built-in tutorial. The guide is bundled into the
-static application as source HTML/CSS/JS; it does not fetch a separate archive.
+The **Start guided tour** action on the welcome screen opens the built-in
+tutorial. The guide is bundled into the static application as source
+HTML/CSS/JS; it does not fetch a separate archive.
 
-To build your own deck, use **+ Chapter** and **+ Slide** in the sidebar. Each
-slide is an HTML file, and it can use local CSS, JavaScript and other assets.
-Use Open to load an existing `.pmaker` file.
+Choose **New presentation** to create a blank document and enter the editor.
+Use **+ Chapter** and **+ Slide** in the sidebar to build the deck. Each slide
+is an HTML file and can use local CSS, JavaScript and other assets. Use **Open**
+to load an existing `.pmaker` file.
 
 Editing does not write to the file automatically. Use Save / Ctrl+S to
 overwrite the opened file, or Export copy to create a separate `.pmaker`
