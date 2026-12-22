@@ -3893,7 +3893,7 @@ html[data-pmaker-theme="dark"] body {
 .creation-status[data-kind="success"] { color: var(--success, #1d8a5b); }
 .creation-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding-right: 4px; }
 .creation-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.creation-field textarea, .creation-paste textarea, .creation-card textarea, .creation-title-input {
+.creation-field textarea, .creation-paste textarea, .creation-comment, .creation-card textarea, .creation-title-input {
   width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px;
   background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; resize: vertical;
 }
@@ -3932,7 +3932,12 @@ html[data-pmaker-theme="dark"] body {
   padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left;
 }
 .creation-open-slide:hover { text-decoration: underline; }
-.creation-design-row .button { padding: 6px 10px; font-size: 12px; }
+.creation-design-row .button { flex: 0 0 auto; padding: 6px 12px; font-size: 12px; }
+.creation-design-row .creation-card-head { flex-wrap: nowrap; }
+.creation-design-row .creation-open-slide { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.creation-row-actions { display: flex; flex: 0 0 auto; gap: 8px; margin-left: auto; }
+.creation-row-action[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.creation-row-panel { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .creation-issues { margin: 0; padding-left: 20px; font-size: 12px; color: var(--danger, #c33); }
 @media (max-width: 1440px) {
   .creation-card-grid { grid-template-columns: 1fr; }
@@ -4155,6 +4160,7 @@ html[data-pmaker-theme="dark"] body {
 .preview-show-all svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .preview-show-all:hover { color: var(--ink); border-color: var(--accent); }
 .preview-show-all[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent)); color: var(--accent-strong, var(--accent)); }
+@container preview-pane (max-width: 1180px) { .preview-show-all { margin-left: 0; } .preview-toolbar-divider, #preview-step-position { display: none; } }
 @container preview-pane (max-width: 620px) { .preview-show-all span { display: none; } }
 
 /* Phase 7: arrange and annotate tools */

@@ -66,6 +66,30 @@ function cssEscape(value: string): string {
   return value.replace(/["\\]/g, "\\$&");
 }
 
+/** One inline property of an element, found by its child positions from the body. */
+export interface ContainerStyle {
+  path: number[];
+  tag: string;
+  property: string;
+  value: string;
+}
+
+const CONTAINER_STYLES: Record<string, RegExp> = {
+  overflow: /^visible$/,
+  "clip-path": /^none$/,
+  "mask-image": /^none$/,
+  contain: /^none$/,
+  position: /^relative$/,
+  "z-index": /^\d{1,6}$/
+};
+
+export function readContainerStyles(value: unknown): ContainerStyle[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 60).filter((entry): entry is ContainerStyle =>
+    Boolean(entry) && Array.isArray(entry.path) && entry.path.every(Number.isInteger) && typeof entry.tag === "string" &&
+    typeof entry.value === "string" && Boolean(CONTAINER_STYLES[String(entry.property)]?.test(entry.value)));
+}
+
 export interface BlockArrangement {
   translateX: number;
   translateY: number;
@@ -73,6 +97,10 @@ export interface BlockArrangement {
   height?: number;
   /** Remove the position and size set by hand. */
   reset?: boolean;
+  /** Delete the element. */
+  remove?: boolean;
+  /** Changes to its containers that keep it visible once it is moved out of them. */
+  styles?: ContainerStyle[];
 }
 
 /** An element inside a block: child positions from the block down, and its tag as a check. */
@@ -91,6 +119,15 @@ export function applyBlockArrangement(source: string, blockId: string, change: B
   let block: HTMLElement | undefined = parsed.querySelector<HTMLElement>(`[data-pm-block="${cssEscape(blockId)}"]`) ?? undefined;
   for (const index of inner?.path ?? []) block = block?.children[index] as HTMLElement | undefined;
   if (!block || (inner && block.localName !== inner.tag)) return undefined;
+  for (const style of change.styles ?? []) {
+    let element: Element | undefined = parsed.body;
+    for (const index of style.path) element = element?.children[index];
+    if (element?.localName === style.tag) (element as HTMLElement).style.setProperty(style.property, style.value);
+  }
+  if (change.remove) {
+    block.remove();
+    return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+  }
   if (change.reset) {
     block.style.removeProperty("translate");
     block.style.removeProperty("width");

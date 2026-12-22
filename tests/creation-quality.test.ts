@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { applyBlockArrangement } from "../src/features/slide-blocks/block-edit";
+import { applyBlockArrangement, readContainerStyles } from "../src/features/slide-blocks/block-edit";
 import { buildImprovementPrompt } from "../src/features/ai-prompt/art-direction";
+import { insertBlock, nextBlockId } from "../src/features/slide-blocks/new-block";
 import { resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
 import { parseContentAnswer } from "../src/features/three-step/creation-prompts";
 
@@ -52,5 +53,31 @@ describe("second message", () => {
     expect(prompt).toContain(slide);
     expect(prompt).toContain("- Text X leaves the slide.");
     expect(buildImprovementPrompt({ title: "T", html: slide, problems: [] })).not.toContain("measured");
+  });
+});
+
+describe("blocks added to a slide", () => {
+  const page = `<!doctype html><html><head></head><body><main class="pm-slide"><p data-pm-block="block-1">x</p></main></body></html>`;
+  it("inserts only the block, with its CSS scoped to it", () => {
+    const id = nextBlockId(page);
+    expect(id).toBe("block-2");
+    const out = insertBlock(page, "Here:\n```html\n<style>[data-pm-block=\"block-2\"] p { color: red }</style><div data-pm-block=\"block-2\" class=\"a\" style=\"left: 1270px; top: 20px; width: 200px\"><p>Hi</p><script>1</script></div>\n```", id, { width: 1280, height: 720 })!;
+    const doc = new DOMParser().parseFromString(out, "text/html");
+    const block = doc.querySelector<HTMLElement>('.pm-slide > [data-pm-block="block-2"]')!;
+    expect(block.style.position).toBe("absolute");
+    expect(block.style.left).toBe("1080px");
+    expect(doc.querySelector("script")).toBeNull();
+    expect(doc.querySelector("style")!.textContent).toMatch(/@scope \(\[data-pm-block="block-2"\]\) \{\s*:scope p \{ color: red \}/);
+    expect(doc.querySelector('[data-pm-block="block-1"]')!.outerHTML).toBe('<p data-pm-block="block-1">x</p>');
+    expect(insertBlock(page, "Sorry", id, { width: 1280, height: 720 })).toBeUndefined();
+  });
+  it("deletes an element, and accepts only known container styles", () => {
+    expect(applyBlockArrangement(page, "block-1", { translateX: 0, translateY: 0, remove: true })).not.toContain("block-1");
+    const styles = readContainerStyles([
+      { path: [0], tag: "main", property: "overflow", value: "visible" },
+      { path: [0], tag: "main", property: "background", value: "url(x)" }
+    ]);
+    expect(styles).toHaveLength(1);
+    expect(applyBlockArrangement(page, "block-1", { translateX: 5, translateY: 0, styles })).toContain('<main class="pm-slide" style="overflow: visible;">');
   });
 });

@@ -164,6 +164,90 @@
     for (var node = element; node !== block; node = node.parentElement) path.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
     return path;
   }
+
+  /* An element moved out of its container must stay visible: the container may
+     cut what leaves it (overflow, clip-path…) or lie under its neighbours. */
+  var adjusted = [];
+  function adjust(element, property, value) {
+    if (!adjusted.some(function (entry) { return entry.element === element && entry.property === property; })) {
+      adjusted.push({ element: element, property: property, before: element.style.getPropertyValue(property) });
+    }
+    element.style.setProperty(property, value);
+  }
+  function restoreAdjusted() {
+    adjusted.forEach(function (entry) {
+      if (entry.before) entry.element.style.setProperty(entry.property, entry.before);
+      else entry.element.style.removeProperty(entry.property);
+    });
+    adjusted = [];
+  }
+  function ancestorsOf(element) {
+    var list = [];
+    for (var node = element.parentElement; node && node !== document.body && !node.classList.contains('pm-slide'); node = node.parentElement) list.push(node);
+    return list;
+  }
+  /** Elements of the slide that hide `element`, sampled on a grid of 9 points: number of hidden points. */
+  function hiddenPoints(element) {
+    var rect = element.getBoundingClientRect();
+    var size = slideSize();
+    var count = 0;
+    [.12, .5, .88].forEach(function (fx) {
+      [.12, .5, .88].forEach(function (fy) {
+        var x = rect.left + rect.width * fx;
+        var y = rect.top + rect.height * fy;
+        if (x < 0 || y < 0 || x >= size.width || y >= size.height) return;
+        var stack = document.elementsFromPoint(x, y).filter(function (other) { return !other.closest('[data-pmaker-editor-ui]'); });
+        var own = stack.findIndex(function (other) { return element.contains(other); });
+        if (own < 0) return;
+        if (stack.slice(0, own).some(function (other) { return !other.contains(element) && paints(other) && opacityOf(other) >= .2; })) count += 1;
+      });
+    });
+    return count;
+  }
+  /** Whether z-index inside this element is compared only with its own content. */
+  function isStackingContext(element) {
+    var style = getComputedStyle(element);
+    var parent = element.parentElement ? getComputedStyle(element.parentElement).display : '';
+    var set = function (value) { return Boolean(value) && value !== 'none' && value !== 'auto' && value !== 'normal'; };
+    return /^(fixed|sticky)$/.test(style.position) || (style.zIndex !== 'auto' && (style.position !== 'static' || /flex|grid/.test(parent))) ||
+      Number(style.opacity) < 1 || style.isolation === 'isolate' ||
+      [style.transform, style.translate, style.rotate, style.scale, style.filter, style.backdropFilter, style.perspective, style.clipPath, style.maskImage, style.mixBlendMode, style.willChange, style.animationName].some(set) ||
+      /paint|layout|strict|content/.test(style.contain);
+  }
+  function raise(element, level) {
+    if (getComputedStyle(element).position === 'static') adjust(element, 'position', 'relative');
+    adjust(element, 'z-index', String(level));
+  }
+  function keepVisible(element, hiddenBefore) {
+    var ancestors = ancestorsOf(element);
+    var rect = element.getBoundingClientRect();
+    ancestors.forEach(function (ancestor) {
+      var box = ancestor.getBoundingClientRect();
+      if (rect.left >= box.left - .5 && rect.top >= box.top - .5 && rect.right <= box.right + .5 && rect.bottom <= box.bottom + .5) return;
+      var style = getComputedStyle(ancestor);
+      if (style.overflowX !== 'visible' || style.overflowY !== 'visible') adjust(ancestor, 'overflow', 'visible');
+      if (style.clipPath !== 'none') adjust(ancestor, 'clip-path', 'none');
+      if (style.maskImage && style.maskImage !== 'none') adjust(ancestor, 'mask-image', 'none');
+      if (/paint|strict|content/.test(style.contain)) adjust(ancestor, 'contain', 'none');
+    });
+    if (hiddenPoints(element) <= hiddenBefore) return;
+    var level = 0;
+    (document.querySelector('.pm-slide') || document.body).querySelectorAll('*').forEach(function (other) {
+      var z = Number(getComputedStyle(other).zIndex);
+      if (z > level && z < 100000) level = z;
+    });
+    if (!isSvgPart(element)) raise(element, level + 1);
+    // Each container is raised only if raising what it holds was not enough.
+    ancestors.filter(isStackingContext).forEach(function (ancestor) {
+      if (!isSvgPart(ancestor) && hiddenPoints(element) > hiddenBefore) raise(ancestor, level + 1);
+    });
+  }
+  function adjustedStyles() {
+    return adjusted.map(function (entry) {
+      return { path: pathInBlock(entry.element, document.body), tag: entry.element.localName, property: entry.property, value: entry.element.style.getPropertyValue(entry.property) };
+    });
+  }
+
   var frameBox = el('div', { class: 'pm-ed-frame' });
   var handle = el('div', { class: 'pm-ed-handle' });
   frameBox.appendChild(handle);
@@ -178,7 +262,8 @@
     ['top', '\u2912', LABELS.alignTop || 'Align top'],
     ['middle', '\u2195', LABELS.alignMiddle || 'Center vertically'],
     ['bottom', '\u2913', LABELS.alignBottom || 'Align bottom'],
-    ['reset', '\u21BA', LABELS.resetPosition || 'Reset position and size']
+    ['reset', '\u21BA', LABELS.resetPosition || 'Reset position and size'],
+    ['remove', '\u2715', LABELS.remove || 'Delete (Del)']
   ];
   ALIGN.forEach(function (entry) {
     var button = el('button', { type: 'button', 'data-align': entry[0], title: entry[2], 'aria-label': entry[2] });
@@ -253,7 +338,17 @@
     if (element.style.width) message.width = Math.round(parseFloat(element.style.width));
     if (element.style.height) message.height = Math.round(parseFloat(element.style.height));
     if (extra && extra.reset) message.reset = true;
+    if (extra && extra.remove) message.remove = true;
+    if (extra && extra.styles && extra.styles.length) message.styles = extra.styles;
     post(message);
+  }
+
+  function removeSelected() {
+    var element = selected;
+    if (!element) return;
+    commit(element, { remove: true });
+    element.remove();
+    selectContainer();
   }
 
   toolbar.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);
@@ -267,6 +362,7 @@
       selectContainer();
       return;
     }
+    if (kind === 'remove') { removeSelected(); return; }
     if (kind === 'reset') {
       selected.style.translate = '';
       selected.style.width = '';
@@ -286,8 +382,11 @@
     if (kind === 'top') dy = box.top - rect.top;
     if (kind === 'bottom') dy = box.bottom - rect.bottom;
     if (kind === 'middle') dy = (box.top + box.bottom) / 2 - (rect.top + rect.bottom) / 2;
+    var hiddenBefore = hiddenPoints(selected);
     selected.style.translate = Math.round(translate.x + dx) + 'px ' + Math.round(translate.y + dy) + 'px';
-    commit(selected);
+    keepVisible(selected, hiddenBefore);
+    commit(selected, { styles: adjustedStyles() });
+    adjusted = [];
     showSelection();
   });
 
@@ -353,6 +452,7 @@
       translate: parseTranslate(block),
       rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
       lines: snapLines(block),
+      hidden: hiddenPoints(block),
       moved: false,
       wasSelected: wasSelected,
       twice: twice
@@ -386,6 +486,8 @@
       }
       drag.block.style.translate = Math.round(drag.translate.x + dx) + 'px ' + Math.round(drag.translate.y + dy) + 'px';
     }
+    restoreAdjusted();
+    keepVisible(drag.block, drag.hidden);
     showSelection();
   }, true);
 
@@ -400,7 +502,10 @@
     var finished = drag;
     drag = null;
     guideX.style.display = guideY.style.display = 'none';
-    if (finished.moved) commit(finished.block);
+    if (finished.moved) {
+      commit(finished.block, { styles: adjustedStyles() });
+      adjusted = [];
+    }
     else if (!finished.resizing) {
       var now = performance.now();
       // Second click on the selected block, or double-click on one of its
@@ -428,15 +533,22 @@
     var step = event.shiftKey ? 10 : 1;
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
     if (event.key === 'Escape') { selectContainer(); event.stopImmediatePropagation(); return; }
+    if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); event.stopImmediatePropagation(); removeSelected(); return; }
     if (!delta) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     var translate = parseTranslate(selected);
+    if (selected.__pmHidden === undefined) selected.__pmHidden = hiddenPoints(selected);
     selected.style.translate = Math.round(translate.x + delta[0]) + 'px ' + Math.round(translate.y + delta[1]) + 'px';
     showSelection();
     window.clearTimeout(selected.__pmNudge);
     var element = selected;
-    selected.__pmNudge = window.setTimeout(function () { commit(element); }, 350);
+    selected.__pmNudge = window.setTimeout(function () {
+      keepVisible(element, element.__pmHidden);
+      commit(element, { styles: adjustedStyles() });
+      adjusted = [];
+      element.__pmHidden = undefined;
+    }, 350);
   }, true);
 
   /* ---------- Hit tests for annotations ---------- */
@@ -482,6 +594,11 @@
       document.body.toggleAttribute('data-pmaker-arranging', tool === 'arrange');
       document.body.toggleAttribute('data-pmaker-annotating', tool === 'annotate');
       if (tool !== 'arrange') { selected = null; scopes = []; }
+      if (tool === 'arrange' && typeof message.select === 'string') {
+        selected = topBlocks().filter(function (block) { return block.getAttribute('data-pm-block') === message.select; })[0] || null;
+        scopes = [];
+        window.focus();
+      }
       imageChip.style.display = 'none';
       showSelection();
     } else if (message.type === 'pmaker:hit-test' && Array.isArray(message.rects)) {

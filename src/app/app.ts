@@ -58,7 +58,10 @@ import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
-import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
+import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock, readContainerStyles } from "../features/slide-blocks/block-edit";
+import { buildNewBlockPrompt, insertBlock, nextBlockId, simpleBlock } from "../features/slide-blocks/new-block";
+import { mountNewBlockDialog } from "../features/slide-blocks/new-block-dialog";
+import { languageName } from "../features/three-step/creation-prompts";
 import { replaceImageSource, type ImageSize } from "../core/model/replaceable-images";
 import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
 import { mountAnnotateMode } from "../features/slide-annotate/annotate-mode";
@@ -313,6 +316,10 @@ export function mountApp(root: HTMLElement): void {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     <span ${i18nText("Show all")}></span>
                   </button>
+                  <button id="preview-add-block" class="preview-show-all" type="button" ${i18nAttr("title", "Add a block to this slide from a description")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                    <span ${i18nText("Block")}></span>
+                  </button>
                   <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide. Click a selected block again to move a part of it, double-click a part to go deeper.")}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>
                     <span ${i18nText("Arrange")}></span>
@@ -464,8 +471,10 @@ export function mountApp(root: HTMLElement): void {
       updatePreviewNavigation();
     }
   }
-  function sendEditorTool(): void {
-    previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool }, "*");
+  /** Block to select once the preview has reloaded (just added). */
+  let blockToSelect: string | undefined;
+  function sendEditorTool(select?: string): void {
+    previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool, select }, "*");
   }
   previewArrangeButton.addEventListener("click", () => setEditorTool(editorTool === "arrange" ? "edit" : "arrange"));
   previewAnnotateButton.addEventListener("click", () => setEditorTool(editorTool === "annotate" ? "edit" : "annotate"));
@@ -803,6 +812,56 @@ export function mountApp(root: HTMLElement): void {
       applyBlockHtml(slideId, blockId, before, html);
       void warnAboutOverlayZones(slideId, html, blockId);
     }
+  });
+
+  /** Adds one block to a slide, then selects it in "Arrange". */
+  function addBlock(slideId: string, build: (blockId: string) => string): void {
+    const before = session ? readSlideHtml(session.document, slideId) : undefined;
+    if (!session || before === undefined) throw new Error(t("The selected slide no longer exists."));
+    const blockId = nextBlockId(before);
+    const html = insertBlock(before, build(blockId), blockId, session.document.manifest.slideSize);
+    if (!html) throw new Error(t("The answer contains no block. Ask the AI again for the block alone, in an html code block."));
+    blockToSelect = session.selectedSlideId === slideId ? blockId : undefined;
+    writeSlideFile(slideId, html);
+    markDirty();
+    if (session.selectedSlideId === slideId) setEditorTool("arrange");
+    showMessage(t("Block added: drag it where you want. Click “Arrange” again to edit its text."), "success");
+  }
+
+  function newBlockPrompt(slideId: string, description: string): string {
+    const context = getAiPromptContext(slideId);
+    if (!context) throw new Error(t("The selected slide no longer exists."));
+    return buildNewBlockPrompt({
+      blockId: nextBlockId(context.currentSlideHtml),
+      description,
+      language: languageName(context.deckLanguage || getLanguage()),
+      slideSize: context.slideSize,
+      slideHtml: context.currentSlideHtml,
+      styleSystem: context.styleSystem,
+      layoutConstraints: context.layoutConstraints
+    });
+  }
+
+  const newBlockDialog = mountNewBlockDialog(appShell, {
+    connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
+    buildPrompt: newBlockPrompt,
+    ask: (slideId, description) => {
+      const startedSession = session;
+      const prompt = newBlockPrompt(slideId, description);
+      void runAiTask(t("Claude is creating the block…"), async (context) => {
+        const answer = await context.ask("You design single blocks for PMaker slides. Reply with the requested html code block only.", prompt);
+        if (session !== startedSession) {
+          showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+          return;
+        }
+        addBlock(slideId, () => answer);
+      });
+    },
+    applyAnswer: (slideId, answer) => addBlock(slideId, () => answer),
+    addSimple: (slideId, text) => addBlock(slideId, (blockId) => simpleBlock(blockId, t("Title"), text || t("Your text here")))
+  });
+  requireElement<HTMLButtonElement>(root, "#preview-add-block").addEventListener("click", () => {
+    if (session?.selectedSlideId) newBlockDialog.open(session.selectedSlideId);
   });
 
   /** Phase 7: annotate the whole slide, then the AI applies targeted edits. */
@@ -2532,7 +2591,8 @@ export function mountApp(root: HTMLElement): void {
           alignTop: t("Align top"),
           alignMiddle: t("Center vertically"),
           alignBottom: t("Align bottom"),
-          resetPosition: t("Reset position and size")
+          resetPosition: t("Reset position and size"),
+          remove: t("Delete (Del)")
         }
       }
     );
@@ -2620,14 +2680,18 @@ export function mountApp(root: HTMLElement): void {
           translateY: Number(request["translateY"]) || 0,
           width: typeof request["width"] === "number" ? request["width"] : undefined,
           height: typeof request["height"] === "number" ? request["height"] : undefined,
-          reset: request["reset"] === true
+          reset: request["reset"] === true,
+          remove: request["remove"] === true,
+          styles: readContainerStyles(request["styles"])
         }, Array.isArray(request["path"]) && typeof request["tag"] === "string"
           ? { path: request["path"].map(Number), tag: request["tag"] }
           : undefined);
         if (updated && updated !== editor.value) {
           editor.value = updated;
           // The preview already shows the new position: no reload.
-          updateSource(false);
+          // A deletion shifts the element numbers used by text editing: reload.
+          updateSource(request["remove"] === true);
+          if (request["remove"] === true) showMessage(t("Element deleted. Ctrl+Z to go back."), "success");
         }
         return;
       }
@@ -2809,7 +2873,8 @@ export function mountApp(root: HTMLElement): void {
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
     if (editorTool !== "edit" && !presentationMode) {
-      sendEditorTool();
+      sendEditorTool(blockToSelect);
+      blockToSelect = undefined;
       pendingPreviewBuild = "end";
     }
     if (presentationMode) {

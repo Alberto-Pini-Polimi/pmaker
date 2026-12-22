@@ -166,7 +166,9 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   dialog.querySelector(".style-ai-copy")!.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(buildStylePrompt());
-      setStatus(t("Prompt copied. Paste the AI's JSON answer with “Paste the answer”."), "success");
+      pasteBox.hidden = false;
+      pasteBox.querySelector("textarea")!.focus();
+      setStatus(t("Prompt copied. Paste the AI's answer below."), "success");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");
     }

@@ -347,5 +347,11 @@ document is asked once.
   asks for a written idea before the code of a new slide; `buildImprovementPrompt`
   is a second message for the same chat. No layout rules there: they made the
   slides poorer.
+- **New block** (`slide-blocks/new-block.ts`): "+ Block" asks the AI for one block
+  only. `insertBlock` places it (absolute) in the slide and wraps its CSS in
+  `@scope`, so the rest of the slide cannot change.
+- **Arrange**: an element dragged out of its container stays visible
+  (`keepVisible` in `editor-tools.js`): containers that cut it get
+  `overflow: visible`, and z-index is raised only when something hides it.
 - **Create in 3 steps** has an options bar: graphic style and palette
   (`style-picker.ts`, applied at once) and animation, unfolded over the content.
