@@ -166,8 +166,67 @@ export function buildThemeCss(theme: DeckTheme): string {
 .pm-stack { display: flex; flex-direction: column; gap: calc(var(--pm-gap) * 0.6); }
 .pm-accent { color: var(--pm-accent); }
 .pm-accent-2 { color: var(--pm-accent-2); }
-${s.extra(p)}`;
+${s.extra(p)}
+${MOTION_KIT_CSS}`;
 }
+
+/**
+ * Animation kit shared by every graphic style. Entrances play when the slide
+ * opens, or when their step is revealed; ambient loops run continuously.
+ * Everything stops for people who ask their system to reduce motion.
+ */
+export const MOTION_KIT: ReadonlyArray<{ name: string; use: string }> = [
+  { name: "pm-anim-rise", use: "entrance: rises and fades in" },
+  { name: "pm-anim-fade", use: "entrance: fades in" },
+  { name: "pm-anim-zoom", use: "entrance: grows from 92 % and fades in" },
+  { name: "pm-anim-slide", use: "entrance: slides in from the left" },
+  { name: "pm-anim-grow-x", use: "entrance: grows from the left edge (bars, progress, timelines)" },
+  { name: "pm-anim-grow-y", use: "entrance: grows from the bottom edge (columns of a chart)" },
+  { name: "pm-anim-draw", use: "entrance on an <svg>: its path/line/polyline/circle/rect strokes draw themselves — give each shape pathLength=\"1\"" },
+  { name: "pm-anim-float", use: "ambient loop: floats gently up and down" },
+  { name: "pm-anim-pulse", use: "ambient loop: soft pulse (highlight a key point)" },
+  { name: "pm-anim-orbit", use: "ambient loop: slow full rotation (rings, orbits, cycles)" },
+  { name: "pm-anim-wave", use: "ambient loop on a container: its children bars rise and fall in a wave" },
+  { name: "pm-anim-flow", use: "ambient loop on an <svg>: dashed strokes flow along their path (data or process flows)" },
+  { name: "pm-anim-glow", use: "ambient loop: accent glow breathing" },
+  { name: "pm-delay-1 … pm-delay-6", use: "stagger: delays the animation by 1 to 6 × 120 ms" }
+];
+
+const MOTION_KIT_CSS = `
+:root { --pm-ease: cubic-bezier(.2, .7, .2, 1); --pm-enter: 700ms; }
+@keyframes pm-k-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes pm-k-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pm-k-zoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes pm-k-slide { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes pm-k-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pm-k-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pm-k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pm-k-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes pm-k-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes pm-k-orbit { to { transform: rotate(360deg); } }
+@keyframes pm-k-wave { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+@keyframes pm-k-flow { to { stroke-dashoffset: -24; } }
+@keyframes pm-k-glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--pm-accent) 22%, transparent); } }
+.pm-anim-rise { animation: pm-k-rise var(--pm-enter) var(--pm-ease) both; }
+.pm-anim-fade { animation: pm-k-fade var(--pm-enter) ease both; }
+.pm-anim-zoom { animation: pm-k-zoom var(--pm-enter) var(--pm-ease) both; }
+.pm-anim-slide { animation: pm-k-slide var(--pm-enter) var(--pm-ease) both; }
+.pm-anim-grow-x { transform-origin: left center; animation: pm-k-grow-x 900ms var(--pm-ease) both; }
+.pm-anim-grow-y { transform-origin: center bottom; animation: pm-k-grow-y 900ms var(--pm-ease) both; }
+.pm-anim-draw :is(path, line, polyline, polygon, circle, ellipse, rect) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pm-k-draw 1400ms var(--pm-ease) forwards; animation-delay: inherit; }
+.pm-anim-float { animation: pm-k-float 5s ease-in-out infinite; }
+.pm-anim-pulse { animation: pm-k-pulse 2.6s ease-in-out infinite; }
+.pm-anim-orbit { animation: pm-k-orbit 24s linear infinite; }
+.pm-anim-wave > * { transform-origin: center bottom; animation: pm-k-wave 1.8s ease-in-out infinite; }
+.pm-anim-wave > :nth-child(2n) { animation-delay: -.45s; } .pm-anim-wave > :nth-child(3n) { animation-delay: -.9s; } .pm-anim-wave > :nth-child(5n) { animation-delay: -1.3s; }
+.pm-anim-flow :is(path, line, polyline) { stroke-dasharray: 8 16; animation: pm-k-flow 1.2s linear infinite; }
+.pm-anim-glow { animation: pm-k-glow 3s ease-in-out infinite; }
+.pm-delay-1 { animation-delay: 120ms; } .pm-delay-2 { animation-delay: 240ms; } .pm-delay-3 { animation-delay: 360ms; }
+.pm-delay-4 { animation-delay: 480ms; } .pm-delay-5 { animation-delay: 600ms; } .pm-delay-6 { animation-delay: 720ms; }
+/* An entrance inside a hidden step waits for its step: it plays when the step is revealed. */
+.pm-step-hidden:is([class*="pm-anim-"]), .pm-step-hidden [class*="pm-anim-"], .pm-step-hidden [class*="pm-anim-"] * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { [class*="pm-anim-"], [class*="pm-anim-"] * { animation: none !important; stroke-dashoffset: 0 !important; } }
+`;
 
 /** Description of the style system for the AI prompts. */
 export function describeStyleSystem(theme: DeckTheme): string {
@@ -177,7 +236,10 @@ export function describeStyleSystem(theme: DeckTheme): string {
     ...COMPONENT_CATALOG.map((component) => `- .${component.name}: ${component.use}`),
     `- CSS variables: ${THEME_VARIABLES.join(", ")}.`,
     "Rules: the outermost element is <main class=\"pm-slide\">. Use var(--pm-…) for every colour, font, radius, border and shadow: never hard-code colours or font families. Your own CSS may only position and size things (grid areas, widths, gaps, absolute placement, font sizes). Do not redefine the catalog classes.",
-    "Give every top-level block of the slide (title group, each card, list, figure, chart…) a unique data-pm-block=\"short-id\" attribute: PMaker uses it to let people edit one block at a time."
+    "Give every top-level block of the slide (title group, each card, list, figure, chart…) a unique data-pm-block=\"short-id\" attribute: PMaker uses it to let people edit one block at a time.",
+    "ANIMATION KIT (pure CSS, already in the theme; combine classes freely):",
+    ...MOTION_KIT.map((entry) => `- .${entry.name}: ${entry.use}`),
+    "Each animated illustration or animated group is its own block, with an id starting with anim- (data-pm-block=\"anim-orbit\", \"anim-flow\"…) so it can be changed on its own. If you write your own @keyframes, name them after the block (e.g. @keyframes anim-orbit-spin) and animate only transform, opacity or stroke properties."
   ].join("\n");
 }
 

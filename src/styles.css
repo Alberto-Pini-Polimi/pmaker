@@ -4093,3 +4093,28 @@ html[data-pmaker-theme="dark"] body {
 .block-ai-paste .button { justify-self: end; }
 .block-ai-form .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .block-ai-form .button[hidden] { display: none; }
+
+/* Saved styles (created by you or the AI) */
+.style-saved-section[hidden] { display: none; }
+.style-saved { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.style-saved-item { position: relative; }
+.style-saved-pick { display: grid; width: 100%; gap: 4px; padding: 9px 26px 9px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.style-saved-pick strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.style-saved-pick small { color: var(--muted); font-size: 10px; }
+.style-saved-item.is-selected .style-saved-pick { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+.style-saved-swatches { display: flex; height: 14px; overflow: hidden; border-radius: 4px; }
+.style-saved-swatches span { flex: 1; }
+.style-saved-remove { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+.style-saved-remove:hover { background: var(--surface-soft); color: var(--ink); }
+
+/* Animation level slider (creation in 3 steps, AI prompt) */
+.animation-control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.animation-level { display: grid; gap: 4px; min-width: 240px; flex: 1 1 240px; }
+.animation-level-label { color: var(--muted); font-size: 12px; }
+.animation-level-label strong { color: var(--ink); }
+.animation-level-input { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.animation-level-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+.animation-steps { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: 12px; cursor: pointer; }
+.animation-steps input { accent-color: var(--accent); }
+.creation-animation-row { margin: 0 0 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+.ai-prompt-animation { padding-top: 4px; }

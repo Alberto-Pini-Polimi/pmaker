@@ -6,6 +6,7 @@ import {
   type AiPromptOptions
 } from "./prompt-builder";
 import { resolveSlideAnswer } from "./edit-blocks";
+import { animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "./animation-control";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export interface AiPromptDialogHandle {
@@ -153,12 +154,8 @@ export function mountAiPromptDialog(
             </fieldset>
 
             <fieldset class="ai-prompt-choice-group">
-              <legend ${i18nText("Motion")}></legend>
-              <div class="ai-prompt-choice-row">
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="subtle"><span ${i18nText("Subtle")}></span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="steps" checked><span ${i18nText("Step by step")}></span></label>
-                <label class="ai-prompt-choice"><input type="radio" name="ai-motion" value="rich"><span ${i18nText("Rich")}></span></label>
-              </div>
+              <legend ${i18nText("Animation")}></legend>
+              <div class="ai-prompt-animation"></div>
             </fieldset>
           </div>
 
@@ -226,6 +223,8 @@ export function mountAiPromptDialog(
   const description = requireElement<HTMLElement>(dialog, "#ai-prompt-description");
   const contextLabel = requireElement<HTMLElement>(dialog, "#ai-prompt-context");
   const requestInput = requireElement<HTMLTextAreaElement>(dialog, "#ai-prompt-request");
+  const animationSlot = requireElement<HTMLElement>(dialog, ".ai-prompt-animation");
+  let animation: AnimationChoice = loadAnimationChoice();
   const requestLabel = requireElement<HTMLElement>(dialog, "#ai-prompt-request-label");
   const referenceCheckbox = requireElement<HTMLInputElement>(dialog, "#ai-prompt-reference");
   const referenceDescription = requireElement<HTMLElement>(dialog, "#ai-prompt-reference-description");
@@ -309,7 +308,7 @@ export function mountAiPromptDialog(
       language: selectedValue<AiPromptOptions["language"]>("ai-language", "auto"),
       theme: selectedValue<AiPromptOptions["theme"]>("ai-theme", "match"),
       composition: selectedValue<AiPromptOptions["composition"]>("ai-composition", "auto"),
-      motion: selectedValue<AiPromptOptions["motion"]>("ai-motion", "steps"),
+      animation,
       useDeckStyleReferences: referenceCheckbox.checked
     };
   }
@@ -522,6 +521,11 @@ export function mountAiPromptDialog(
   function open(context: AiPromptContext, trigger?: HTMLElement): void {
     activeContext = context;
     opener = trigger;
+    animation = loadAnimationChoice();
+    animationSlot.innerHTML = animationControlHtml(animation);
+    bindAnimationControl(animationSlot, (choice) => {
+      animation = choice;
+    });
     requestInput.value = "";
     responseInput.value = "";
     generatedPrompt = "";

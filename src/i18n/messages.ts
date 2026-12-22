@@ -544,7 +544,15 @@ export const messages = {
   "Paste the AI's answer here (FIND/REPLACE blocks or the whole slide)…": { fr: "Collez ici la réponse de l'IA (blocs FIND/REPLACE ou la slide entière)…", it: "Incollate qui la risposta dell'IA (blocchi FIND/REPLACE o la slide intera)…" },
   "Prompt copied. Paste the AI's answer below.": { fr: "Prompt copié. Collez la réponse de l'IA ci-dessous.", it: "Prompt copiato. Incollate qui sotto la risposta dell'IA." },
   "Also propose the header and footer": { fr: "Proposer aussi l'en-tête et le pied de page", it: "Proporre anche l'intestazione e il piè di pagina" },
-  "Style, header and footer proposed: check the preview, then apply them.": { fr: "Style, en-tête et pied de page proposés : vérifiez l'aperçu, puis appliquez-les.", it: "Stile, intestazione e piè di pagina proposti: controllate l'anteprima, poi applicateli." }
+  "Style, header and footer proposed: check the preview, then apply them.": { fr: "Style, en-tête et pied de page proposés : vérifiez l'aperçu, puis appliquez-les.", it: "Stile, intestazione e piè di pagina proposti: controllate l'anteprima, poi applicateli." },
+  "AI style {number}": { fr: "Style IA {number}", it: "Stile IA {number}" },
+  "Current style": { fr: "Style actuel", it: "Stile attuale" },
+  "My style {number}": { fr: "Mon style {number}", it: "Il mio stile {number}" },
+  "Your styles": { fr: "Vos styles", it: "I vostri stili" },
+  "Static": { fr: "Statique", it: "Statico" },
+  "Balanced": { fr: "Équilibré", it: "Equilibrato" },
+  "Animation level": { fr: "Niveau d'animation", it: "Livello di animazione" },
+  "Reveal step by step (click or arrow keys)": { fr: "Révéler étape par étape (clic ou flèches)", it: "Rivelare passo dopo passo (clic o frecce)" }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

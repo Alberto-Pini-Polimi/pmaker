@@ -1,10 +1,11 @@
+import type { AnimationChoice, AnimationLevel } from "./animation-control";
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
 
 export type AiPromptOperation = "modify" | "replace";
 export type AiPromptLanguage = "auto" | "fr" | "en" | "it";
 export type AiPromptTheme = "match" | "light" | "dark";
 export type AiPromptComposition = "auto" | "editorial" | "diagram" | "data" | "dashboard" | "interactive";
-export type AiPromptMotion = "subtle" | "steps" | "rich";
+export type { AnimationChoice } from "./animation-control";
 
 export interface AiStyleReference {
   title: string;
@@ -37,7 +38,8 @@ export interface AiPromptOptions {
   language: AiPromptLanguage;
   theme: AiPromptTheme;
   composition: AiPromptComposition;
-  motion: AiPromptMotion;
+  /** Animation level (0 static … 3 rich) and whether content is revealed by steps. */
+  animation: AnimationChoice;
   useDeckStyleReferences: boolean;
   /**
    * How a modification is returned: targeted FIND/REPLACE blocks (default,
@@ -106,11 +108,17 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     interactive: "Build a small, meaningful interactive experience or explorer. Make its controls obvious and keyboard-accessible."
   };
 
-  const motionInstructions: Record<AiPromptMotion, string> = {
-    subtle: "Use restrained CSS transitions or ambient motion only where they clarify the content.",
-    steps: "Reveal the content progressively with PMaker steps (see STEPS below): put data-step=\"1\", data-step=\"2\"… on the elements that appear one after another. Each step should add one meaningful piece of information.",
-    rich: "Use purposeful CSS animation and JavaScript interactions where they improve understanding; avoid decorative motion."
+  const animationInstructions: Record<AnimationLevel, string> = {
+    0: "Static: no CSS animation at all.",
+    1: "Light: the main elements enter with the deck's animation kit (pm-anim-rise / pm-anim-fade, staggered with pm-delay-*). At most one discreet ambient loop.",
+    2: "Balanced: a living slide. Staggered entrances for the main elements, plus one or two animated illustrations that carry the message (a diagram whose lines draw themselves, bars or KPIs that grow, a flow that moves, a gently floating or orbiting visual).",
+    3: "Rich: a strongly animated slide, like a motion-design frame. Staggered entrances, several animated illustrations (drawn SVG diagrams, flowing connections, orbits, waves, pulses), all purposeful and readable."
   };
+  const motionInstruction = animationInstructions[options.animation.level] + " " + (options.animation.steps
+    ? "Reveal the content progressively with PMaker steps (see STEPS below): put data-step=\"1\", data-step=\"2\"… on the elements that appear one after another. Each step should add one meaningful piece of information; entrance animations on a step element play when it is revealed."
+    : "Do not use data-step: everything is visible when the slide opens.") +
+    (options.operation === "modify" ? " This is a modification: keep the slide's existing animations and data-step reveals unless the request asks to change them; apply the level above only to what you add or change." : "") +
+    (options.animation.level > 0 ? " Animations are pure CSS (the theme's animation kit or your own @keyframes): ambient loops are welcome, JavaScript timers are not. Each animated illustration is its own block (data-pm-block=\"anim-…\")." : "");
 
   const editBlocks = options.operation === "modify" && options.modifyFormat !== "document";
   const operationInstruction = editBlocks
@@ -165,14 +173,14 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "- Language: " + languageInstruction,
     "- Theme: " + themeInstruction,
     "- Composition: " + compositionInstructions[options.composition],
-    "- Motion: " + motionInstructions[options.motion],
+    "- Animation: " + motionInstruction,
     "",
     "PMaker IMPLEMENTATION CONTRACT",
     "- Return one complete, valid HTML document, not a fragment. Include a doctype, html, head, body and a concise title.",
     "- Use the exact canvas dimensions above. Remove the browser's default body margin and keep the composition inside the canvas.",
     "- Use native HTML, CSS and JavaScript. Inline CSS and JavaScript so the slide is self-contained.",
     "- Do not load CDNs, remote fonts, external scripts, remote images or network resources. Do not access the parent window, editor DOM or browser storage.",
-    "- Navigation belongs to PMaker. Never add next / previous / replay buttons, step dots, slide-wide click or keyboard handlers, timers or autoplay sequences to move through the content.",
+    "- Navigation belongs to PMaker. Never add next / previous / replay buttons, step dots, slide-wide click or keyboard handlers, or JavaScript timers / autoplay sequences that move through the content. Continuous CSS animations (ambient loops, drawing lines, flows) are fine: they are decoration, not navigation.",
     "- STEPS: to reveal content progressively, only add data-step=\"N\" (N = 1, 2, 3…) to the elements of each step; elements without data-step are always visible. PMaker hides them at first and reveals one step per click or arrow key, then moves to the next slide after the last step. A step element must be fully visible by default (no opacity: 0 or hidden start state of its own). Optionally style the states with the classes PMaker sets: .pm-step-hidden, .pm-step-visible, and .pm-step-current on the step just revealed; do not write JavaScript for steps.",
     "- Only when the request asks for something interactive (a quiz, a simulator…): its controls must be clearly identifiable, keyboard-accessible and marked with data-interactive=\"true\". Mark larger interactive regions with data-pmaker-interactive.",
     "- Do not invent statistics, dates, sources, quotations or citations. Mark illustrative data as illustrative.",

@@ -3,6 +3,8 @@ import {
   GRAPHIC_STYLE_IDS,
   PALETTE_PRESETS,
   readDeckTheme,
+  rememberStyle,
+  type SavedStyle,
   sanitizeTheme,
   type DeckPalette,
   type DeckTheme,
@@ -90,6 +92,10 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       </header>
       <div class="style-layout">
         <div class="style-controls">
+          <section class="style-saved-section" hidden>
+            <h3 ${i18nText("Your styles")}></h3>
+            <div class="style-saved"></div>
+          </section>
           <section>
             <h3 ${i18nText("Graphic style")}></h3>
             <div class="style-cards"></div>
@@ -141,6 +147,9 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   const bandsInput = dialog.querySelector<HTMLInputElement>(".style-ai-bands-input")!;
   let draft: DeckTheme = sanitizeTheme(undefined);
   let proposedBands: BandProposal | undefined;
+  let saved: SavedStyle[] = [];
+  const savedSection = dialog.querySelector<HTMLElement>(".style-saved-section")!;
+  const savedList = dialog.querySelector<HTMLElement>(".style-saved")!;
   let returnFocus: HTMLElement | undefined;
   let previewTimer: number | undefined;
 
@@ -148,7 +157,10 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   dialog.querySelector(".style-cancel")!.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => returnFocus?.focus());
   dialog.querySelector(".style-apply")!.addEventListener("click", () => {
-    host.apply(draft, proposedBands);
+    if (draft.palette.id === "custom" && !isSaved(draft)) {
+      remember({ name: t("My style {number}", { number: saved.length + 1 }), graphicStyle: draft.graphicStyle, palette: { ...draft.palette } });
+    }
+    host.apply({ ...draft, savedStyles: saved }, proposedBands);
     dialog.close();
   });
   dialog.querySelector(".style-ai-paste-toggle")!.addEventListener("click", () => {
@@ -201,7 +213,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
         "Keep the footer's right side empty: the slide counter sits there.",
         `Add to the JSON object: ${BAND_PROPOSAL_FORMAT}`
       ] : []),
-      'Reply with one JSON object only: {"graphicStyle":"…","palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}' + (bandsInput.checked ? ',"overlays":{…}}' : "}")
+      'Reply with one JSON object only: {"name":"2-3 word name of the style","graphicStyle":"…","palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}' + (bandsInput.checked ? ',"overlays":{…}}' : "}")
     ].join("\n");
   }
 
@@ -211,6 +223,12 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       throw new Error(t("The answer does not contain a style (JSON with graphicStyle and palette)."));
     }
     draft = sanitizeTheme({ ...value as object, palette: { ...(value as { palette: object }).palette, id: "custom" } });
+    const aiName = (value as { name?: unknown }).name;
+    remember({
+      name: typeof aiName === "string" && aiName.trim() ? aiName.trim().slice(0, 40) : t("AI style {number}", { number: saved.length + 1 }),
+      graphicStyle: draft.graphicStyle,
+      palette: { ...draft.palette }
+    });
     proposedBands = bandsInput.checked ? sanitizeBandProposal((value as { overlays?: unknown }).overlays) : undefined;
     render();
     setStatus(proposedBands
@@ -218,9 +236,48 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       : t("Style proposed: check the preview, then apply it."), "success");
   }
 
+  function isSaved(theme: DeckTheme): boolean {
+    return saved.some((entry) => sameStyle(entry, theme));
+  }
+
+  function remember(style: SavedStyle): void {
+    saved = rememberStyle(saved, style);
+    storeSavedStyles(saved);
+  }
+
+  function renderSaved(): void {
+    savedSection.hidden = saved.length === 0;
+    savedList.innerHTML = saved.map((entry, index) => {
+      const selected = sameStyle(entry, draft);
+      return `<div class="style-saved-item${selected ? " is-selected" : ""}">
+        <button type="button" class="style-saved-pick" data-index="${index}" aria-pressed="${selected}">
+          <span class="style-saved-swatches">${[entry.palette.background, entry.palette.surface, entry.palette.text, entry.palette.accent, entry.palette.accent2].map((color) => `<span style="background:${color}"></span>`).join("")}</span>
+          <strong>${esc(entry.name)}</strong>
+          <small>${esc(t(STYLE_TEXT[entry.graphicStyle].name))}</small>
+        </button>
+        <button type="button" class="style-saved-remove" data-index="${index}" title="${esc(t("Remove"))}" aria-label="${esc(t("Remove"))}">×</button>
+      </div>`;
+    }).join("");
+    savedList.querySelectorAll<HTMLButtonElement>(".style-saved-pick").forEach((button) => {
+      button.addEventListener("click", () => {
+        const entry = saved[Number(button.dataset.index)]!;
+        draft = { ...draft, graphicStyle: entry.graphicStyle, palette: { ...entry.palette } };
+        render();
+      });
+    });
+    savedList.querySelectorAll<HTMLButtonElement>(".style-saved-remove").forEach((button) => {
+      button.addEventListener("click", () => {
+        saved = saved.filter((_, index) => index !== Number(button.dataset.index));
+        storeSavedStyles(saved);
+        render();
+      });
+    });
+  }
+
   function render(): void {
     applyTranslations(dialog);
     askButton.hidden = !host.connectedLabel();
+    renderSaved();
     cards.innerHTML = GRAPHIC_STYLE_IDS.map((id) => `
       <button type="button" class="style-card${draft.graphicStyle === id ? " is-selected" : ""}" data-style="${id}" aria-pressed="${draft.graphicStyle === id}">
         <span class="style-card-art style-art-${id}" aria-hidden="true"><i></i><i></i></span>
@@ -308,12 +365,42 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       if (!document) return;
       returnFocus = opener;
       draft = readDeckTheme(document);
+      // Styles of this presentation + those created in other presentations on this computer.
+      saved = [];
+      for (const entry of [...loadSavedStyles(), ...(draft.savedStyles ?? [])].reverse()) saved = rememberStyle(saved, entry);
+      if (draft.palette.id === "custom" && !isSaved(draft)) {
+        saved = rememberStyle(saved, { name: t("Current style"), graphicStyle: draft.graphicStyle, palette: { ...draft.palette } });
+      }
       proposedBands = undefined;
       setStatus("");
       render();
       if (!dialog.open) dialog.showModal();
     }
   };
+}
+
+const SAVED_STYLES_KEY = "pmaker-saved-styles";
+
+function sameStyle(a: { graphicStyle: GraphicStyleId; palette: DeckPalette }, b: { graphicStyle: GraphicStyleId; palette: DeckPalette }): boolean {
+  return a.graphicStyle === b.graphicStyle &&
+    (["background", "surface", "text", "muted", "accent", "accent2"] as const).every((key) => a.palette[key].toUpperCase() === b.palette[key].toUpperCase());
+}
+
+function loadSavedStyles(): SavedStyle[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(SAVED_STYLES_KEY) ?? "[]");
+    return sanitizeTheme({ savedStyles: value }).savedStyles ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function storeSavedStyles(list: SavedStyle[]): void {
+  try {
+    localStorage.setItem(SAVED_STYLES_KEY, JSON.stringify(list));
+  } catch {
+    // Storage may be unavailable; the styles stay in the presentation.
+  }
 }
 
 function esc(value: string): string {

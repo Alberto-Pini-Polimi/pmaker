@@ -5,7 +5,6 @@ import {
   buildAiPrompt,
   systemPromptFor,
   type AiPromptLanguage,
-  type AiPromptMotion,
   type AiPromptOptions
 } from "../ai-prompt/prompt-builder";
 import type { AiTaskContext, CreationHost } from "./creation-host";
@@ -28,6 +27,7 @@ import {
   type CreationSlide
 } from "./creation-workflow";
 import { formatOutlineText, parseOutlineAnswer, parseOutlineText, type OutlineChapter } from "./outline";
+import { animationControlHtml, bindAnimationControl, loadAnimationChoice, type AnimationChoice } from "../ai-prompt/animation-control";
 import { buildRepairRequest, findStaticSlideIssues, measureSlideIssues, type SlideIssue } from "./slide-check";
 
 type CreationStep = "structure" | "content" | "design";
@@ -75,6 +75,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
           <span ${i18nText("Generate everything")}></span>
         </button>
       </div>
+      <div class="creation-animation-row"></div>
       <p class="creation-status" role="status" aria-live="polite"></p>
       <div class="creation-body"></div>
     </div>
@@ -88,8 +89,16 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
   let returnFocus: HTMLElement | undefined;
   /** Outline being edited at the structure step (kept while the dialog is closed). */
   let outlineText = "";
+  const animationRow = dialog.querySelector<HTMLElement>(".creation-animation-row")!;
+
+  function renderAnimationRow(): void {
+    animationRow.innerHTML = animationControlHtml(animation);
+    bindAnimationControl(animationRow, (choice) => {
+      animation = choice;
+    });
+  }
   let slideCount = 0;
-  let motion: AiPromptMotion = "steps";
+  let animation: AnimationChoice = loadAnimationChoice();
   const checks = new Map<string, SlideIssue[]>();
   const openPaste = new Set<string>();
 
@@ -131,6 +140,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     }
     const connected = Boolean(host.connectedLabel());
     const busy = host.aiBusy();
+    if (!animationRow.firstElementChild) renderAnimationRow();
     runAllButton.disabled = busy || !connected;
     runAllButton.title = connected ? t("Chain structure, content and design with Claude") : t("Connect Claude first (button at the top right)");
     dialog.querySelector<HTMLElement>(".creation-hero")!.classList.toggle("is-offline", !connected);
@@ -324,13 +334,6 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     body.innerHTML = `
       <p class="dialog-description">${esc(t("Claude turns each slide's content into a finished slide in the deck style, away from the overlay areas. Each slide is checked (text out of the slide, cut off or over an overlay) and repaired once. Once designed, the HTML is the reference: later content changes are applied as targeted edits."))}</p>
       <div class="creation-row">
-        <label class="creation-inline">
-          <span>${esc(t("Animation"))}</span>
-          <select class="app-settings-select creation-motion">
-            <option value="steps">${esc(t("Step by step"))}</option>
-            <option value="subtle">${esc(t("Subtle"))}</option>
-          </select>
-        </label>
         <span class="creation-spacer"></span>
         ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : ""}
       </div>
@@ -364,11 +367,6 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         }).join("")}
       </ol>
     `;
-    const motionSelect = body.querySelector<HTMLSelectElement>(".creation-motion")!;
-    motionSelect.value = motion;
-    motionSelect.addEventListener("change", () => {
-      motion = motionSelect.value as AiPromptMotion;
-    });
     body.querySelector(".creation-design-all")?.addEventListener("click", () => {
       void runDesign(pending.map((item) => ({ slideId: item.slide.id, mode: item.outdated ? "update" as const : "create" as const })));
     });
@@ -480,7 +478,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       language: promptLanguage(),
       theme: "match",
       composition: "auto",
-      motion,
+      animation,
       useDeckStyleReferences: true,
       modifyFormat
     };

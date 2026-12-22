@@ -60,6 +60,7 @@ import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
 import { buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
 import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
+import { loadAnimationChoice } from "../features/ai-prompt/animation-control";
 import { applyBandProposal } from "../features/presentation-overlays/band-proposal";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
 import { mountCreationDialog } from "../features/three-step/creation-dialog";
@@ -648,7 +649,7 @@ export function mountApp(root: HTMLElement): void {
       language: base === "fr" || base === "en" || base === "it" ? base : "auto",
       theme: "match",
       composition: "auto",
-      motion: "subtle",
+      animation: loadAnimationChoice(),
       useDeckStyleReferences: true,
       modifyFormat: format
     };

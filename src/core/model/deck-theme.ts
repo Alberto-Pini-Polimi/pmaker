@@ -27,6 +27,22 @@ export interface DeckTheme {
   version: 1;
   graphicStyle: GraphicStyleId;
   palette: DeckPalette;
+  /** Styles created by the user or the AI, kept so they can be chosen again. */
+  savedStyles?: SavedStyle[];
+}
+
+export interface SavedStyle {
+  name: string;
+  graphicStyle: GraphicStyleId;
+  palette: DeckPalette;
+}
+
+export const MAX_SAVED_STYLES = 8;
+
+/** Adds a style at the front of the list (no duplicate colours/style), newest first. */
+export function rememberStyle(list: SavedStyle[], style: SavedStyle): SavedStyle[] {
+  const key = (entry: SavedStyle) => entry.graphicStyle + JSON.stringify({ ...entry.palette, id: "" });
+  return [style, ...list.filter((entry) => key(entry) !== key(style))].slice(0, MAX_SAVED_STYLES);
 }
 
 export const PALETTE_PRESETS: readonly DeckPalette[] = [
@@ -78,6 +94,17 @@ export function sanitizeTheme(value: unknown): DeckTheme {
       if (color) theme.palette[key] = color;
     }
     theme.palette.id = typeof raw.id === "string" && raw.id ? raw.id : "custom";
+  }
+  if (Array.isArray(record.savedStyles)) {
+    const saved: SavedStyle[] = [];
+    for (const entry of record.savedStyles.slice(0, MAX_SAVED_STYLES)) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = entry as Record<string, unknown>;
+      const parsed = sanitizeTheme({ graphicStyle: item.graphicStyle, palette: item.palette });
+      const name = typeof item.name === "string" && item.name.trim() ? item.name.trim().slice(0, 40) : "Style";
+      saved.push({ name, graphicStyle: parsed.graphicStyle, palette: { ...parsed.palette, id: "custom" } });
+    }
+    if (saved.length) theme.savedStyles = saved;
   }
   return theme;
 }
