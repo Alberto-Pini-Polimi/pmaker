@@ -3966,3 +3966,27 @@ html[data-pmaker-theme="dark"] body {
 .creation-run-all:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(29,138,91,.34); }
 .creation-run-all:disabled { cursor: not-allowed; opacity: .5; box-shadow: none; }
 .app-shell[data-theme="dark"] .creation-run-all { color: #10231a; }
+
+/* "Create in 3 steps" is the main action of the editor: always first and highlighted. */
+.ai-prompt-trigger.creation-trigger {
+  min-height: 33px;
+  padding: 0 14px;
+  border-color: transparent;
+  background: var(--accent, #1d8a5b);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 4px 12px rgba(29, 138, 91, .28);
+}
+.ai-prompt-trigger.creation-trigger:hover:not(:disabled) {
+  background: var(--accent-strong, #17734c);
+  border-color: transparent;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.ai-prompt-trigger.creation-trigger svg { stroke: currentColor; }
+.app-shell[data-theme="dark"] .ai-prompt-trigger.creation-trigger { color: #10231a; }
+.preview-toolbar-leading .ai-prompt-trigger.creation-trigger span { display: inline; }
+@container preview-pane (max-width: 620px) {
+  .preview-toolbar-leading .ai-prompt-trigger.creation-trigger { width: auto; padding: 0 12px; }
+}

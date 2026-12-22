@@ -237,15 +237,6 @@ export function mountApp(root: HTMLElement): void {
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"></path></svg>
                     </button>
                   </div>
-                  <button id="ai-prompt-open" class="ai-prompt-trigger" type="button" disabled
-                    aria-haspopup="dialog" aria-controls="ai-prompt-dialog"
-                    ${i18nAttr("title", "Prepare an AI prompt for this slide")}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
-                      <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path>
-                    </svg>
-                    <span ${i18nText("AI prompt")}></span>
-                  </button>
                   <button id="creation-open" class="ai-prompt-trigger creation-trigger" type="button" disabled
                     aria-haspopup="dialog"
                     ${i18nAttr("title", "Create in 3 steps: structure, content, design")}>
@@ -254,7 +245,16 @@ export function mountApp(root: HTMLElement): void {
                       <circle cx="18" cy="6" r="2"></circle>
                       <path d="m17 12 2 2 3-4"></path>
                     </svg>
-                    <span ${i18nText("3 steps")}></span>
+                    <span ${i18nText("Create in 3 steps")}></span>
+                  </button>
+                  <button id="ai-prompt-open" class="ai-prompt-trigger" type="button" disabled
+                    aria-haspopup="dialog" aria-controls="ai-prompt-dialog"
+                    ${i18nAttr("title", "Prepare an AI prompt for this slide")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m12 3 1.8 5.2L19 10l-5.2 1.8-1.8 5.2-1.8-5.2L5 10l5.2-1.8L12 3Z"></path>
+                      <path d="m19 14 1 2.2 2.2 1-2.2 1-1 2.2-2.2-1-2.2 1 2.2-1 1-2.2Z"></path>
+                    </svg>
+                    <span ${i18nText("AI prompt")}></span>
                   </button>
                   <button id="presentation-overlays" class="ai-prompt-trigger overlays-trigger" type="button" disabled
                     aria-expanded="false" aria-controls="presentation-settings-sidebar"
