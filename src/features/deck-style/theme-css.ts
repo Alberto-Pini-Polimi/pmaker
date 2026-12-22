@@ -16,7 +16,7 @@ export const COMPONENT_CATALOG = [
   { name: "pm-list", use: "bulleted list (ul/ol); pm-list-check for ticks" },
   { name: "pm-kpi", use: "key figure: pm-kpi-value (the number) + pm-kpi-label" },
   { name: "pm-quote", use: "quotation (blockquote) with an optional cite" },
-  { name: "pm-image", use: "image or figure with rounded corners; img fills it (object-fit: cover)" },
+  { name: "pm-image", use: "image or figure with rounded corners; img fills it (object-fit: cover); a placeholder inside carries data-pm-image" },
   { name: "pm-table", use: "data table" },
   { name: "pm-diagram", use: "inline SVG diagram: use currentColor and var(--pm-accent) for strokes and fills" },
   { name: "pm-tag", use: "small pill (category, date, status)" },

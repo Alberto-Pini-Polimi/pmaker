@@ -2,6 +2,7 @@ import type { PmakerDocument } from "../../core/model/pmaker-document";
 import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
 import editorToolsScript from "../../slide-runtime/editor-tools.js?raw";
 import { readDeckTheme, type DeckTheme } from "../../core/model/deck-theme";
+import { listReplaceableImages } from "../../core/model/replaceable-images";
 import { buildThemeCss } from "../../features/deck-style/theme-css";
 
 interface ResolvedReference {
@@ -50,7 +51,7 @@ export function createSlidePreviewSrcDoc(
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
-  parsed.querySelectorAll("img").forEach((image, index) => image.setAttribute("data-pmaker-img-index", String(index)));
+  listReplaceableImages(parsed).forEach((image, index) => image.setAttribute("data-pmaker-img-index", String(index)));
   inlineSlideResources(parsed, document, slidePath);
   injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);

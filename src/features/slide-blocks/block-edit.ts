@@ -98,13 +98,3 @@ export function applyBlockArrangement(source: string, blockId: string, change: B
   if (!block.getAttribute("style")?.trim()) block.removeAttribute("style");
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
-
-/** Points the n-th <img> of the slide to a new file. */
-export function replaceImageSource(source: string, imageIndex: number, src: string): string | undefined {
-  const parsed = new DOMParser().parseFromString(source, "text/html");
-  const image = parsed.querySelectorAll("img")[imageIndex];
-  if (!image) return undefined;
-  image.setAttribute("src", src);
-  image.removeAttribute("srcset");
-  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
-}

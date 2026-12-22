@@ -318,9 +318,14 @@ document is asked once.
   toolbar, arrows nudge it (Shift = 10 px), Alt disables the snapping guides.
   The slide posts `pmaker:block-arrange`; `applyBlockArrangement` writes
   `translate`, `width`, `height` as inline styles on the block in the source.
-- **Replace image**: hovering an `<img>` (indexed `data-pmaker-img-index`)
-  shows a chip; the file goes to `<slide folder>/images/` and
-  `replaceImageSource` updates the n-th `<img>`.
+- **Replace image**: hovering a replaceable image (indexed
+  `data-pmaker-img-index`) shows a chip; the file goes to
+  `<slide folder>/images/` and `replaceImageSource` updates the n-th one.
+  `listReplaceableImages` (`src/core/model/replaceable-images.ts`) defines
+  them: `<img>`, SVG `<image>`, any element the AI declares with
+  `data-pm-image="description"`, and an `<svg>` directly inside `.pm-image`.
+  A drawn placeholder becomes an `<img>` of the same size. The AI prompt asks
+  for `data-pm-image` on every picture the person should supply.
 - **Annotate** (`src/features/slide-annotate/`): notes, zones and freehand
   marks drawn on a layer above the preview, each with an instruction. The
   slide answers `pmaker:hit-test` with the blocks under each mark;

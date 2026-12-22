@@ -58,7 +58,8 @@ import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
-import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock, replaceImageSource } from "../features/slide-blocks/block-edit";
+import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
+import { replaceImageSource, type ImageSize } from "../core/model/replaceable-images";
 import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
 import { mountAnnotateMode } from "../features/slide-annotate/annotate-mode";
 import type { AnnotatedBlock } from "../features/slide-annotate/annotation-request";
@@ -445,6 +446,7 @@ export function mountApp(root: HTMLElement): void {
   /** Preview tool: edit text (default), arrange the blocks, or annotate. */
   let editorTool: "edit" | "arrange" | "annotate" = "edit";
   let pendingImageIndex: number | undefined;
+  let pendingImageSize: ImageSize | undefined;
   let hitTestCounter = 0;
   const hitTests = new Map<number, (results: AnnotatedBlock[][]) => void>();
 
@@ -470,6 +472,7 @@ export function mountApp(root: HTMLElement): void {
   imageReplaceInput.addEventListener("change", async () => {
     const file = imageReplaceInput.files?.[0];
     const index = pendingImageIndex;
+    const size = pendingImageSize;
     imageReplaceInput.value = "";
     pendingImageIndex = undefined;
     if (!file || index === undefined || !session?.selectedSlideId) return;
@@ -481,7 +484,7 @@ export function mountApp(root: HTMLElement): void {
     let name = safeName;
     const taken = (candidate: string): boolean => session!.document.files.some((entry) => entry.path === `${directory}images/${candidate}`);
     for (let counter = 2; taken(name); counter += 1) name = safeName.replace(/(\.[^.]*)?$/, `-${counter}$1`);
-    const updated = replaceImageSource(editor.value, index, `images/${name}`);
+    const updated = replaceImageSource(editor.value, index, `images/${name}`, size);
     if (!updated) {
       showMessage(t("This image no longer exists on the slide."), "error");
       return;
@@ -2622,6 +2625,9 @@ export function mountApp(root: HTMLElement): void {
       }
       if (request["type"] === "pmaker:image-replace" && typeof request["imageIndex"] === "number") {
         pendingImageIndex = request["imageIndex"];
+        pendingImageSize = typeof request["width"] === "number" && typeof request["height"] === "number"
+          ? { width: request["width"], height: request["height"] }
+          : undefined;
         imageReplaceInput.click();
         return;
       }

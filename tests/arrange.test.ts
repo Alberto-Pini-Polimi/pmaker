@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { applyBlockArrangement, replaceImageSource } from "../src/features/slide-blocks/block-edit";
+import { applyBlockArrangement } from "../src/features/slide-blocks/block-edit";
+import { replaceImageSource } from "../src/core/model/replaceable-images";
 import { annotationHitRect, buildAnnotationRequest } from "../src/features/slide-annotate/annotation-request";
 
 const slide = `<!doctype html><html><head><style>.a{}</style></head><body><main class="pm-slide"><h1 data-pm-block="title">Hi</h1><div data-pm-block="card" style="color: red">x</div><img src="a.png"><img src="b.png" srcset="b2.png 2x"></main></body></html>`;

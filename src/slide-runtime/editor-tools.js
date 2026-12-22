@@ -2,7 +2,8 @@
  * PMaker editor tools, injected only into the editor preview (never into
  * exports). Three modes, chosen by the editor with
  * { type: 'pmaker:set-tool', tool: 'edit' | 'arrange' | 'annotate' }:
- *  - edit: hovering an image shows "Replace image";
+ *  - edit: hovering an image, or a placeholder declared with data-pm-image,
+ *    shows "Replace image";
  *  - arrange: drag a block (data-pm-block) to move it, drag its corner to
  *    resize it, align it with the toolbar; guides snap to the slide and to
  *    the other blocks. Each change is sent to the editor, which writes it
@@ -56,7 +57,16 @@
   imageChip.addEventListener('click', function (event) {
     event.stopPropagation();
     event.preventDefault();
-    if (hoveredImage) post({ type: 'pmaker:image-replace', imageIndex: Number(hoveredImage.getAttribute('data-pmaker-img-index')) });
+    if (!hoveredImage) return;
+    // Layout size, without the transforms of an animation in progress.
+    var computed = window.getComputedStyle(hoveredImage);
+    var rect = hoveredImage.getBoundingClientRect();
+    post({
+      type: 'pmaker:image-replace',
+      imageIndex: Number(hoveredImage.getAttribute('data-pmaker-img-index')),
+      width: parseFloat(computed.width) || rect.width,
+      height: parseFloat(computed.height) || rect.height
+    });
   });
 
   /* ---------- Arrange mode ---------- */
@@ -302,6 +312,7 @@
         node.removeAttribute('data-pmaker-img-index');
       });
       clone.removeAttribute('data-pmaker-text-index');
+      clone.removeAttribute('data-pmaker-img-index');
       clone.removeAttribute('data-pmaker-block-hover');
       var html = clone.outerHTML;
       return { id: entry.element.getAttribute('data-pm-block'), html: html.length > 4000 ? html.slice(0, 4000) + '…' : html };
@@ -336,7 +347,7 @@
       var target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       if (target === imageChip) { window.clearTimeout(imageHideTimer); return; }
-      var image = target.closest('img[data-pmaker-img-index]');
+      var image = target.closest('[data-pmaker-img-index]');
       if (image) {
         window.clearTimeout(imageHideTimer);
         hoveredImage = image;
