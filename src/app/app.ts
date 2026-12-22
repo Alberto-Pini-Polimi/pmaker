@@ -65,7 +65,7 @@ import { PendingChanges } from "../features/slide-blocks/pending-changes";
 import { addToBlock } from "../features/slide-blocks/block-content";
 import { readMediaSize } from "../features/slide-blocks/media-file";
 import { replaceVideoSource, VIDEO_FOLDER } from "../core/model/slide-videos";
-import { BLOCK_SYSTEM_PROMPT, buildBlockChangePrompt, buildNewBlockPrompt, insertBlock, nextBlockId, replaceBlock, simpleBlock } from "../features/slide-blocks/new-block";
+import { BLOCK_SYSTEM_PROMPT, buildBlockChangePrompt, buildNewBlockPrompt, insertBlock, nextBlockId, replaceBlock, uselessAnswer, simpleBlock } from "../features/slide-blocks/new-block";
 import { mountNewBlockDialog } from "../features/slide-blocks/new-block-dialog";
 import { languageName } from "../features/three-step/creation-prompts";
 import { replaceImageSource, type ImageSize } from "../core/model/replaceable-images";
@@ -847,8 +847,9 @@ export function mountApp(root: HTMLElement): void {
 
   /** The new slide, from the block alone (expected) or from FIND/REPLACE blocks or a whole slide. */
   function resolveBlockAnswer(before: string, blockId: string, answer: string): string {
-    if (hasEditBlocks(answer) || /<html\b/i.test(answer)) return resolveSlideAnswer(answer, before);
-    const html = replaceBlock(before, answer, blockId);
+    if (hasEditBlocks(answer)) return resolveSlideAnswer(answer, before);
+    // From a whole slide, only the block is taken.
+    const html = replaceBlock(before, answer, blockId, /<html\b/i.test(answer));
     if (!html) throw new Error(t("The answer does not contain the block “{block}”. Copy the whole code block of the AI's answer, or ask it again.", { block: blockId }));
     return html;
   }
@@ -857,6 +858,12 @@ export function mountApp(root: HTMLElement): void {
   function applyBlockAnswer(slideId: string, blockIds: string[], answer: string): void {
     if (!session) return;
     let html = readSlideHtml(session.document, slideId) ?? "";
+    const useless = uselessAnswer(html, answer, blockIds);
+    if (useless) {
+      throw new Error(useless === "prompt"
+        ? t("This is the prompt, not the AI's answer. Send it to your AI, then copy the code block it returns.")
+        : t("The AI returned the block without any change. Ask it again, describing what you want to see."));
+    }
     const missing: string[] = [];
     for (const blockId of blockIds) {
       const next = blockIds.length === 1 ? resolveBlockAnswer(html, blockId, answer) : replaceBlock(html, answer, blockId, true);
@@ -880,6 +887,7 @@ export function mountApp(root: HTMLElement): void {
     if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
     markDirty();
     if (missing.length) showMessage(t("Applied, except “{block}”, missing from the answer: it stays in “Harmonise the changes”.", { block: missing.join(", ") }), "error");
+    else if (/<script\b/i.test(answer)) showMessage(t("Applied, but the answer animated the block with JavaScript, which slides do not run. If it does not move, ask the AI for a CSS animation."), "error");
     else void warnAboutOverlayZones(slideId, html, blockIds.join(", "));
   }
 

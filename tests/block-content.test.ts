@@ -4,7 +4,7 @@ import { listReplaceableImages } from "../src/core/model/replaceable-images";
 import { replaceVideoSource, withoutUnusedVideos } from "../src/core/model/slide-videos";
 import { textIndexShift } from "../src/adapters/preview/slide-preview-document";
 import { applyMotion, readMotionChange } from "../src/features/slide-blocks/block-motion";
-import { insertBlock, replaceBlock } from "../src/features/slide-blocks/new-block";
+import { buildBlockChangePrompt, insertBlock, replaceBlock, uselessAnswer } from "../src/features/slide-blocks/new-block";
 import { stepsForPrompt } from "../src/features/slide-blocks/slide-steps";
 import { PendingChanges } from "../src/features/slide-blocks/pending-changes";
 import { addToBlock } from "../src/features/slide-blocks/block-content";
@@ -108,5 +108,23 @@ describe("changes to harmonise", () => {
     expect(changes.list("s", withBlock)).toEqual([{ blockId: "a", isNew: false }, { blockId: "c", isNew: true }]);
     changes.done("s", "a", withBlock);
     expect(changes.list("s", withBlock)).toEqual([{ blockId: "c", isNew: true }]);
+  });
+});
+
+describe("answers pasted for a block", () => {
+  const slide = `<!doctype html><html><head></head><body><main class="pm-slide"><div data-pm-block="a"><p>One</p></div></main></body></html>`;
+  const block = `<div data-pm-block="a"><p>One</p></div>`;
+
+  it("recognises the prompt itself and an unchanged block", () => {
+    const prompt = buildBlockChangePrompt({ blocks: [{ blockId: "a", blockHtml: block }], instruction: "x", slideSize: { width: 1280, height: 720 }, slideHtml: slide, layoutConstraints: { reservedAreas: [] } as never });
+    expect(uselessAnswer(slide, prompt, ["a"])).toBe("prompt");
+    expect(uselessAnswer(slide, "```html\n" + block + "\n```", ["a"])).toBe("same");
+    expect(uselessAnswer(slide, block.replace("One", "Two"), ["a"])).toBeUndefined();
+    expect(uselessAnswer(slide, `<style>p{color:red}</style>${block}`, ["a"])).toBeUndefined();
+  });
+
+  it("accepts a block without its id, and refuses plain text", () => {
+    expect(replaceBlock(slide, "<div><p>Two</p></div>", "a")).toContain(`<div data-pm-block="a"><p>Two</p></div>`);
+    expect(replaceBlock(slide, "Here is an idea", "a")).toBeUndefined();
   });
 });

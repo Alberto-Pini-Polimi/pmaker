@@ -92,10 +92,11 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
   }
   dialog.querySelector(".block-ai-copy")!.addEventListener("click", () => void copyPrompt());
   dialog.querySelector(".block-ai-apply")!.addEventListener("click", applyPasted);
-  // Pasting the answer is enough, no other click is needed.
-  pasteArea.addEventListener("paste", () => window.setTimeout(() => {
-    if (target && target.blockIds.every((id) => pasteArea.value.includes(`data-pm-block="${id}"`)) && !pasteArea.value.includes("OUTPUT FORMAT")) applyPasted();
-  }));
+  // Pasting the answer is enough: it is applied, or the reason why it cannot be is shown.
+  pasteArea.addEventListener("paste", () => {
+    pasteArea.value = "";
+    window.setTimeout(applyPasted);
+  });
   function applyPasted(): void {
     if (!target) return;
     try {

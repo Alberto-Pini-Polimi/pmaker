@@ -67,7 +67,7 @@ describe("blocks added to a slide", () => {
     expect(block.style.position).toBe("absolute");
     expect(block.style.left).toBe("1080px");
     expect(doc.querySelector("script")).toBeNull();
-    expect(doc.querySelector("style")!.textContent).toMatch(/@scope \(\[data-pm-block="block-2"\]\) \{\s*:scope p \{ color: red \}/);
+    expect(doc.querySelector("style")!.textContent).toMatch(/@scope \(\[data-pm-block="block-2"\]\) \{\s*(?::scope){4} p \{ color: red \}/);
     expect(doc.querySelector('[data-pm-block="block-1"]')!.outerHTML).toBe('<p data-pm-block="block-1">x</p>');
     expect(insertBlock(page, "Sorry", id, { width: 1280, height: 720 })).toBeUndefined();
   });

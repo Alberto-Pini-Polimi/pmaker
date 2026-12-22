@@ -256,7 +256,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   display: grid;
   min-height: 0;
   flex: 1;
-  place-items: center;
+  /* "safe": when the window is too low, the card scrolls instead of losing its top. */
+  place-items: safe center;
+  overflow: auto;
   padding: 28px;
   background:
     radial-gradient(circle at 1px 1px, #e5e7ed 1px, transparent 0) 0 0 / 20px 20px,
@@ -3780,8 +3782,18 @@ html[data-pmaker-theme="dark"] body {
   .preview-toolbar-leading { gap: 6px; }
   .preview-toolbar-shortcuts { display: none; }
 }
-@media (max-width: 1440px) and (max-height: 820px) {
-  .welcome-card h1 { font-size: clamp(34px, 5vw, 52px); }
+@media (max-height: 820px) {
+  .welcome-panel { padding: 16px; }
+  .welcome-card { padding: 24px 32px 22px; }
+  .welcome-card h1 { margin: 0 0 8px; font-size: 36px; }
+  .welcome-mark { margin-bottom: 14px; }
+  .welcome-actions { margin-top: 16px; }
+  .welcome-caption { margin-top: 16px; }
+  .draft-recovery { margin-top: 14px; }
+}
+@media (max-height: 520px) {
+  .welcome-mark { display: none; }
+  .welcome-card h1 { font-size: 28px; }
 }
 .preview-panel { container: preview-pane / inline-size; }
 @container preview-pane (max-width: 620px) {
