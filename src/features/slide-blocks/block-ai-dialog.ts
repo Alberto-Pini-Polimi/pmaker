@@ -1,5 +1,13 @@
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
+/** A request already written, still editable: its prompt is copied as soon as the dialog opens. */
+export interface ReadyRequest {
+  instruction: string;
+  /** "1/2" when several blocks follow each other. */
+  progress?: string;
+  onApplied?: () => void;
+}
+
 export interface BlockAiDialogHost {
   connectedLabel(): string | undefined;
   /** Prompt asking the AI for the whole changed block. */
@@ -11,8 +19,7 @@ export interface BlockAiDialogHost {
 }
 
 export interface BlockAiDialogHandle {
-  /** `instruction` prefills the request, still editable; `copy` also copies the prompt at once. */
-  open(slideId: string, blockId: string, instruction?: string, copy?: boolean): void;
+  open(slideId: string, blockId: string, ready?: ReadyRequest): void;
 }
 
 /** Small window to change one block of a slide with the AI. */
@@ -52,6 +59,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
   const status = dialog.querySelector<HTMLElement>(".block-ai-status")!;
   const askButton = dialog.querySelector<HTMLButtonElement>(".block-ai-ask")!;
   let target: { slideId: string; blockId: string } | undefined;
+  let onApplied: (() => void) | undefined;
 
   function setStatus(text: string, kind: "info" | "error" | "success" = "info"): void {
     status.textContent = text;
@@ -97,6 +105,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
       host.applyAnswer(target.slideId, target.blockId, pasteArea.value);
       pasteArea.value = "";
       dialog.close();
+      onApplied?.();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");
     }
@@ -109,21 +118,24 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
   });
 
   return {
-    open(slideId, blockId, preset, copy) {
+    open(slideId, blockId, ready) {
       const changed = !target || target.slideId !== slideId || target.blockId !== blockId;
       target = { slideId, blockId };
       applyTranslations(dialog);
-      title.textContent = t("Change the block “{block}”", { block: blockId });
+      title.textContent = ready
+        ? t("Harmonise the block “{block}”", { block: blockId }) + (ready.progress ? ` (${ready.progress})` : "")
+        : t("Change the block “{block}”", { block: blockId });
       askButton.hidden = !host.connectedLabel();
       if (changed) {
         instruction.value = "";
         pasteArea.value = "";
         pasteBox.hidden = true;
       }
-      if (preset) instruction.value = preset;
+      if (ready) instruction.value = ready.instruction;
+      onApplied = ready?.onApplied;
       setStatus("");
       if (!dialog.open) dialog.showModal();
-      if (copy) copyPrompt();
+      if (ready) void copyPrompt();
       else instruction.focus();
     }
   };

@@ -349,7 +349,8 @@ document is asked once.
   slides poorer.
 - **Add to a block** (`slide-blocks/block-content.ts`): in Arrange, "+ Add" puts a
   text, an image or a video in the selected container, or after the selected text;
-  a bar (`#next-step`) then offers to let the AI adjust the block, in one click.
+  the changed blocks are remembered (`pending-changes.ts`), and "Harmonise the changes",
+  above the slide, sends them to the AI one after the other.
 - **Enlarged video**: the slides are sandboxed frames, where the browser ignores a
   nested full screen. `slide-bridge.js` puts the video in the top layer of the slide
   and `player.js` gives the slide the whole window (`video-zoom`).

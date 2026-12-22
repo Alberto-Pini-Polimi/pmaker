@@ -6,6 +6,7 @@ import { textIndexShift } from "../src/adapters/preview/slide-preview-document";
 import { applyMotion, readMotionChange } from "../src/features/slide-blocks/block-motion";
 import { insertBlock, replaceBlock } from "../src/features/slide-blocks/new-block";
 import { stepsForPrompt } from "../src/features/slide-blocks/slide-steps";
+import { PendingChanges } from "../src/features/slide-blocks/pending-changes";
 import { addToBlock } from "../src/features/slide-blocks/block-content";
 
 const slide = (body: string): string => `<!doctype html><html><head></head><body><main class="pm-slide">${body}</main></body></html>`;
@@ -91,5 +92,22 @@ describe("the order of appearance", () => {
     expect(lines).toContain('- data-step="2": [b] Second');
     expect(lines).toContain("visible from the start, before everything else");
     expect(stepsForPrompt(slide("<p>x</p>"), "v", false)).toEqual([]);
+  });
+});
+
+describe("changes to harmonise", () => {
+  it("lists the blocks changed by hand, until they are undone or done", () => {
+    const before = slide(`<div data-pm-block="a"><p>x</p></div><div data-pm-block="b"><p>y</p></div>`);
+    const withText = addToBlock(before, "a", { kind: "text", text: "new" })!.html;
+    const changes = new PendingChanges();
+    changes.track("s", "a", before);
+    expect(changes.list("s", withText)).toEqual([{ blockId: "a", isNew: false }]);
+    expect(changes.list("s", before)).toEqual([]);
+    changes.track("s", "c", withText);
+    const withBlock = insertBlock(withText, `<div data-pm-block="c"><p>z</p></div>`, "c", { width: 1280, height: 720 })!;
+    expect(changes.list("s", withBlock)).toEqual([{ blockId: "a", isNew: false }, { blockId: "c", isNew: true }]);
+    changes.done("s", "a");
+    expect(changes.list("s", withBlock)).toHaveLength(1);
+    expect(changes.list("s", withText)).toEqual([]);
   });
 });
