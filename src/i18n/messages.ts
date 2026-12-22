@@ -583,6 +583,7 @@ export const messages = {
   "{n} blocks changed": { fr: "{n} blocs modifiés", it: "{n} blocchi modificati" },
   "Keep the slide as it is": { fr: "Garder la slide comme elle est", it: "Lascia la slide così com'è" },
   "Replace": { fr: "Remplacer", it: "Sostituisci" },
+  "Close (Esc)": { fr: "Fermer (Échap)", it: "Chiudi (Esc)" },
   "Drag to move": { fr: "Glisser pour déplacer", it: "Trascina per spostare" },
   "Harmonise with Claude": { fr: "Harmoniser avec Claude", it: "Armonizza con Claude" },
   "The AI changes only the blocks you modified. The rest of the slide stays as it is, and PMaker checks it.": { fr: "L'IA modifie uniquement les blocs que vous avez changés. Le reste de la slide ne bouge pas, et PMaker le vérifie.", it: "L'IA modifica solo i blocchi che hai cambiato. Il resto della slide resta com'è, e PMaker lo verifica." },

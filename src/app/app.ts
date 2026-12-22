@@ -495,6 +495,8 @@ export function mountApp(root: HTMLElement): void {
     const files = slideVideoFiles(session.document, slide.file, editor.value);
     if (files.length) previewFrame.contentWindow?.postMessage({ type: "pmaker:media", files }, "*");
   }
+  // A click around the slide (clicks on it do not come here) closes the toolbar of the selected block.
+  document.addEventListener("pointerdown", () => previewFrame.contentWindow?.postMessage({ type: "pmaker:deselect" }, "*"), true);
   previewAnnotateButton.addEventListener("click", () => setEditorTool(editorTool === "annotate" ? "edit" : "annotate"));
   /** Path, relative to the slide, given to a file added beside it. */
   function addSlideFile(slidePath: string, folder: string, file: File, bytes: Uint8Array): string {
@@ -2753,6 +2755,7 @@ export function mountApp(root: HTMLElement): void {
           onNewClick: t("On a new click ({n})"),
           replace: t("Replace"),
           move: t("Drag to move"),
+          close: t("Close (Esc)"),
           ai: t("AI"),
           aiHelp: t("Change this block with AI"),
           selectParent: t("Select the containing element"),

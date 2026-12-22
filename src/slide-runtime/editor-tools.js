@@ -139,6 +139,21 @@
     }
     return null;
   }
+  /** Nothing to take here: an empty spot, even inside the box of a block, or the background of the slide. */
+  function isEmptySpot(x, y) {
+    var hit = visibleAt(x, y);
+    if (!hit || !paints(hit) || opacityOf(hit) < .2) return true;
+    var size = slideSize();
+    var rect = hit.getBoundingClientRect();
+    return rect.width >= size.width * .9 && rect.height >= size.height * .9;
+  }
+  function deselect() {
+    if (window.__pmakerText) window.__pmakerText.finish();
+    stopPlaying();
+    selected = null;
+    scopes = [];
+    showSelection();
+  }
   /** What a press at this point selects, and the containers it is reached through. */
   function pick(x, y) {
     var hit = visibleAt(x, y);
@@ -160,13 +175,14 @@
   /** Opens the selected element: selects its part under the pointer. */
   function drill(x, y) {
     var hit = visibleAt(x, y);
-    if (!hit || !selected || !selected.contains(hit)) return;
+    if (!hit || !selected || !selected.contains(hit)) return false;
     var part = partOf(selected, hit);
-    if (!part) return;
+    if (!part) return false;
     scopes = scopes.concat([selected]);
     selected = part;
     drilledAt = performance.now();
     showSelection();
+    return true;
   }
   function selectContainer() {
     selected = scopes.length ? scopes[scopes.length - 1] : null;
@@ -276,7 +292,7 @@
     parent: 'M18 18 7 7M7 14V7h7', add: 'M12 5v14M5 12h14', motion: 'M13 3 5 14h6l-1 7 8-11h-6z',
     left: 'M4 4v16M8 8h12M8 16h7', center: 'M12 4v16M5 8h14M8 16h8', right: 'M20 4v16M4 8h12M9 16h7',
     top: 'M4 4h16M8 8v12M16 8v7', middle: 'M4 12h16M8 5v14M16 8v8', bottom: 'M4 20h16M8 4v12M16 9v7',
-    replace: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4', ai: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', reset: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 14', remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
+    close: 'M6 6l12 12M18 6L6 18', replace: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4', ai: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', reset: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 14', remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'
   };
   function icon(name) {
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -305,6 +321,7 @@
   addTool('ai', LABELS.ai || 'AI', true, LABELS.aiHelp || 'Change this block with AI');
   var resetButton = addTool('reset', LABELS.resetPosition || 'Reset position and size');
   addTool('remove', LABELS.remove || 'Delete (Del)');
+  addTool('close', LABELS.close || 'Close (Esc)');
 
   /* ---------- Menus of the toolbar ---------- */
   var menu = el('div', { class: 'pm-ed-menu', role: 'menu' });
@@ -460,8 +477,19 @@
     showSelection();
   }
   function editedText() { return window.__pmakerText ? window.__pmakerText.active() : null; }
-  document.addEventListener('pmaker:text-done', function () { if (tool === 'arrange') showSelection(); });
-  document.addEventListener('input', function () { if (tool === 'arrange' && editedText()) showSelection(); });
+  var typing = false;
+  document.addEventListener('pmaker:text-done', function () { typing = false; if (tool === 'arrange') showSelection(); });
+  // It comes back as soon as the mouse moves.
+  document.addEventListener('pointermove', function (event) {
+    if (!typing || Math.abs(event.movementX) + Math.abs(event.movementY) < 2) return;
+    typing = false;
+    showSelection();
+  });
+  document.addEventListener('input', function () {
+    if (tool !== 'arrange' || !editedText()) return;
+    typing = true;
+    showSelection();
+  });
 
   /** Outlines what a click would select. */
   function showHover(event) {
@@ -481,7 +509,8 @@
     var visible = !idle() && selected && document.contains(selected);
     frameBox.style.display = toolbar.style.display = visible ? 'block' : 'none';
     if (!visible) return;
-    toolbar.style.display = 'flex';
+    // Out of the way while the text is being typed or the element moved.
+    toolbar.style.display = typing || (drag && drag.moved) ? 'none' : 'flex';
     handle.style.display = editedText() ? 'none' : '';
     replaceButton.style.display = mediaIn(selected) ? '' : 'none';
     resetButton.style.display = selected.style.translate || selected.style.width || selected.style.height ? '' : 'none';
@@ -555,6 +584,7 @@
     event.preventDefault();
     event.stopPropagation();
     var kind = button.getAttribute('data-tool');
+    if (kind === 'close') { deselect(); return; }
     if (kind === 'parent') {
       selectContainer();
       return;
@@ -656,6 +686,9 @@
     var twice = event.timeStamp - lastPress.time < 450 && Math.abs(event.clientX - lastPress.x) + Math.abs(event.clientY - lastPress.y) < 8;
     lastPress = { time: event.timeStamp, x: event.clientX, y: event.clientY };
     var found = resizing || gripped ? { element: selected, scopes: scopes } : pick(event.clientX, event.clientY);
+    // With something selected, a click elsewhere first closes its toolbar.
+    if (found && !resizing && !gripped && selected && !selected.contains(target) && !scopes.some(function (scope) { return scope === found.element; }) &&
+      isEmptySpot(event.clientX, event.clientY)) found = null;
     if (!found) {
       selected = null;
       scopes = [];
@@ -734,6 +767,7 @@
     drag = null;
     guideX.style.display = guideY.style.display = 'none';
     if (finished.moved) {
+      showSelection();
       commit(finished.block, { styles: adjustedStyles() });
       adjusted = [];
     }
@@ -747,7 +781,8 @@
       }
       // Click on what is already selected: takes the part under the pointer.
       // A quick double-click goes down one level only.
-      if (finished.wasSelected && now - drilledAt > 500) drill(finished.startX, finished.startY);
+      if (finished.wasSelected && now - drilledAt > 500 && !drill(finished.startX, finished.startY) &&
+        isEmptySpot(finished.startX, finished.startY)) deselect();
     }
   }, true);
 
@@ -771,7 +806,7 @@
     if (!selected) return;
     var step = event.shiftKey ? 10 : 1;
     var delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-    if (event.key === 'Escape') { selectContainer(); event.stopImmediatePropagation(); return; }
+    if (event.key === 'Escape') { deselect(); event.stopImmediatePropagation(); return; }
     if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); event.stopImmediatePropagation(); removeSelected(); return; }
     if (event.key === 'Enter' && textIn(selected)) { event.preventDefault(); event.stopImmediatePropagation(); editText(textIn(selected)); return; }
     if (!delta) return;
@@ -860,6 +895,8 @@
       }
       imageChip.style.display = 'none';
       showSelection();
+    } else if (message.type === 'pmaker:deselect') {
+      if (tool === 'arrange' && (selected || editedText())) deselect();
     } else if (message.type === 'pmaker:media' && Array.isArray(message.files)) {
       message.files.forEach(function (file) {
         document.querySelectorAll('[data-pmaker-media]').forEach(function (element) {
