@@ -4070,3 +4070,26 @@ html[data-pmaker-theme="dark"] body {
 .overlay-visibility-heading strong { color: var(--ink); font-size: 12px; }
 .overlay-visibility-heading small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .overlay-visibility-list { display: grid; gap: 6px; }
+
+/* Block AI window (phase 5 — local overlays) */
+.block-ai-dialog { width: min(560px, calc(100vw - 30px)); }
+.block-ai-form { display: grid; gap: 12px; padding: 22px 24px; }
+.block-ai-intro { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.block-ai-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.block-ai-form textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
+.block-ai-paste { display: grid; gap: 8px; }
+.block-ai-paste[hidden] { display: none; }
+.block-ai-paste .button { justify-self: end; }
+.block-ai-form .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.block-ai-form .button[hidden] { display: none; }

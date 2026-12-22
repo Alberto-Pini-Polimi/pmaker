@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FflateArchiveCodec } from "../src/adapters/archive/fflate-archive-codec";
@@ -70,9 +70,11 @@ describe("general overlays", () => {
   it("exports bands to the player with their hidden slides", () => {
     const document = loadLuca();
     const settings = createDefaultPresentationSettings();
-    settings.overlays.push({ ...createDefaultBandOverlay("header"), enabled: true, hiddenOn: ["x"] });
+    settings.overlays.push({ ...createDefaultBandOverlay("header"), enabled: true, hiddenOn: ["x"], right: "ACME" });
+    settings.overlays.push({ ...createDefaultBandOverlay("footer"), enabled: true });
     document.manifest.presentation = settings;
     const result = exportPresentationHtml(document, { scope: { kind: "all" }, labels: { previous: "P", next: "N", fullscreen: "F", controls: "C" } });
+    if (process.env.PMAKER_EXPORT_OUT) writeFileSync(`${process.env.PMAKER_EXPORT_OUT}/bands.html`, result.html);
     const start = result.html.indexOf('id="pm-deck">') + 'id="pm-deck">'.length;
     const deck = JSON.parse(result.html.slice(start, result.html.indexOf("</script>", start)));
     const header = deck.overlays.find((overlay: { type: string }) => overlay.type === "header");
@@ -89,5 +91,42 @@ describe("general overlays", () => {
     restyleCounterColors(counter.style, paper, night);
     expect(counter.style.textColor).toBe(night.text);
     expect(counter.style.backgroundColor).toBe(night.surface);
+  });
+});
+
+import { checkBlockOnlyChange, listSlideBlocks } from "../src/features/slide-blocks/block-edit";
+import { applyBandProposal, sanitizeBandProposal } from "../src/features/presentation-overlays/band-proposal";
+
+describe("local overlays (blocks)", () => {
+  const slide = `<!doctype html><html><head><style>.a{}</style></head><body><main class="pm-slide">
+    <h1 class="pm-title" data-pm-block="title">Hello</h1>
+    <div class="pm-grid-2" data-pm-block="cards"><div class="pm-card">A</div><div class="pm-card">B</div></div>
+  </main></body></html>`;
+
+  it("lists the blocks of a slide", () => {
+    expect(listSlideBlocks(slide).map((block) => block.id)).toEqual(["title", "cards"]);
+  });
+
+  it("accepts a change limited to the block, CSS included", () => {
+    const after = slide.replace('<div class="pm-card">B</div>', '<div class="pm-card">B</div><div class="pm-card">C</div>')
+      .replace(".a{}", ".a{} [data-pm-block=\"cards\"]{gap:10px}");
+    expect(checkBlockOnlyChange(slide, after, "cards")).toEqual({ ok: true });
+  });
+
+  it("refuses an answer that touches another block or drops the block", () => {
+    const touched = slide.replace("Hello", "Bonjour").replace(">A<", ">AA<");
+    expect(checkBlockOnlyChange(slide, touched, "cards")).toEqual({ ok: false, reason: "outside-changed" });
+    const dropped = slide.replace(' data-pm-block="cards"', "");
+    expect(checkBlockOnlyChange(slide, dropped, "cards")).toEqual({ ok: false, reason: "missing-block" });
+  });
+});
+
+describe("AI overlay proposal", () => {
+  it("keeps valid fields and makes the bands follow the theme", () => {
+    const proposal = sanitizeBandProposal({ header: { enabled: true, left: "{chapter}", height: 999, junk: 1 }, footer: "x" });
+    expect(proposal).toEqual({ header: { enabled: true, left: "{chapter}", height: 120 } });
+    const settings = applyBandProposal(undefined, proposal!);
+    const header = settings.overlays.find((overlay) => overlay.type === "header")!;
+    expect(header).toMatchObject({ enabled: true, left: "{chapter}", height: 120, style: { colors: "theme" } });
   });
 });

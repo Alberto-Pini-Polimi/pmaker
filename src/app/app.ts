@@ -46,7 +46,7 @@ import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
 import { createTutorialDocument } from "../tutorial/tutorial-document";
 import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
-import type { AiPromptContext, AiStyleReference } from "../features/ai-prompt/prompt-builder";
+import { buildAiPrompt, systemPromptFor, type AiPromptContext, type AiPromptOptions, type AiStyleReference } from "../features/ai-prompt/prompt-builder";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
 import { initAppearance } from "../features/app-settings/appearance";
 import { openAppSettingsDialog } from "../features/app-settings/app-settings-dialog";
@@ -58,6 +58,9 @@ import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
+import { buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
+import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
+import { applyBandProposal } from "../features/presentation-overlays/band-proposal";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
 import { mountCreationDialog } from "../features/three-step/creation-dialog";
 import { describeStyleSystem, themeBodyFont } from "../features/deck-style/theme-css";
@@ -588,12 +591,7 @@ export function mountApp(root: HTMLElement): void {
       }
       markDirty();
       // Overlay zones are forbidden to the AI: check the result after each generation.
-      const issues = await measureSlideIssues(html, getPresentationLayoutConstraints(session.document.manifest, slideId));
-      if (issues.some((issue) => issue.kind === "overlay")) {
-        showMessage(t("Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.", { title }), "error");
-        return;
-      }
-      showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title }), "success");
+      await warnAboutOverlayZones(slideId, html, title);
     });
   }
 
@@ -637,10 +635,83 @@ export function mountApp(root: HTMLElement): void {
     showMessage
   });
 
+  /** Local overlays: one block of a slide changed by the AI, the rest kept. */
+  function buildBlockAiRequest(slideId: string, blockId: string, instruction: string, format: "edits" | "document" = "edits"): { system: string; prompt: string } {
+    const html = readSlideHtml(session!.document, slideId);
+    const block = html ? findSlideBlock(html, blockId) : undefined;
+    const context = getAiPromptContext(slideId);
+    if (!html || !block || !context) throw new Error(t("This block no longer exists on the slide."));
+    const base = (context.deckLanguage || getLanguage()).toLowerCase().split("-")[0];
+    const options: AiPromptOptions = {
+      operation: "modify",
+      request: buildBlockRequest(blockId, block.html, instruction),
+      language: base === "fr" || base === "en" || base === "it" ? base : "auto",
+      theme: "match",
+      composition: "auto",
+      motion: "subtle",
+      useDeckStyleReferences: true,
+      modifyFormat: format
+    };
+    return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
+  }
+
+  function applyBlockHtml(slideId: string, blockId: string, before: string, html: string): void {
+    const check = checkBlockOnlyChange(before, html, blockId);
+    if (!check.ok) {
+      throw new Error(check.reason === "missing-block"
+        ? t("The answer no longer contains the block “{block}”. Nothing was changed.", { block: blockId })
+        : t("The answer also changed other parts of the slide. Nothing was changed: ask again, insisting on this block only."));
+    }
+    if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
+    markDirty();
+  }
+
+  async function warnAboutOverlayZones(slideId: string, html: string, title: string): Promise<void> {
+    if (!session) return;
+    const issues = await measureSlideIssues(html, getPresentationLayoutConstraints(session.document.manifest, slideId));
+    if (issues.some((issue) => issue.kind === "overlay")) {
+      showMessage(t("Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.", { title }), "error");
+    } else {
+      showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title }), "success");
+    }
+  }
+
+  const blockAiDialog = mountBlockAiDialog(appShell, {
+    connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
+    buildRequest: (slideId, blockId, instruction) => buildBlockAiRequest(slideId, blockId, instruction),
+    ask: (slideId, blockId, instruction) => {
+      if (!session) return;
+      const startedSession = session;
+      const request: AiSlideRequest = {
+        ...buildBlockAiRequest(slideId, blockId, instruction),
+        operation: "modify",
+        fallback: buildBlockAiRequest(slideId, blockId, instruction, "document")
+      };
+      void runAiTask(t("Claude is changing the block “{block}”…", { block: blockId }), async (context) => {
+        const before = readSlideHtml(startedSession.document, slideId) ?? "";
+        const html = await askSlide(context, slideId, request);
+        if (session !== startedSession) {
+          showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+          return;
+        }
+        applyBlockHtml(slideId, blockId, before, html);
+        await warnAboutOverlayZones(slideId, html, blockId);
+      });
+    },
+    applyAnswer: (slideId, blockId, answer) => {
+      if (!session) return;
+      const before = readSlideHtml(session.document, slideId) ?? "";
+      const html = resolveSlideAnswer(answer, before);
+      applyBlockHtml(slideId, blockId, before, html);
+      void warnAboutOverlayZones(slideId, html, blockId);
+    }
+  });
+
   const styleDialog = mountStyleDialog(appShell, {
     document: () => session?.document,
-    apply: (theme) => {
+    apply: (theme, bands) => {
       if (!session) return;
+      if (bands) session.document.manifest.presentation = applyBandProposal(session.document.manifest.presentation, bands);
       const previousPalette = readDeckTheme(session.document).palette;
       for (const overlay of session.document.manifest.presentation?.overlays ?? []) {
         if (overlay.type === "slide-counter") restyleCounterColors(overlay.style, previousPalette, theme.palette);
@@ -649,6 +720,8 @@ export function mountApp(root: HTMLElement): void {
       markDirty();
       renderPreview();
       renderPresentationOverlays();
+      // The Overlays panel shows the new colours (and the proposed bands).
+      if (!presentationSettingsSidebar.hidden) openOverlaysSidebar();
       showMessage(t("Style applied to the whole presentation. Ctrl+Z to go back."), "success");
     },
     connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
@@ -2224,7 +2297,8 @@ export function mountApp(root: HTMLElement): void {
       slide.file,
       editor.value,
       slide.id,
-      previewRevision
+      previewRevision,
+      { askAi: t("Change this block with AI") }
     );
     updatePreviewScale();
   }
@@ -2290,6 +2364,19 @@ export function mountApp(root: HTMLElement): void {
         request["revision"] === previewRevision
       ) {
         exitPresentationMode();
+      }
+      return;
+    }
+
+    if (request["type"] === "pmaker:block-ai") {
+      const blockId = request["blockId"];
+      if (
+        request["slideId"] === session.selectedSlideId &&
+        request["revision"] === previewRevision &&
+        typeof blockId === "string" && blockId &&
+        !presentationMode
+      ) {
+        blockAiDialog.open(session.selectedSlideId!, blockId);
       }
       return;
     }

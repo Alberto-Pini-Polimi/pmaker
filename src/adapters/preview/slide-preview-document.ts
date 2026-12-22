@@ -44,7 +44,8 @@ export function createSlidePreviewSrcDoc(
   slidePath: string,
   sourceHtml: string,
   slideId: string,
-  previewRevision: number
+  previewRevision: number,
+  labels: PreviewBlockLabels = { askAi: "Change this block with AI" }
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
@@ -52,6 +53,7 @@ export function createSlidePreviewSrcDoc(
   injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);
   injectPreviewTextEditing(parsed, slideId, previewRevision);
+  injectBlockHighlighting(parsed, slideId, previewRevision, labels);
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
 
@@ -242,6 +244,101 @@ function isEditableTextElement(element: Element): boolean {
   }
 
   return true;
+}
+
+export interface PreviewBlockLabels {
+  askAi: string;
+}
+
+/**
+ * Local overlays: hovering a block (data-pm-block) outlines it and shows a
+ * chip with its id and an AI button that asks the editor to change that
+ * block only. Text inside the block stays directly editable on click.
+ */
+function injectBlockHighlighting(
+  parsed: Document,
+  slideId: string,
+  previewRevision: number,
+  labels: PreviewBlockLabels
+): void {
+  const style = parsed.createElement("style");
+  style.setAttribute("data-pmaker-preview-editor", "");
+  style.textContent = [
+    "[data-pm-block][data-pmaker-block-hover] { outline: 2px solid rgba(37, 99, 235, .55) !important; outline-offset: 4px; }",
+    "[data-pmaker-block-chip] { position: fixed; z-index: 2147483000; display: none; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border-radius: 7px; background: #2563EB; color: #fff; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; box-shadow: 0 4px 14px rgba(15, 23, 42, .25); pointer-events: auto; }",
+    "[data-pmaker-block-chip] button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(255,255,255,.18); color: #fff; font: inherit; cursor: pointer; }",
+    "[data-pmaker-block-chip] button:hover { background: rgba(255,255,255,.32); }",
+    "body[data-pmaker-presentation] [data-pmaker-block-chip], body[data-pmaker-overlay-editing] [data-pmaker-block-chip] { display: none !important; }",
+    "body[data-pmaker-presentation] [data-pm-block], body[data-pmaker-overlay-editing] [data-pm-block] { outline: none !important; }"
+  ].join("\n");
+  parsed.head.append(style);
+
+  const script = parsed.createElement("script");
+  script.setAttribute("data-pmaker-preview-editor", "");
+  script.textContent = [
+    "(function () {",
+    "  var slideId = " + JSON.stringify(slideId) + ";",
+    "  var revision = " + String(previewRevision) + ";",
+    "  var label = " + JSON.stringify(labels.askAi) + ";",
+    "  var chip = document.createElement('div');",
+    "  chip.setAttribute('data-pmaker-block-chip', '');",
+    "  var name = document.createElement('span');",
+    "  var button = document.createElement('button');",
+    "  button.type = 'button';",
+    "  button.title = label;",
+    "  button.textContent = '\u2728 IA';",
+    "  chip.appendChild(name);",
+    "  chip.appendChild(button);",
+    "  var current = null;",
+    "  var hideTimer = 0;",
+    "  function place() {",
+    "    if (!current) return;",
+    "    var rect = current.getBoundingClientRect();",
+    "    var top = rect.top - 36;",
+    "    if (top < 4) top = Math.max(4, rect.top + 6);",
+    "    chip.style.top = top + 'px';",
+    "    chip.style.left = Math.max(4, Math.min(window.innerWidth - chip.offsetWidth - 4, rect.right - chip.offsetWidth)) + 'px';",
+    "  }",
+    "  function show(block) {",
+    "    clearTimeout(hideTimer);",
+    "    if (current === block) return;",
+    "    if (current) current.removeAttribute('data-pmaker-block-hover');",
+    "    current = block;",
+    "    block.setAttribute('data-pmaker-block-hover', '');",
+    "    name.textContent = block.getAttribute('data-pm-block');",
+    "    chip.style.display = 'flex';",
+    "    place();",
+    "  }",
+    "  function hide() {",
+    "    hideTimer = setTimeout(function () {",
+    "      if (current) current.removeAttribute('data-pmaker-block-hover');",
+    "      current = null;",
+    "      chip.style.display = 'none';",
+    "    }, 220);",
+    "  }",
+    "  function start() {",
+    "    document.body.appendChild(chip);",
+    "    document.addEventListener('pointerover', function (event) {",
+    "      var target = event.target instanceof Element ? event.target : null;",
+    "      if (!target) return;",
+    "      if (chip.contains(target)) { clearTimeout(hideTimer); return; }",
+    "      var block = target.closest('[data-pm-block]');",
+    "      if (block) show(block); else hide();",
+    "    });",
+    "    document.documentElement.addEventListener('pointerleave', hide);",
+    "    window.addEventListener('scroll', place, true);",
+    "    button.addEventListener('pointerdown', function (event) { event.stopPropagation(); }, true);",
+    "    button.addEventListener('click', function (event) {",
+    "      event.preventDefault();",
+    "      event.stopPropagation();",
+    "      if (!current) return;",
+    "      window.parent.postMessage({ type: 'pmaker:block-ai', slideId: slideId, revision: revision, blockId: current.getAttribute('data-pm-block') }, '*');",
+    "    });",
+    "  }",
+    "  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);",
+    "})();"
+  ].join("\n");
+  parsed.body.append(script);
 }
 
 function injectPreviewTextEditing(

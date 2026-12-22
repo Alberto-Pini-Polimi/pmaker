@@ -529,7 +529,22 @@ export const messages = {
   "Text size": { fr: "Taille du texte", it: "Dimensione del testo" },
   "Texts": { fr: "Textes", it: "Testi" },
   "Use {title}, {chapter}, {slide}, {total} or {date}.": { fr: "Utilisez {title}, {chapter}, {slide}, {total} ou {date}.", it: "Usate {title}, {chapter}, {slide}, {total} o {date}." },
-  "Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.": { fr: "Claude a modifié « {title} », mais du texte touche la zone d'un en-tête, d'un pied de page ou du numéro. Demandez à Claude de le déplacer, ou masquez cet overlay sur cette slide.", it: "Claude ha modificato «{title}», ma del testo tocca la zona di un'intestazione, di un piè di pagina o del numero. Chiedete a Claude di spostarlo, oppure nascondete questo overlay su questa slide." }
+  "Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.": { fr: "Claude a modifié « {title} », mais du texte touche la zone d'un en-tête, d'un pied de page ou du numéro. Demandez à Claude de le déplacer, ou masquez cet overlay sur cette slide.", it: "Claude ha modificato «{title}», ma del testo tocca la zona di un'intestazione, di un piè di pagina o del numero. Chiedete a Claude di spostarlo, oppure nascondete questo overlay su questa slide." },
+  "Change the block “{block}”": { fr: "Modifier le bloc « {block} »", it: "Modificare il blocco «{block}»" },
+  "Change this block with AI": { fr: "Modifier ce bloc avec l'IA", it: "Modificare questo blocco con l'IA" },
+  "Change with Claude": { fr: "Modifier avec Claude", it: "Modificare con Claude" },
+  "Claude is changing the block “{block}”…": { fr: "Claude modifie le bloc « {block} »…", it: "Claude sta modificando il blocco «{block}»…" },
+  "Describe the change first.": { fr: "Décrivez d'abord la modification.", it: "Descrivete prima la modifica." },
+  "SLIDE BLOCK": { fr: "BLOC DE LA SLIDE", it: "BLOCCO DELLA SLIDE" },
+  "The AI changes this block only. The rest of the slide stays as it is, and PMaker checks it.": { fr: "L'IA modifie uniquement ce bloc. Le reste de la slide ne bouge pas, et PMaker le vérifie.", it: "L'IA modifica solo questo blocco. Il resto della slide resta com'è, e PMaker lo verifica." },
+  "The answer also changed other parts of the slide. Nothing was changed: ask again, insisting on this block only.": { fr: "La réponse modifiait aussi d'autres parties de la slide. Rien n'a été changé : redemandez en insistant sur ce bloc seulement.", it: "La risposta modificava anche altre parti della slide. Non è stato cambiato nulla: chiedete di nuovo insistendo solo su questo blocco." },
+  "The answer no longer contains the block “{block}”. Nothing was changed.": { fr: "La réponse ne contient plus le bloc « {block} ». Rien n'a été changé.", it: "La risposta non contiene più il blocco «{block}». Non è stato cambiato nulla." },
+  "This block no longer exists on the slide.": { fr: "Ce bloc n'existe plus sur la slide.", it: "Questo blocco non esiste più sulla slide." },
+  "What should change? e.g. make it a 3-column comparison, shorten the text, add an icon…": { fr: "Que faut-il changer ? Ex. : en faire une comparaison sur 3 colonnes, raccourcir le texte, ajouter une icône…", it: "Cosa bisogna cambiare? Es.: farne un confronto su 3 colonne, accorciare il testo, aggiungere un'icona…" },
+  "Paste the AI's answer here (FIND/REPLACE blocks or the whole slide)…": { fr: "Collez ici la réponse de l'IA (blocs FIND/REPLACE ou la slide entière)…", it: "Incollate qui la risposta dell'IA (blocchi FIND/REPLACE o la slide intera)…" },
+  "Prompt copied. Paste the AI's answer below.": { fr: "Prompt copié. Collez la réponse de l'IA ci-dessous.", it: "Prompt copiato. Incollate qui sotto la risposta dell'IA." },
+  "Also propose the header and footer": { fr: "Proposer aussi l'en-tête et le pied de page", it: "Proporre anche l'intestazione e il piè di pagina" },
+  "Style, header and footer proposed: check the preview, then apply them.": { fr: "Style, en-tête et pied de page proposés : vérifiez l'aperçu, puis appliquez-les.", it: "Stile, intestazione e piè di pagina proposti: controllate l'anteprima, poi applicateli." }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

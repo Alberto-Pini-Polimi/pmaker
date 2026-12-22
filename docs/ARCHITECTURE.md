@@ -291,3 +291,11 @@ content (text of each slide, no design), design (finished HTML slide).
 manual retouching is kept. A pasted answer may be blocks or a complete
 document. With a connected Claude, if the blocks do not apply, the complete
 document is asked once.
+
+## Global style and overlays (phase 5)
+
+- `theme.json` (`src/core/model/deck-theme.ts`): graphic style (minimalist, glassmorphism, swiss, neumorphism, brutalism) and palette, chosen separately in the Style window. `buildThemeCss` turns them into the component catalog (`pm-*` classes, `--pm-*` variables) injected into every slide; the AI is told to use only that catalog and to mark each top-level block with `data-pm-block="id"`.
+- General overlays (`deck.json` → `presentation.overlays`): slide counter, header band and footer band (`BandOverlay`: left/centre/right texts with `{title} {chapter} {slide} {total} {date}`, optional logo under `assets/overlays/`, colours from the theme or custom). Each overlay has `hiddenOn` (slide ids). They are drawn by the editor, the exported player (`player.js`) and Present, never inside the slide.
+- Their zones (`getPresentationLayoutConstraints(manifest, slideId)`) are reserved in every AI prompt and measured after each generation (`slide-check.ts`).
+- Local overlays = slide blocks (`[data-pm-block]`). In the editor preview, hovering a block outlines it and shows an "AI" chip; the block window asks the AI to change that block only and `checkBlockOnlyChange` refuses any answer that touches the rest of the slide. Text stays directly editable on click.
+- Changing the style or palette restyles every slide (CSS variables), the bands (theme colours) and the counter (`restyleCounterColors`).

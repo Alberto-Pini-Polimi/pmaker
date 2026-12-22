@@ -14,11 +14,12 @@ import { applyTranslations, i18nAttr, i18nText, t, type MessageKey } from "../..
 import type { AiTaskContext } from "../three-step/creation-host";
 import { extractJsonValue } from "../three-step/outline";
 import { languageName } from "../three-step/creation-prompts";
+import { BAND_PROPOSAL_FORMAT, sanitizeBandProposal, type BandProposal } from "../presentation-overlays/band-proposal";
 
 export interface StyleDialogHost {
   document(): PmakerDocument | undefined;
   /** Saves the theme in the document (one undo step) and refreshes the preview. */
-  apply(theme: DeckTheme): void;
+  apply(theme: DeckTheme, bands?: BandProposal): void;
   connectedLabel(): string | undefined;
   runAiTask(label: string, task: (context: AiTaskContext) => Promise<void>): Promise<boolean>;
   presentationLanguage(): string;
@@ -102,6 +103,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
           <section class="style-ai">
             <h3 ${i18nText("Create with AI")}></h3>
             <textarea class="style-ai-brief" rows="2" ${i18nAttr("placeholder", "Describe the mood: e.g. serious and modern for a bank, warm for a festival…")}></textarea>
+            <label class="style-ai-bands"><input type="checkbox" class="style-ai-bands-input"> <span ${i18nText("Also propose the header and footer")}></span></label>
             <div class="style-ai-actions">
               <button type="button" class="button button-secondary style-ai-copy" ${i18nText("Copy the prompt")}></button>
               <button type="button" class="button button-secondary style-ai-paste-toggle" ${i18nText("Paste the answer")}></button>
@@ -136,7 +138,9 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   const brief = dialog.querySelector<HTMLTextAreaElement>(".style-ai-brief")!;
   const pasteBox = dialog.querySelector<HTMLElement>(".style-ai-paste")!;
   const askButton = dialog.querySelector<HTMLButtonElement>(".style-ai-ask")!;
+  const bandsInput = dialog.querySelector<HTMLInputElement>(".style-ai-bands-input")!;
   let draft: DeckTheme = sanitizeTheme(undefined);
+  let proposedBands: BandProposal | undefined;
   let returnFocus: HTMLElement | undefined;
   let previewTimer: number | undefined;
 
@@ -144,7 +148,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
   dialog.querySelector(".style-cancel")!.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => returnFocus?.focus());
   dialog.querySelector(".style-apply")!.addEventListener("click", () => {
-    host.apply(draft);
+    host.apply(draft, proposedBands);
     dialog.close();
   });
   dialog.querySelector(".style-ai-paste-toggle")!.addEventListener("click", () => {
@@ -190,7 +194,14 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       "palette: six hex colours — background (slide background), surface (cards), text, muted (secondary text), accent, accent2.",
       "Text must have a contrast of at least 4.5:1 on background and on surface; muted and accent at least 3:1 on background.",
       "",
-      'Reply with one JSON object only: {"graphicStyle":"…","palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}}'
+      ...(bandsInput.checked ? [
+        "",
+        "Also propose the general overlays: a header band and a footer band drawn by PMaker above every slide (their colours follow the palette).",
+        "Texts may use the tokens {title} (presentation), {chapter}, {slide}, {total} and {date}. Keep them short. Set enabled to false for a band the presentation does not need.",
+        "Keep the footer's right side empty: the slide counter sits there.",
+        `Add to the JSON object: ${BAND_PROPOSAL_FORMAT}`
+      ] : []),
+      'Reply with one JSON object only: {"graphicStyle":"…","palette":{"background":"#…","surface":"#…","text":"#…","muted":"#…","accent":"#…","accent2":"#…"}' + (bandsInput.checked ? ',"overlays":{…}}' : "}")
     ].join("\n");
   }
 
@@ -200,8 +211,11 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       throw new Error(t("The answer does not contain a style (JSON with graphicStyle and palette)."));
     }
     draft = sanitizeTheme({ ...value as object, palette: { ...(value as { palette: object }).palette, id: "custom" } });
+    proposedBands = bandsInput.checked ? sanitizeBandProposal((value as { overlays?: unknown }).overlays) : undefined;
     render();
-    setStatus(t("Style proposed: check the preview, then apply it."), "success");
+    setStatus(proposedBands
+      ? t("Style, header and footer proposed: check the preview, then apply them.")
+      : t("Style proposed: check the preview, then apply it."), "success");
   }
 
   function render(): void {
@@ -294,6 +308,7 @@ export function mountStyleDialog(appHost: HTMLElement, host: StyleDialogHost): S
       if (!document) return;
       returnFocus = opener;
       draft = readDeckTheme(document);
+      proposedBands = undefined;
       setStatus("");
       render();
       if (!dialog.open) dialog.showModal();
