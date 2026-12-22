@@ -18,14 +18,23 @@ export interface EditBlock {
   replace: string;
 }
 
-const BLOCK_PATTERN = /<{5,}[ \t]*FIND[ \t]*\r?\n([\s\S]*?)\r?\n?={5,}[ \t]*\r?\n([\s\S]*?)\r?\n?>{5,}[ \t]*REPLACE/g;
+const BLOCK_PATTERN = /<{3,}[ \t]*(?:FIND|SEARCH)\b[ \t:]*\r?\n([\s\S]*?)\r?\n?^[ \t]*={3,}[ \t]*\r?\n([\s\S]*?)\r?\n?^[ \t]*>{3,}[ \t]*REPLACE/gm;
+/** Variant some AIs write: a "FIND" and a "REPLACE" heading, each followed by a code block. */
+const FENCED_PATTERN = /^\W*(?:FIND|SEARCH)\b\W*?\r?\n\s*`{3,}\w*[ \t]*\r?\n([\s\S]*?)\r?\n?^[ \t]*`{3,}[ \t]*\r?\n\W*REPLACE(?:[ \t]+WITH)?\b\W*?\r?\n\s*`{3,}\w*[ \t]*\r?\n([\s\S]*?)\r?\n?^[ \t]*`{3,}/gm;
 
 export function hasEditBlocks(answer: string): boolean {
-  return /<{5,}[ \t]*FIND/.test(answer);
+  return /<{3,}[ \t]*(?:FIND|SEARCH)\b/.test(answer) || parseEditBlocks(answer).length > 0;
 }
 
 export function parseEditBlocks(answer: string): EditBlock[] {
-  return [...answer.matchAll(BLOCK_PATTERN)].map((match) => ({ find: match[1] ?? "", replace: match[2] ?? "" }));
+  const marked = [...answer.matchAll(BLOCK_PATTERN)];
+  return (marked.length ? marked : [...answer.matchAll(FENCED_PATTERN)])
+    .map((match) => ({ find: withoutFences(match[1] ?? ""), replace: withoutFences(match[2] ?? "") }));
+}
+
+/** Drops code fences written inside a part. */
+function withoutFences(part: string): string {
+  return part.replace(/^[ \t]*`{3,}\w*[ \t]*(?:\r?\n|$)/gm, "").replace(/\r?\n$/, "");
 }
 
 export class EditBlockError extends AgentResponseError {
@@ -37,7 +46,7 @@ export class EditBlockError extends AgentResponseError {
 
 /** Applies every block in order. Each FIND must match exactly one place. */
 export function applyEditBlocks(html: string, blocks: EditBlock[]): string {
-  if (blocks.length === 0) throw new EditBlockError(t("The answer contains no complete FIND/REPLACE block."), -1);
+  if (blocks.length === 0) throw new EditBlockError(t("The answer contains no complete FIND/REPLACE block. Copy it with the copy button of the AI's code block, or copy the prompt again."), -1);
   let result = html;
   blocks.forEach((block, index) => {
     if (!block.find.trim()) throw new EditBlockError(t("Change {number}: the FIND part is empty.", { number: index + 1 }), index);

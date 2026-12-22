@@ -347,6 +347,10 @@ document is asked once.
   asks for a written idea before the code of a new slide; `buildImprovementPrompt`
   is a second message for the same chat. No layout rules there: they made the
   slides poorer.
+- **Change one block** (`slide-blocks/new-block.ts`): the AI returns the whole
+  block in one html code block and `replaceBlock` swaps it. FIND/REPLACE marks
+  are used only for changes to a whole slide, inside a text code block: without
+  one, chats hide `=======` and HTML tags when the answer is copied.
 - **New block** (`slide-blocks/new-block.ts`): "+ Block" asks the AI for one block
   only. `insertBlock` places it (absolute) in the slide and wraps its CSS in
   `@scope`, so the rest of the slide cannot change.

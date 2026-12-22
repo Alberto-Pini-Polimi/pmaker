@@ -21,21 +21,6 @@ export function findSlideBlock(html: string, blockId: string): SlideBlock | unde
   return listSlideBlocks(html).find((block) => block.id === blockId);
 }
 
-/** The request text sent to the AI (inside the normal slide prompt). */
-export function buildBlockRequest(blockId: string, blockHtml: string, instruction: string): string {
-  return [
-    `Change ONLY the block data-pm-block="${blockId}". Leave every other element of the slide exactly as it is.`,
-    "Keep the data-pm-block attribute on the block. Stay inside its current area so nothing else moves, and keep using the deck's component classes and style variables.",
-    "If the change needs CSS, scope new rules to [data-pm-block=\"" + blockId + "\"] in the slide's <style>.",
-    "",
-    "Current block:",
-    blockHtml,
-    "",
-    "What to change:",
-    instruction.trim()
-  ].join("\n");
-}
-
 export type BlockChangeCheck =
   | { ok: true }
   | { ok: false; reason: "missing-block" | "outside-changed" };

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { applyBlockArrangement, readContainerStyles } from "../src/features/slide-blocks/block-edit";
+import { applyBlockArrangement, checkBlockOnlyChange, readContainerStyles } from "../src/features/slide-blocks/block-edit";
 import { buildImprovementPrompt } from "../src/features/ai-prompt/art-direction";
-import { insertBlock, nextBlockId } from "../src/features/slide-blocks/new-block";
-import { resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
+import { insertBlock, nextBlockId, replaceBlock } from "../src/features/slide-blocks/new-block";
+import { hasEditBlocks, parseEditBlocks, resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
 import { parseContentAnswer } from "../src/features/three-step/creation-prompts";
 
 const slide = `<!doctype html><html><head><title>t</title></head><body><div data-pm-block="card"><h3>A</h3><div><p>x</p><img src="a.png"></div></div></body></html>`;
@@ -79,5 +79,24 @@ describe("blocks added to a slide", () => {
     ]);
     expect(styles).toHaveLength(1);
     expect(applyBlockArrangement(page, "block-1", { translateX: 5, translateY: 0, styles })).toContain('<main class="pm-slide" style="overflow: visible;">');
+  });
+});
+
+describe("answers that change a block", () => {
+  const page = `<!doctype html><html><head></head><body><main class="pm-slide"><p>Keep</p><ul data-pm-block="list" data-step="2" style="translate: 5px 6px;"><li>Old</li></ul></main></body></html>`;
+  it("replace the block alone and keep its position", () => {
+    const out = replaceBlock(page, "Sure!\n```css\n[data-pm-block='list'] li { color: red }\n```\n```html\n<ul data-pm-block=\"list\" data-step=\"2\"><li>New</li></ul>\n```\nDone.", "list")!;
+    expect(checkBlockOnlyChange(page, out, "list")).toEqual({ ok: true });
+    expect(out).toContain('<ul data-pm-block="list" data-step="2" style="translate: 5px 6px;"><li>New</li></ul>');
+    expect(out).toContain(":scope li { color: red }");
+    expect(replaceBlock(page, '<ul data-pm-block="list"><li>Bare</li></ul>', "list")).toContain("Bare");
+    expect(replaceBlock(page, "I cannot do that.", "list")).toBeUndefined();
+  });
+  it("accept the usual variants of FIND/REPLACE", () => {
+    const expected = [{ find: "<li>Old</li>", replace: "<li>New</li>" }];
+    expect(parseEditBlocks("```text\n<<<<<<< FIND\n<li>Old</li>\n=======\n<li>New</li>\n>>>>>>> REPLACE\n```")).toEqual(expected);
+    expect(parseEditBlocks("<<<< SEARCH\n```html\n<li>Old</li>\n```\n====\n```html\n<li>New</li>\n```\n>>>> REPLACE")).toEqual(expected);
+    expect(parseEditBlocks("**FIND**\n```html\n<li>Old</li>\n```\n\n**REPLACE WITH:**\n```html\n<li>New</li>\n```")).toEqual(expected);
+    expect(hasEditBlocks(page)).toBe(false);
   });
 });

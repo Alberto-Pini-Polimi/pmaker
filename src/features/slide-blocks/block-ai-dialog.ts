@@ -2,8 +2,8 @@ import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 
 export interface BlockAiDialogHost {
   connectedLabel(): string | undefined;
-  /** Full prompt (system + user) asking the AI to change one block. */
-  buildRequest(slideId: string, blockId: string, instruction: string): { system: string; prompt: string };
+  /** Prompt asking the AI for the whole changed block. */
+  buildPrompt(slideId: string, blockId: string, instruction: string): string;
   /** Sends the request to Claude in the background and applies the answer. */
   ask(slideId: string, blockId: string, instruction: string): void;
   /** Applies an answer pasted from another AI. Throws a readable error. */
@@ -31,7 +31,7 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
       <p class="block-ai-intro" ${i18nText("The AI changes this block only. The rest of the slide stays as it is, and PMaker checks it.")}></p>
       <textarea class="block-ai-instruction" rows="4" ${i18nAttr("placeholder", "What should change? e.g. make it a 3-column comparison, shorten the text, add an icon…")}></textarea>
       <div class="block-ai-paste" hidden>
-        <textarea rows="5" ${i18nAttr("placeholder", "Paste the AI's answer here (FIND/REPLACE blocks or the whole slide)…")}></textarea>
+        <textarea rows="5" ${i18nAttr("placeholder", "Paste the AI's answer here…")}></textarea>
         <button type="button" class="button button-primary block-ai-apply" ${i18nText("Apply the answer")}></button>
       </div>
       <p class="creation-status block-ai-status" role="status" aria-live="polite"></p>
@@ -76,9 +76,9 @@ export function mountBlockAiDialog(appHost: HTMLElement, host: BlockAiDialogHost
     const value = requireInstruction();
     if (!value || !target) return;
     try {
-      const request = host.buildRequest(target.slideId, target.blockId, value);
-      await navigator.clipboard.writeText(request.prompt);
+      await navigator.clipboard.writeText(host.buildPrompt(target.slideId, target.blockId, value));
       pasteBox.hidden = false;
+      pasteArea.focus();
       setStatus(t("Prompt copied. Paste the AI's answer below."), "success");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error), "error");

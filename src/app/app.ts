@@ -53,13 +53,13 @@ import { openAppSettingsDialog } from "../features/app-settings/app-settings-dia
 import { AiConnection } from "../features/ai-connection/ai-connection";
 import { describeAiConnection, openAiConnectDialog } from "../features/ai-connection/ai-connect-dialog";
 import { ClaudeStopError } from "../adapters/ai/claude-api-generator";
-import { EditBlockError, resolveSlideAnswer } from "../features/ai-prompt/edit-blocks";
+import { EditBlockError, hasEditBlocks, resolveSlideAnswer } from "../features/ai-prompt/edit-blocks";
 import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
-import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock, readContainerStyles } from "../features/slide-blocks/block-edit";
-import { buildNewBlockPrompt, insertBlock, nextBlockId, simpleBlock } from "../features/slide-blocks/new-block";
+import { applyBlockArrangement, checkBlockOnlyChange, findSlideBlock, readContainerStyles } from "../features/slide-blocks/block-edit";
+import { BLOCK_SYSTEM_PROMPT, buildBlockChangePrompt, buildNewBlockPrompt, insertBlock, nextBlockId, replaceBlock, simpleBlock } from "../features/slide-blocks/new-block";
 import { mountNewBlockDialog } from "../features/slide-blocks/new-block-dialog";
 import { languageName } from "../features/three-step/creation-prompts";
 import { replaceImageSource, type ImageSize } from "../core/model/replaceable-images";
@@ -743,23 +743,27 @@ export function mountApp(root: HTMLElement): void {
   });
 
   /** Local overlays: one block of a slide changed by the AI, the rest kept. */
-  function buildBlockAiRequest(slideId: string, blockId: string, instruction: string, format: "edits" | "document" = "edits"): { system: string; prompt: string } {
-    const html = readSlideHtml(session!.document, slideId);
-    const block = html ? findSlideBlock(html, blockId) : undefined;
+  function blockChangePrompt(slideId: string, blockId: string, instruction: string): string {
     const context = getAiPromptContext(slideId);
-    if (!html || !block || !context) throw new Error(t("This block no longer exists on the slide."));
-    const base = (context.deckLanguage || getLanguage()).toLowerCase().split("-")[0];
-    const options: AiPromptOptions = {
-      operation: "modify",
-      request: buildBlockRequest(blockId, block.html, instruction),
-      language: base === "fr" || base === "en" || base === "it" ? base : "auto",
-      theme: "match",
-      composition: "auto",
-      animation: loadAnimationChoice(),
-      useDeckStyleReferences: true,
-      modifyFormat: format
-    };
-    return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
+    const block = context ? findSlideBlock(context.currentSlideHtml, blockId) : undefined;
+    if (!block || !context) throw new Error(t("This block no longer exists on the slide."));
+    return buildBlockChangePrompt({
+      blockId,
+      blockHtml: block.html,
+      instruction,
+      slideSize: context.slideSize,
+      slideHtml: context.currentSlideHtml,
+      styleSystem: context.styleSystem,
+      layoutConstraints: context.layoutConstraints
+    });
+  }
+
+  /** The new slide, from the block alone (expected) or from FIND/REPLACE blocks or a whole slide. */
+  function resolveBlockAnswer(before: string, blockId: string, answer: string): string {
+    if (hasEditBlocks(answer) || /<html\b/i.test(answer)) return resolveSlideAnswer(answer, before);
+    const html = replaceBlock(before, answer, blockId);
+    if (!html) throw new Error(t("The answer does not contain the block “{block}”. Copy the whole code block of the AI's answer, or ask it again.", { block: blockId }));
+    return html;
   }
 
   function applyBlockHtml(slideId: string, blockId: string, before: string, html: string): void {
@@ -785,22 +789,19 @@ export function mountApp(root: HTMLElement): void {
 
   const blockAiDialog = mountBlockAiDialog(appShell, {
     connectedLabel: () => aiConnection.isConnected() ? t("Claude") : undefined,
-    buildRequest: (slideId, blockId, instruction) => buildBlockAiRequest(slideId, blockId, instruction),
+    buildPrompt: blockChangePrompt,
     ask: (slideId, blockId, instruction) => {
       if (!session) return;
       const startedSession = session;
-      const request: AiSlideRequest = {
-        ...buildBlockAiRequest(slideId, blockId, instruction),
-        operation: "modify",
-        fallback: buildBlockAiRequest(slideId, blockId, instruction, "document")
-      };
+      const prompt = blockChangePrompt(slideId, blockId, instruction);
       void runAiTask(t("Claude is changing the block “{block}”…", { block: blockId }), async (context) => {
-        const before = readSlideHtml(startedSession.document, slideId) ?? "";
-        const html = await askSlide(context, slideId, request);
+        const answer = await context.ask(BLOCK_SYSTEM_PROMPT, prompt);
         if (session !== startedSession) {
           showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
           return;
         }
+        const before = readSlideHtml(startedSession.document, slideId) ?? "";
+        const html = resolveBlockAnswer(before, blockId, answer);
         applyBlockHtml(slideId, blockId, before, html);
         await warnAboutOverlayZones(slideId, html, blockId);
       });
@@ -808,7 +809,7 @@ export function mountApp(root: HTMLElement): void {
     applyAnswer: (slideId, blockId, answer) => {
       if (!session) return;
       const before = readSlideHtml(session.document, slideId) ?? "";
-      const html = resolveSlideAnswer(answer, before);
+      const html = resolveBlockAnswer(before, blockId, answer);
       applyBlockHtml(slideId, blockId, before, html);
       void warnAboutOverlayZones(slideId, html, blockId);
     }
@@ -849,7 +850,7 @@ export function mountApp(root: HTMLElement): void {
       const startedSession = session;
       const prompt = newBlockPrompt(slideId, description);
       void runAiTask(t("Claude is creating the block…"), async (context) => {
-        const answer = await context.ask("You design single blocks for PMaker slides. Reply with the requested html code block only.", prompt);
+        const answer = await context.ask(BLOCK_SYSTEM_PROMPT, prompt);
         if (session !== startedSession) {
           showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
           return;

@@ -258,15 +258,18 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     sections.push(
       "",
       "OUTPUT FORMAT — FIND/REPLACE BLOCKS",
-      "- Return one or more blocks exactly in this form, and nothing else:",
+      "- Return all the blocks in one single ```text code block, and nothing else. Without this code block, the chat hides the marks and the HTML, and the answer cannot be used.",
+      "- Each block has exactly this form, with its three mark lines (<<<<<<< FIND, =======, >>>>>>> REPLACE) alone on their line:",
+      "```text",
       "<<<<<<< FIND",
       "exact lines copied from the current slide HTML",
       "=======",
       "the new lines that replace them",
       ">>>>>>> REPLACE",
+      "```",
       "- Each FIND part must be copied character for character from the current slide and appear only once in it: include enough surrounding lines to make it unique, but keep it short.",
       "- To add CSS, FIND the last rule before </style> and REPLACE it with itself plus the new rules. To add an element, FIND its neighbour and REPLACE it with the neighbour plus the new element.",
-      "- Blocks are applied in order. Do not return the complete document and do not use Markdown code fences.",
+      "- Blocks are applied in order. Do not return the complete document.",
       "- Check that the result stays valid HTML inside the canvas and outside the reserved areas."
     );
   } else {
