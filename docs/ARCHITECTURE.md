@@ -307,3 +307,23 @@ document is asked once.
 - Speaker notes: `src/core/model/slide-notes.ts`. Slides from "Create in 3 steps" keep their notes in `pmaker/content.json` (Content step); other slides use `pmaker/notes.json`. Edited under the preview ("Speaker notes"). Notes do not mark a design as outdated.
 - The exported player (`player.js`) carries the notes, each slide's presenter, the presenter view (`presenter.js` + `presenter-styles.ts`, embedded in the deck data) and translated labels. Keys: P presenter view (second window: current and next slide or step, notes with A−/A+, presenter, clock, timer, laser, overview), G overview grid, digits + Enter jump to a slide. The presenter view drives the player with postMessage; the laser is drawn in the player's stage.
 - Present in the app uses the same player; with the presenter view open, leaving full screen keeps the presentation open (Esc closes it).
+
+## Phase 7: direct editing (arrange, images, annotations)
+
+- `src/slide-runtime/editor-tools.js` is injected only into the editor preview
+  (`injectEditorTools` in `slide-preview-document.ts`), never into exports.
+  The editor picks the tool with `{ type: "pmaker:set-tool", tool }`.
+- **Arrange** (button "Arrange" in the preview bar): drag a `data-pm-block` to
+  move it, drag the corner handle to resize it, align it with the small
+  toolbar, arrows nudge it (Shift = 10 px), Alt disables the snapping guides.
+  The slide posts `pmaker:block-arrange`; `applyBlockArrangement` writes
+  `translate`, `width`, `height` as inline styles on the block in the source.
+- **Replace image**: hovering an `<img>` (indexed `data-pmaker-img-index`)
+  shows a chip; the file goes to `<slide folder>/images/` and
+  `replaceImageSource` updates the n-th `<img>`.
+- **Annotate** (`src/features/slide-annotate/`): notes, zones and freehand
+  marks drawn on a layer above the preview, each with an instruction. The
+  slide answers `pmaker:hit-test` with the blocks under each mark;
+  `buildAnnotationRequest` builds the request (positions, block ids, block
+  sources), sent as a "modify" prompt (FIND/REPLACE edits) through Claude or
+  copy/paste.

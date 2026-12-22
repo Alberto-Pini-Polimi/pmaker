@@ -65,3 +65,46 @@ function normalize(html: string): string {
 function cssEscape(value: string): string {
   return value.replace(/["\\]/g, "\\$&");
 }
+
+export interface BlockArrangement {
+  translateX: number;
+  translateY: number;
+  width?: number;
+  height?: number;
+  /** Remove the position and size set by hand. */
+  reset?: boolean;
+}
+
+/**
+ * Writes a block's position (CSS translate) and size into the slide source.
+ * Returns undefined when the block is not found.
+ */
+export function applyBlockArrangement(source: string, blockId: string, change: BlockArrangement): string | undefined {
+  const parsed = new DOMParser().parseFromString(source, "text/html");
+  const block = parsed.querySelector<HTMLElement>(`[data-pm-block="${cssEscape(blockId)}"]`);
+  if (!block) return undefined;
+  if (change.reset) {
+    block.style.removeProperty("translate");
+    block.style.removeProperty("width");
+    block.style.removeProperty("height");
+  } else {
+    const x = Math.round(change.translateX);
+    const y = Math.round(change.translateY);
+    if (x || y) block.style.setProperty("translate", `${x}px ${y}px`);
+    else block.style.removeProperty("translate");
+    if (change.width !== undefined && change.width > 0) block.style.setProperty("width", `${Math.round(change.width)}px`);
+    if (change.height !== undefined && change.height > 0) block.style.setProperty("height", `${Math.round(change.height)}px`);
+  }
+  if (!block.getAttribute("style")?.trim()) block.removeAttribute("style");
+  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}
+
+/** Points the n-th <img> of the slide to a new file. */
+export function replaceImageSource(source: string, imageIndex: number, src: string): string | undefined {
+  const parsed = new DOMParser().parseFromString(source, "text/html");
+  const image = parsed.querySelectorAll("img")[imageIndex];
+  if (!image) return undefined;
+  image.setAttribute("src", src);
+  image.removeAttribute("srcset");
+  return "<!doctype html>\n" + parsed.documentElement.outerHTML;
+}

@@ -58,8 +58,10 @@ import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
 import { measureSlideIssues } from "../features/three-step/slide-check";
-import { buildBlockRequest, checkBlockOnlyChange, findSlideBlock } from "../features/slide-blocks/block-edit";
+import { applyBlockArrangement, buildBlockRequest, checkBlockOnlyChange, findSlideBlock, replaceImageSource } from "../features/slide-blocks/block-edit";
 import { mountBlockAiDialog } from "../features/slide-blocks/block-ai-dialog";
+import { mountAnnotateMode } from "../features/slide-annotate/annotate-mode";
+import type { AnnotatedBlock } from "../features/slide-annotate/annotation-request";
 import { readSlideNotes, writeSlideNotes } from "../core/model/slide-notes";
 import { loadAnimationChoice } from "../features/ai-prompt/animation-control";
 import { applyBandProposal } from "../features/presentation-overlays/band-proposal";
@@ -310,6 +312,14 @@ export function mountApp(root: HTMLElement): void {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     <span ${i18nText("Show all")}></span>
                   </button>
+                  <button id="preview-arrange" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Move, resize and align the blocks of the slide")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>
+                    <span ${i18nText("Arrange")}></span>
+                  </button>
+                  <button id="preview-annotate" class="preview-show-all preview-tool" type="button" aria-pressed="false" ${i18nAttr("title", "Draw and write instructions on the slide, then let the AI apply them")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"></path></svg>
+                    <span ${i18nText("Annotate")}></span>
+                  </button>
                 </div>
                 <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
               </div>
@@ -322,8 +332,11 @@ export function mountApp(root: HTMLElement): void {
                     referrerpolicy="no-referrer"
                   ></iframe>
                   <div id="presentation-overlay-layer" class="presentation-overlay-layer" ${i18nAttr("aria-label", "Presentation overlays")}></div>
+                  <div id="annotate-layer" class="annotate-layer" hidden></div>
                 </div>
               </div>
+              <div id="annotate-panel-host"></div>
+              <input id="image-replace-input" type="file" accept="image/*" hidden>
               <details class="slide-notes" id="slide-notes">
                 <summary><span ${i18nText("Speaker notes")}></span><small id="slide-notes-summary"></small></summary>
                 <textarea id="slide-notes-input" rows="4" ${i18nAttr("placeholder", "What you will say on this slide. Shown in the presenter view, never on the slide.")}></textarea>
@@ -425,6 +438,60 @@ export function mountApp(root: HTMLElement): void {
       updatePreviewNavigation();
     }
   });
+  const previewArrangeButton = requireElement<HTMLButtonElement>(root, "#preview-arrange");
+  const previewAnnotateButton = requireElement<HTMLButtonElement>(root, "#preview-annotate");
+  const annotateLayer = requireElement<HTMLElement>(root, "#annotate-layer");
+  const imageReplaceInput = requireElement<HTMLInputElement>(root, "#image-replace-input");
+  /** Preview tool: edit text (default), arrange the blocks, or annotate. */
+  let editorTool: "edit" | "arrange" | "annotate" = "edit";
+  let pendingImageIndex: number | undefined;
+  let hitTestCounter = 0;
+  const hitTests = new Map<number, (results: AnnotatedBlock[][]) => void>();
+
+  function setEditorTool(next: "edit" | "arrange" | "annotate"): void {
+    editorTool = next;
+    previewArrangeButton.setAttribute("aria-pressed", String(next === "arrange"));
+    previewAnnotateButton.setAttribute("aria-pressed", String(next === "annotate"));
+    if (next === "annotate") annotateMode.open();
+    else if (annotateMode.isOpen()) annotateMode.close();
+    sendEditorTool();
+    if (next !== "edit" && previewStateReady && previewBuild < previewTotalBuilds) {
+      // Arrange and annotate the whole slide: show its last step.
+      previewBuild = previewTotalBuilds;
+      sendPreviewBuild(previewBuild);
+      updatePreviewNavigation();
+    }
+  }
+  function sendEditorTool(): void {
+    previewFrame.contentWindow?.postMessage({ type: "pmaker:set-tool", tool: editorTool }, "*");
+  }
+  previewArrangeButton.addEventListener("click", () => setEditorTool(editorTool === "arrange" ? "edit" : "arrange"));
+  previewAnnotateButton.addEventListener("click", () => setEditorTool(editorTool === "annotate" ? "edit" : "annotate"));
+  imageReplaceInput.addEventListener("change", async () => {
+    const file = imageReplaceInput.files?.[0];
+    const index = pendingImageIndex;
+    imageReplaceInput.value = "";
+    pendingImageIndex = undefined;
+    if (!file || index === undefined || !session?.selectedSlideId) return;
+    const slide = findSlide(session.document.manifest, session.selectedSlideId);
+    if (!slide) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const directory = slide.file.includes("/") ? slide.file.slice(0, slide.file.lastIndexOf("/") + 1) : "";
+    const safeName = file.name.normalize("NFKD").replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "image.png";
+    let name = safeName;
+    const taken = (candidate: string): boolean => session!.document.files.some((entry) => entry.path === `${directory}images/${candidate}`);
+    for (let counter = 2; taken(name); counter += 1) name = safeName.replace(/(\.[^.]*)?$/, `-${counter}$1`);
+    const updated = replaceImageSource(editor.value, index, `images/${name}`);
+    if (!updated) {
+      showMessage(t("This image no longer exists on the slide."), "error");
+      return;
+    }
+    session.document.files.push({ path: `${directory}images/${name}`, data: bytes });
+    editor.value = updated;
+    updateSource(true);
+    showMessage(t("Image replaced. Ctrl+Z to go back."), "success");
+  });
+
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
   const editorHorizontalScrollbar = new PillScrollbar(editor, editorWrap, {
     axis: "horizontal",
@@ -731,6 +798,78 @@ export function mountApp(root: HTMLElement): void {
       applyBlockHtml(slideId, blockId, before, html);
       void warnAboutOverlayZones(slideId, html, blockId);
     }
+  });
+
+  /** Phase 7: annotate the whole slide, then the AI applies targeted edits. */
+  function buildAnnotationAiRequest(request: string, format: "edits" | "document" = "edits"): { system: string; prompt: string } {
+    const slideId = session?.selectedSlideId;
+    const context = slideId ? getAiPromptContext(slideId) : undefined;
+    if (!slideId || !context) throw new Error(t("The selected slide no longer exists."));
+    const base = (context.deckLanguage || getLanguage()).toLowerCase().split("-")[0];
+    const options: AiPromptOptions = {
+      operation: "modify",
+      request,
+      language: base === "fr" || base === "en" || base === "it" ? base : "auto",
+      theme: "match",
+      composition: "auto",
+      animation: loadAnimationChoice(),
+      useDeckStyleReferences: true,
+      modifyFormat: format
+    };
+    return { system: systemPromptFor(options), prompt: buildAiPrompt(options, context) };
+  }
+
+  const annotateMode = mountAnnotateMode(annotateLayer, requireElement<HTMLElement>(root, "#annotate-panel-host"), {
+    slideSize: () => session?.document.manifest.slideSize ?? { width: 1280, height: 720 },
+    hitTest: (rects) => new Promise((resolve) => {
+      const requestId = ++hitTestCounter;
+      hitTests.set(requestId, (results) => {
+        // Send the real source of each block, not the preview copy (inlined images).
+        resolve(results.map((blocks) => blocks.map((block) => {
+          const source = block.id ? findSlideBlock(editor.value, block.id) : undefined;
+          return source ? { id: block.id, html: source.html } : block;
+        })));
+      });
+      previewFrame.contentWindow?.postMessage({ type: "pmaker:hit-test", requestId, rects }, "*");
+      window.setTimeout(() => {
+        if (hitTests.delete(requestId)) resolve(rects.map(() => []));
+      }, 1500);
+    }),
+    connected: () => aiConnection.isConnected(),
+    buildPrompt: (request) => buildAnnotationAiRequest(request),
+    ask: (requestText) => {
+      if (!session?.selectedSlideId) return;
+      const startedSession = session;
+      const slideId = session.selectedSlideId;
+      const title = findSlide(session.document.manifest, slideId)?.title ?? slideId;
+      const request: AiSlideRequest = {
+        ...buildAnnotationAiRequest(requestText),
+        operation: "modify",
+        fallback: buildAnnotationAiRequest(requestText, "document")
+      };
+      void runAiTask(t("Claude is applying your annotations to “{title}”…", { title }), async (context) => {
+        const html = await askSlide(context, slideId, request);
+        if (session !== startedSession) {
+          showMessage(t("Claude finished, but another presentation is open now: the result was not applied."), "error");
+          return;
+        }
+        if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
+        markDirty();
+        if (session.selectedSlideId === slideId) schedulePreview();
+        await warnAboutOverlayZones(slideId, html, title);
+      });
+    },
+    applyAnswer: (answer) => {
+      const slideId = session?.selectedSlideId;
+      if (!session || !slideId) return;
+      const before = readSlideHtml(session.document, slideId) ?? "";
+      const html = resolveSlideAnswer(answer, before);
+      if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
+      markDirty();
+      schedulePreview();
+      void warnAboutOverlayZones(slideId, html, findSlide(session.document.manifest, slideId)?.title ?? slideId);
+    },
+    onClose: () => setEditorTool("edit")
   });
 
   const styleDialog = mountStyleDialog(appShell, {
@@ -1319,6 +1458,7 @@ export function mountApp(root: HTMLElement): void {
   function setPresentationMode(enabled: boolean): void {
     if (presentationMode === enabled) return;
     presentationMode = enabled;
+    if (enabled && editorTool !== "edit") setEditorTool("edit");
     appShell.classList.toggle(
       "presentation-mode-fallback",
       enabled && document.fullscreenElement !== previewPanel
@@ -2130,6 +2270,7 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    if (slideId !== session.selectedSlideId) annotateMode.reset();
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewStateTimer = undefined;
     previewBuild = 1;
@@ -2372,7 +2513,19 @@ export function mountApp(root: HTMLElement): void {
       editor.value,
       slide.id,
       previewRevision,
-      { askAi: t("Change this block with AI") }
+      {
+        askAi: t("Change this block with AI"),
+        tools: {
+          replaceImage: t("Replace image"),
+          alignLeft: t("Align left"),
+          alignCenter: t("Center horizontally"),
+          alignRight: t("Align right"),
+          alignTop: t("Align top"),
+          alignMiddle: t("Center vertically"),
+          alignBottom: t("Align bottom"),
+          resetPosition: t("Reset position and size")
+        }
+      }
     );
     updatePreviewScale();
   }
@@ -2442,6 +2595,38 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    if (request["type"] === "pmaker:hit-result") {
+      const resolve = hitTests.get(Number(request["requestId"]));
+      if (resolve && Array.isArray(request["results"])) {
+        hitTests.delete(Number(request["requestId"]));
+        resolve(request["results"] as AnnotatedBlock[][]);
+      }
+      return;
+    }
+
+    if (request["slideId"] === session.selectedSlideId && request["revision"] === previewRevision && !presentationMode) {
+      if (request["type"] === "pmaker:block-arrange" && typeof request["blockId"] === "string") {
+        const updated = applyBlockArrangement(editor.value, request["blockId"], {
+          translateX: Number(request["translateX"]) || 0,
+          translateY: Number(request["translateY"]) || 0,
+          width: typeof request["width"] === "number" ? request["width"] : undefined,
+          height: typeof request["height"] === "number" ? request["height"] : undefined,
+          reset: request["reset"] === true
+        });
+        if (updated && updated !== editor.value) {
+          editor.value = updated;
+          // The preview already shows the new position: no reload.
+          updateSource(false);
+        }
+        return;
+      }
+      if (request["type"] === "pmaker:image-replace" && typeof request["imageIndex"] === "number") {
+        pendingImageIndex = request["imageIndex"];
+        imageReplaceInput.click();
+        return;
+      }
+    }
+
     if (request["type"] === "pmaker:block-ai") {
       const blockId = request["blockId"];
       if (
@@ -2495,6 +2680,9 @@ export function mountApp(root: HTMLElement): void {
     presentationOverlayLayer.style.transform = `scale(${scale})`;
     presentationOverlayLayer.style.width = `${slideWidth}px`;
     presentationOverlayLayer.style.height = `${slideHeight}px`;
+    annotateLayer.style.transform = `scale(${scale})`;
+    annotateLayer.style.width = `${slideWidth}px`;
+    annotateLayer.style.height = `${slideHeight}px`;
   }
 
   function setBusy(busy: boolean): void {
@@ -2602,6 +2790,10 @@ export function mountApp(root: HTMLElement): void {
   previewFrame.addEventListener("load", () => {
     if (previewStateTimer !== undefined) window.clearTimeout(previewStateTimer);
     previewFrame.contentWindow?.postMessage({ slideui: "queryState" }, "*");
+    if (editorTool !== "edit" && !presentationMode) {
+      sendEditorTool();
+      pendingPreviewBuild = "end";
+    }
     if (presentationMode) {
       previewFrame.contentWindow?.postMessage({
         type: "pmaker:set-presentation-mode",

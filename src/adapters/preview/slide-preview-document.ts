@@ -1,5 +1,6 @@
 import type { PmakerDocument } from "../../core/model/pmaker-document";
 import stepRuntimeScript from "../../slide-runtime/step-runtime.js?raw";
+import editorToolsScript from "../../slide-runtime/editor-tools.js?raw";
 import { readDeckTheme, type DeckTheme } from "../../core/model/deck-theme";
 import { buildThemeCss } from "../../features/deck-style/theme-css";
 
@@ -49,11 +50,13 @@ export function createSlidePreviewSrcDoc(
 ): string {
   const parsed = new DOMParser().parseFromString(sourceHtml, "text/html");
   markEditableTextElements(parsed);
+  parsed.querySelectorAll("img").forEach((image, index) => image.setAttribute("data-pmaker-img-index", String(index)));
   inlineSlideResources(parsed, document, slidePath);
   injectThemeStyles(parsed, readDeckTheme(document));
   injectStepRuntime(parsed);
   injectPreviewTextEditing(parsed, slideId, previewRevision);
   injectBlockHighlighting(parsed, slideId, previewRevision, labels);
+  injectEditorTools(parsed, slideId, previewRevision, labels.tools ?? {});
   return "<!doctype html>\n" + parsed.documentElement.outerHTML;
 }
 
@@ -246,8 +249,42 @@ function isEditableTextElement(element: Element): boolean {
   return true;
 }
 
+function injectEditorTools(parsed: Document, slideId: string, previewRevision: number, labels: Record<string, string>): void {
+  const style = parsed.createElement("style");
+  style.setAttribute("data-pmaker-preview-editor", "");
+  style.textContent = [
+    "[data-pmaker-editor-ui] { box-sizing: border-box; font: 600 13px/1.2 Inter, 'Segoe UI', system-ui, sans-serif; }",
+    ".pm-ed-image-chip { position: fixed; z-index: 2147483001; display: none; padding: 7px 11px; border: 0; border-radius: 7px; background: rgba(15, 23, 42, .86); color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }",
+    ".pm-ed-image-chip:hover { background: #2563EB; }",
+    ".pm-ed-frame { position: fixed; z-index: 2147483000; display: none; border: 2px solid #2563EB; pointer-events: none; }",
+    ".pm-ed-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 3px; background: #2563EB; cursor: nwse-resize; pointer-events: auto; }",
+    ".pm-ed-toolbar { position: fixed; z-index: 2147483001; display: none; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: #0F172A; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }",
+    ".pm-ed-toolbar button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #fff; font-size: 16px; cursor: pointer; }",
+    ".pm-ed-toolbar button:hover { background: rgba(255,255,255,.16); }",
+    ".pm-ed-name { padding: 0 8px; color: #93C5FD; }",
+    ".pm-ed-guide { position: fixed; z-index: 2147482999; display: none; background: #F43F5E; pointer-events: none; }",
+    ".pm-ed-guide-x { top: 0; bottom: 0; width: 1px; }",
+    ".pm-ed-guide-y { left: 0; right: 0; height: 1px; }",
+    "body[data-pmaker-arranging] [data-pm-block] { cursor: move; }",
+    "body[data-pmaker-arranging] [data-pm-block]:hover { outline: 1px dashed rgba(37, 99, 235, .7); outline-offset: 2px; }",
+    "body[data-pmaker-arranging] [data-pmaker-text-index], body[data-pmaker-annotating] [data-pmaker-text-index] { cursor: inherit !important; outline: none !important; }",
+    "body[data-pmaker-arranging] [data-pmaker-block-chip], body[data-pmaker-annotating] [data-pmaker-block-chip] { display: none !important; }",
+    "body[data-pmaker-arranging] [data-pm-block][data-pmaker-block-hover], body[data-pmaker-annotating] [data-pm-block][data-pmaker-block-hover] { outline: none !important; }"
+  ].join("\n");
+  parsed.head.append(style);
+  const settings = parsed.createElement("script");
+  settings.setAttribute("data-pmaker-preview-editor", "");
+  settings.textContent = "window.__pmakerEditorLabels = " + JSON.stringify(labels).replace(/</g, "\\u003c") + "; window.__pmakerSlideId = " + JSON.stringify(slideId).replace(/</g, "\\u003c") + "; window.__pmakerRevision = " + String(previewRevision) + ";";
+  const script = parsed.createElement("script");
+  script.setAttribute("data-pmaker-preview-editor", "");
+  script.textContent = editorToolsScript;
+  parsed.body.append(settings, script);
+}
+
 export interface PreviewBlockLabels {
   askAi: string;
+  /** Labels of the editor tools (image replacement, arrange toolbar). */
+  tools?: Record<string, string>;
 }
 
 /**
@@ -466,6 +503,7 @@ function createInlineTextEditorScript(slideId: string, previewRevision: number):
     "  }",
     "  document.addEventListener('pointerdown', function (event) {",
     "    if (presentationMode || overlayEditing || event.button !== 0 || event.isPrimary === false) return;",
+    "    if (document.body.hasAttribute('data-pmaker-arranging') || document.body.hasAttribute('data-pmaker-annotating')) return;",
     "    var target = event.target instanceof Element",
     "      ? event.target.closest('[data-pmaker-text-index]')",
     "      : null;",
