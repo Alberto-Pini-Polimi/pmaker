@@ -1,5 +1,6 @@
 import {
   createDefaultPresentationSettings,
+  type OverlayBounds,
   type PresentationOverlay,
   type PresentationSettings,
   type SlideCounterOverlay,
@@ -248,7 +249,7 @@ export function mountPresentationSettingsSidebar(
     return renderSelection;
   }
 
-  function mountPositionGrid(target: HTMLElement, bounds: PresentationOverlay["bounds"], onSelect: () => void): void {
+  function mountPositionGrid(target: HTMLElement, bounds: OverlayBounds, onSelect: () => void): void {
     POSITIONS.forEach((position) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -359,7 +360,7 @@ export function mountPresentationSettingsSidebar(
     };
   }
 
-  function renderPositionSelection(target: HTMLElement, bounds: PresentationOverlay["bounds"]): void {
+  function renderPositionSelection(target: HTMLElement, bounds: OverlayBounds): void {
     const marginX = 0.035, marginY = 0.04;
     const anchors = POSITIONS.map((position) => ({
       id: position.id,
@@ -386,6 +387,7 @@ export function mountPresentationSettingsSidebar(
 }
 
 function cloneOverlay<T extends PresentationOverlay>(overlay: T): T {
+  if (overlay.type !== "slide-counter") return { ...overlay, style: { ...overlay.style } } as T;
   return {
     ...overlay,
     bounds: { ...overlay.bounds },

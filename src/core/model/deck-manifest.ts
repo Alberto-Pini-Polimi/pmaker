@@ -63,9 +63,73 @@ export interface SlideCounterOverlay {
   safeMargin: number;
   format: "current-total" | "current";
   style: SlideCounterOverlayStyle;
+  /** Slides on which this overlay is hidden. */
+  hiddenOn?: string[];
 }
 
-export type PresentationOverlay = SlideCounterOverlay;
+/**
+ * General overlay drawn as a band across the top (header) or the bottom
+ * (footer) of every slide: texts on the left, centre and right, with an
+ * optional logo. Texts may use {title}, {chapter}, {slide}, {total}, {date}.
+ */
+export interface BandOverlay {
+  id: string;
+  type: "header" | "footer";
+  enabled: boolean;
+  /** Band height in slide pixels. */
+  height: number;
+  /** Extra reserved space inside the slide, below/above the band. */
+  safeMargin: number;
+  left: string;
+  center: string;
+  right: string;
+  /** Archive path of the logo image. */
+  logo?: string;
+  logoSide: "left" | "right";
+  style: BandOverlayStyle;
+  hiddenOn?: string[];
+}
+
+export interface BandOverlayStyle {
+  /** "theme" follows the global style; "custom" uses the colours below. */
+  colors: "theme" | "custom";
+  textColor: string;
+  backgroundColor: string;
+  backgroundOpacity: number;
+  fontSize: number;
+  /** Thin line between the band and the slide content. */
+  divider: boolean;
+}
+
+export type PresentationOverlay = SlideCounterOverlay | BandOverlay;
+
+export function createDefaultBandOverlay(type: "header" | "footer"): BandOverlay {
+  return {
+    id: type,
+    type,
+    enabled: false,
+    height: type === "header" ? 56 : 48,
+    safeMargin: 8,
+    left: type === "header" ? "{chapter}" : "{title}",
+    // The footer keeps its right side free for the slide counter.
+    center: type === "header" ? "" : "{date}",
+    right: "",
+    logoSide: type === "header" ? "right" : "left",
+    style: {
+      colors: "theme",
+      textColor: "#242435",
+      backgroundColor: "#FFFFFF",
+      backgroundOpacity: 0,
+      fontSize: 14,
+      divider: true
+    }
+  };
+}
+
+/** True when the overlay is shown on this slide. */
+export function overlayShownOn(overlay: PresentationOverlay, slideId: string | undefined): boolean {
+  return overlay.enabled && !(slideId && overlay.hiddenOn?.includes(slideId));
+}
 
 export interface PresentationSettings {
   overlays: PresentationOverlay[];
@@ -291,6 +355,10 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
   const overlays: unknown[] = value.overlays;
   let removedLegacyOverlays = false;
   const retainedOverlays = overlays.filter((overlayValue) => {
+    // Native header/footer bands (phase 5) have a "left" text; older HTML ones do not.
+    if (isRecord(overlayValue) && (overlayValue.type === "header" || overlayValue.type === "footer") && typeof overlayValue.left === "string") {
+      return true;
+    }
     if (isRecord(overlayValue) && legacyTypes.has(String(overlayValue.type))) {
       removedLegacyOverlays = true;
       return false;
@@ -309,12 +377,25 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
     throw new DeckFormatError("Only one slide-counter overlay is supported.");
   }
 
+  for (const type of ["header", "footer"]) {
+    if (retainedOverlays.filter((entry) => isRecord(entry) && entry.type === type).length > 1) {
+      throw new DeckFormatError(`Only one ${type} overlay is supported.`);
+    }
+  }
+
   const overlayIds = new Set<string>();
   for (const overlayValue of retainedOverlays) {
     if (!isRecord(overlayValue)) throw new DeckFormatError("Each presentation overlay must be an object.");
     requireNonEmptyString(overlayValue.id, "overlay id");
     if (overlayIds.has(overlayValue.id)) throw new DeckFormatError(`Duplicate presentation overlay id: ${overlayValue.id}.`);
     overlayIds.add(overlayValue.id);
+    if (overlayValue.hiddenOn !== undefined && (!Array.isArray(overlayValue.hiddenOn) || overlayValue.hiddenOn.some((id) => typeof id !== "string"))) {
+      throw new DeckFormatError("overlay.hiddenOn must be a list of slide ids.");
+    }
+    if (overlayValue.type === "header" || overlayValue.type === "footer") {
+      validateBandOverlay(overlayValue);
+      continue;
+    }
     if (overlayValue.type !== "slide-counter") {
       throw new DeckFormatError(`Unsupported presentation overlay type: ${String(overlayValue.type)}.`);
     }
@@ -349,6 +430,29 @@ function validatePresentationSettings(value: unknown): asserts value is Presenta
     if (typeof style.shadow !== "boolean") throw new DeckFormatError("slide-counter.style.shadow must be a boolean.");
     if (overlayValue.format !== "current-total" && overlayValue.format !== "current") throw new DeckFormatError("slide-counter.format is not supported.");
   }
+}
+
+function validateBandOverlay(value: Record<string, unknown>): void {
+  const name = String(value.type);
+  if (typeof value.enabled !== "boolean") throw new DeckFormatError(`${name}.enabled must be a boolean.`);
+  if (!isFiniteNumber(value.height) || value.height < 16 || value.height > 240) throw new DeckFormatError(`${name}.height must be between 16 and 240.`);
+  if (!isFiniteNumber(value.safeMargin) || value.safeMargin < 0 || value.safeMargin > 128) throw new DeckFormatError(`${name}.safeMargin must be between 0 and 128.`);
+  for (const key of ["left", "center", "right"]) {
+    if (typeof value[key] !== "string" || (value[key] as string).length > 300) throw new DeckFormatError(`${name}.${key} must be a text of at most 300 characters.`);
+  }
+  if (value.logo !== undefined && (typeof value.logo !== "string" || !isSafeRelativePath(value.logo))) {
+    throw new DeckFormatError(`${name}.logo must be a safe relative path.`);
+  }
+  if (value.logoSide !== "left" && value.logoSide !== "right") throw new DeckFormatError(`${name}.logoSide must be left or right.`);
+  if (!isRecord(value.style)) throw new DeckFormatError(`${name}.style must be an object.`);
+  const style = value.style;
+  if (style.colors !== "theme" && style.colors !== "custom") throw new DeckFormatError(`${name}.style.colors must be theme or custom.`);
+  for (const key of ["textColor", "backgroundColor"]) {
+    if (typeof style[key] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(style[key] as string)) throw new DeckFormatError(`${name}.style.${key} must be a six-digit hex color.`);
+  }
+  if (!isFiniteNumber(style.backgroundOpacity) || style.backgroundOpacity < 0 || style.backgroundOpacity > 1) throw new DeckFormatError(`${name}.style.backgroundOpacity must be between 0 and 1.`);
+  if (!isFiniteNumber(style.fontSize) || style.fontSize < 8 || style.fontSize > 48) throw new DeckFormatError(`${name}.style.fontSize must be between 8 and 48.`);
+  if (typeof style.divider !== "boolean") throw new DeckFormatError(`${name}.style.divider must be a boolean.`);
 }
 
 function isFiniteNumber(value: unknown): value is number {

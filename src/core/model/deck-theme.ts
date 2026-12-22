@@ -120,3 +120,29 @@ export function checkPaletteContrast(palette: DeckPalette): ContrastWarning[] {
     .map(([pair, foreground, background, minimum]) => ({ pair, ratio: contrastRatio(foreground, background), minimum }))
     .filter((check) => check.ratio < check.minimum);
 }
+
+const PALETTE_ROLES = ["text", "surface", "accent", "accent2", "muted", "background"] as const;
+
+/**
+ * Makes the slide counter follow a palette change: every counter colour that
+ * was one of the old palette's colours takes the same role in the new one.
+ * The untouched default counter (white on dark grey) takes the new palette too.
+ * Colours the user picked by hand stay as they are.
+ */
+export function restyleCounterColors(
+  style: { textColor: string; backgroundColor: string; borderColor: string },
+  previous: DeckPalette,
+  next: DeckPalette
+): void {
+  const isDefault = style.textColor.toUpperCase() === "#FFFFFF" && style.backgroundColor.toUpperCase() === "#202020";
+  if (isDefault) {
+    style.textColor = next.text;
+    style.backgroundColor = next.surface;
+    style.borderColor = next.accent;
+    return;
+  }
+  for (const key of ["textColor", "backgroundColor", "borderColor"] as const) {
+    const role = PALETTE_ROLES.find((candidate) => previous[candidate].toUpperCase() === style[key].toUpperCase());
+    if (role) style[key] = next[role];
+  }
+}

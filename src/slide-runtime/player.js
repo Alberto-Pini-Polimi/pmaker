@@ -38,14 +38,36 @@
     return text.length < 2 ? '0' + text : text;
   }
 
+  function bandTokens() {
+    var slide = slides[index] || {};
+    var date = '';
+    try { date = new Date().toLocaleDateString(deck.language || undefined); } catch (error) { date = new Date().toLocaleDateString(); }
+    return { title: deck.title || '', chapter: slide.chapter || '', slide: pad(index + 1), total: pad(slides.length), date: date };
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   function renderOverlays() {
     layer.textContent = '';
+    var slideId = slides[index] && slides[index].id;
+    var tokens = bandTokens();
     deck.overlays.forEach(function (overlay) {
+      if (overlay.hiddenOn && overlay.hiddenOn.indexOf(slideId) !== -1) return;
       var element = document.createElement('div');
-      element.className = 'pm-overlay pm-counter';
       Object.keys(overlay.css).forEach(function (property) {
         element.style.setProperty(property, overlay.css[property]);
       });
+      if (overlay.type === 'header' || overlay.type === 'footer') {
+        element.className = 'pm-overlay pm-band pm-' + overlay.type;
+        element.innerHTML = overlay.html.replace(/\{(title|chapter|slide|total|date)\}/g, function (_, name) {
+          return escapeHtml(tokens[name]);
+        });
+        layer.appendChild(element);
+        return;
+      }
+      element.className = 'pm-overlay pm-counter';
       var current = document.createElement('span');
       current.className = 'pm-counter-current';
       current.textContent = pad(index + 1);

@@ -8,9 +8,12 @@ import {
   type DeckManifest,
   type OverlayBounds,
   type PresentationSettings,
-  type PresentationOverlay,
-  type SlideReference
+  type SlideCounterOverlay,
+  type SlideReference,
+  overlayShownOn
 } from "../core/model/deck-manifest";
+import { fileDataUrl } from "../adapters/preview/slide-preview-document";
+import { fillBandTokens, getBandCssDeclarations, getBandHtml } from "../slide-runtime/band-overlay";
 import type { PmakerFileHandle } from "../core/ports/pmaker-file-access";
 import {
   assignChapterPresenter,
@@ -54,11 +57,13 @@ import { EditBlockError, resolveSlideAnswer } from "../features/ai-prompt/edit-b
 import type { AiSlideRequest } from "../features/ai-prompt/ai-prompt-dialog";
 import type { AiTaskContext } from "../features/three-step/creation-host";
 import { readSlideHtml } from "../features/three-step/creation-workflow";
+import { measureSlideIssues } from "../features/three-step/slide-check";
 import { isDraftSlideHtml } from "../features/three-step/draft-slide";
 import { mountCreationDialog } from "../features/three-step/creation-dialog";
-import { describeStyleSystem } from "../features/deck-style/theme-css";
+import { describeStyleSystem, themeBodyFont } from "../features/deck-style/theme-css";
 import { mountStyleDialog } from "../features/deck-style/style-dialog";
-import { createDefaultTheme, hasDeckTheme, readDeckTheme, writeDeckTheme } from "../core/model/deck-theme";
+import { createDefaultTheme, hasDeckTheme, readDeckTheme, restyleCounterColors, writeDeckTheme } from "../core/model/deck-theme";
+import { mountBandOverlaySections, type BandOverlaySectionsHandle } from "../features/presentation-overlays/band-overlay-sections";
 import {
   DocumentHistory,
   restoreDocumentSnapshot,
@@ -582,6 +587,12 @@ export function mountApp(root: HTMLElement): void {
         return;
       }
       markDirty();
+      // Overlay zones are forbidden to the AI: check the result after each generation.
+      const issues = await measureSlideIssues(html, getPresentationLayoutConstraints(session.document.manifest, slideId));
+      if (issues.some((issue) => issue.kind === "overlay")) {
+        showMessage(t("Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.", { title }), "error");
+        return;
+      }
       showMessage(t("Claude updated “{title}”. Ctrl+Z to go back.", { title }), "success");
     });
   }
@@ -630,6 +641,10 @@ export function mountApp(root: HTMLElement): void {
     document: () => session?.document,
     apply: (theme) => {
       if (!session) return;
+      const previousPalette = readDeckTheme(session.document).palette;
+      for (const overlay of session.document.manifest.presentation?.overlays ?? []) {
+        if (overlay.type === "slide-counter") restyleCounterColors(overlay.style, previousPalette, theme.palette);
+      }
       writeDeckTheme(session.document, theme);
       markDirty();
       renderPreview();
@@ -650,6 +665,7 @@ export function mountApp(root: HTMLElement): void {
   let explorerScrollbar: PillScrollbar | undefined;
   let settingsScrollbar: PillScrollbar | undefined;
   let settingsSidebarHandle: PresentationSettingsSidebarHandle | undefined;
+  let bandSectionsHandle: BandOverlaySectionsHandle | undefined;
   let session: DocumentSession | undefined;
   let previewTimer: number | undefined;
   let messageTimer: number | undefined;
@@ -664,7 +680,7 @@ export function mountApp(root: HTMLElement): void {
   let applicationBusy = false;
   let overlayDragState: {
     pointerId: number;
-    overlay: PresentationOverlay;
+    overlay: SlideCounterOverlay;
     element: HTMLElement;
     mode: "move" | "resize";
     startX: number;
@@ -902,6 +918,15 @@ export function mountApp(root: HTMLElement): void {
         onContentChange: () => settingsScrollbar?.refresh()
       }
     );
+    bandSectionsHandle = mountBandOverlaySections(presentationSettingsContent, settings, {
+      slideId: () => session?.selectedSlideId,
+      onChange: (settings) => {
+        savePresentationSettings(settings, false);
+        syncOverlayPositionFooter();
+      },
+      onContentChange: () => settingsScrollbar?.refresh(),
+      saveLogo: (type, fileName, bytes) => saveOverlayLogo(type, fileName, bytes)
+    });
     syncOverlayPositionFooter();
     settingsScrollbar?.destroy();
     settingsScrollbar = new PillScrollbar(presentationSettingsScroll, presentationSettingsSidebar, { axis: "vertical" });
@@ -917,6 +942,14 @@ export function mountApp(root: HTMLElement): void {
     settingsScrollbar = undefined;
     settingsSidebarHandle?.destroy();
     settingsSidebarHandle = undefined;
+    bandSectionsHandle = undefined;
+  }
+
+  function saveOverlayLogo(type: "header" | "footer", fileName: string, bytes: Uint8Array): string {
+    const extension = (/\.(png|jpe?g|svg|webp)$/i.exec(fileName)?.[1] ?? "png").toLowerCase();
+    const path = `assets/overlays/${type}-logo-${Date.now().toString(36)}.${extension}`;
+    session!.document.files.push({ path, data: bytes });
+    return path;
   }
 
   function savePresentationSettings(settings: PresentationSettings, notify = true): void {
@@ -978,9 +1011,35 @@ export function mountApp(root: HTMLElement): void {
       return;
     }
 
+    bandSectionsHandle?.refresh();
     const overlays = getPresentationSettings(session.document.manifest).overlays;
+    const selectedSlideId = session.selectedSlideId;
     for (const overlay of overlays) {
-      if (!overlay.enabled) continue;
+      if (!overlayShownOn(overlay, selectedSlideId)) continue;
+
+      if (overlay.type !== "slide-counter") {
+        const band = document.createElement("div");
+        band.dataset.overlayId = overlay.id;
+        band.className = `presentation-overlay presentation-band presentation-band-${overlay.type}`;
+        const manifest = session.document.manifest;
+        for (const [property, value] of Object.entries(getBandCssDeclarations(overlay, manifest.slideSize.height, readDeckTheme(session.document).palette, hasDeckTheme(session.document) ? themeBodyFont(readDeckTheme(session.document)) : undefined))) {
+          band.style.setProperty(property, value);
+        }
+        const chapter = manifest.chapters.find((entry) => entry.slides.some((slide) => slide.id === selectedSlideId));
+        band.innerHTML = fillBandTokens(
+          getBandHtml(overlay, overlay.logo ? fileDataUrl(session.document, overlay.logo) : undefined),
+          {
+            title: manifest.title,
+            chapter: chapter?.title ?? "",
+            slide: slideIndex + 1,
+            total: slides.length,
+            date: new Date().toLocaleDateString(manifest.language ?? getLanguage())
+          }
+        );
+        band.setAttribute("aria-hidden", "true");
+        presentationOverlayLayer.append(band);
+        continue;
+      }
 
       const element = document.createElement("div");
       element.dataset.overlayId = overlay.id;
@@ -1025,13 +1084,13 @@ export function mountApp(root: HTMLElement): void {
     sendPresentationLayoutConstraints();
   }
 
-  function applyOverlayAppearance(element: HTMLElement, overlay: PresentationOverlay): void {
+  function applyOverlayAppearance(element: HTMLElement, overlay: SlideCounterOverlay): void {
     for (const [property, value] of Object.entries(getOverlayCssDeclarations(overlay))) {
       element.style.setProperty(property, value);
     }
   }
 
-  function bindOverlayPointerEditing(element: HTMLElement, overlay: PresentationOverlay): void {
+  function bindOverlayPointerEditing(element: HTMLElement, overlay: SlideCounterOverlay): void {
     element.addEventListener("pointerdown", (event: PointerEvent) => {
       if (!overlayEditing || event.button !== 0 || !event.isPrimary) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -1104,7 +1163,7 @@ export function mountApp(root: HTMLElement): void {
     if (!session) return;
     previewFrame.contentWindow?.postMessage({
       type: "pmaker:presentation-layout-constraints",
-      constraints: getPresentationLayoutConstraints(session.document.manifest)
+      constraints: getPresentationLayoutConstraints(session.document.manifest, session.selectedSlideId)
     }, "*");
   }
 
@@ -1380,7 +1439,7 @@ export function mountApp(root: HTMLElement): void {
       currentSlideHtml: currentHtml,
       currentSlideStylesheets: collectSlideStylesheets(selectedSlide.file, currentHtml),
       styleReferences,
-      layoutConstraints: getPresentationLayoutConstraints(manifest),
+      layoutConstraints: getPresentationLayoutConstraints(manifest, selectedSlide.id),
       styleSystem: hasDeckTheme(session.document) ? describeStyleSystem(readDeckTheme(session.document)) : undefined
     };
   }
@@ -2517,6 +2576,13 @@ function clampUnit(value: number, min: number, max: number): number {
 }
 
 function readDocumentOverlayPalette(document: PmakerDocument): DocumentOverlayPalette {
+  if (hasDeckTheme(document)) {
+    const palette = readDeckTheme(document).palette;
+    return {
+      background: palette.background, foreground: palette.text, surface: palette.surface,
+      accent: palette.accent, accent2: palette.accent2, accent3: palette.muted
+    };
+  }
   const fallback: DocumentOverlayPalette = {
     background: "#F8F7F4", foreground: "#16202E", surface: "#FFFFFF",
     accent: "#1E3A8A", accent2: "#D9534F", accent3: "#D97706"

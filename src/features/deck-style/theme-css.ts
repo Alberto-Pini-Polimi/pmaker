@@ -210,3 +210,8 @@ function readableOn(background: string, palette: DeckPalette): string {
   const [r, g, b] = hexToRgb(background);
   return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? palette.text : "#FFFFFF";
 }
+
+/** Body font of the deck's graphic style, used by header and footer bands. */
+export function themeBodyFont(theme: DeckTheme): string {
+  return STYLES[theme.graphicStyle].fontBody;
+}

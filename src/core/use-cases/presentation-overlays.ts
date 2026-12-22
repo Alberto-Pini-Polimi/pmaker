@@ -1,5 +1,6 @@
 import {
   getPresentationSettings,
+  overlayShownOn,
   type DeckManifest,
   type OverlayBounds,
   type PresentationOverlay
@@ -34,15 +35,20 @@ export interface PresentationLayoutConstraints {
  * The safe area expands the visible overlay bounds by its configured margin.
  */
 export function getPresentationLayoutConstraints(
-  manifest: DeckManifest
+  manifest: DeckManifest,
+  slideId?: string
 ): PresentationLayoutConstraints {
   const { width, height } = manifest.slideSize;
   const overlays = getPresentationSettings(manifest).overlays;
 
   const reservedAreas = overlays
-    .filter((overlay) => overlay.enabled)
+    .filter((overlay) => overlayShownOn(overlay, slideId))
     .map((overlay) => {
-      const bounds = toPixelRect(overlay.bounds, width, height);
+      const bounds = toPixelRect(
+        overlay.type === "slide-counter" ? overlay.bounds : bandBounds(overlay.type, overlay.height, height),
+        width,
+        height
+      );
       const margin = overlay.safeMargin;
       const left = Math.max(0, bounds.x - margin);
       const top = Math.max(0, bounds.y - margin);
@@ -67,6 +73,11 @@ export function getPresentationLayoutConstraints(
     slideSize: { width, height },
     reservedAreas
   };
+}
+
+function bandBounds(type: "header" | "footer", bandHeight: number, slideHeight: number): OverlayBounds {
+  const relative = Math.min(1, bandHeight / slideHeight);
+  return { x: 0, y: type === "header" ? 0 : 1 - relative, width: 1, height: relative };
 }
 
 function toPixelRect(bounds: OverlayBounds, slideWidth: number, slideHeight: number): SlidePixelRect {

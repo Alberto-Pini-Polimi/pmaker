@@ -507,7 +507,29 @@ export const messages = {
   "Text on background": { fr: "texte sur le fond", it: "testo sullo sfondo" },
   "Text on cards": { fr: "texte sur les cartes", it: "testo sulle schede" },
   "Secondary text on background": { fr: "texte secondaire sur le fond", it: "testo secondario sullo sfondo" },
-  "Accent on background": { fr: "accent sur le fond", it: "accento sullo sfondo" }
+  "Accent on background": { fr: "accent sur le fond", it: "accento sullo sfondo" },
+  "Background opacity": { fr: "Opacité du fond", it: "Opacità dello sfondo" },
+  "Choose a logo": { fr: "Choisir un logo", it: "Scegli un logo" },
+  "Custom colours": { fr: "Couleurs personnalisées", it: "Colori personalizzati" },
+  "Follows the global style unless you choose your own colours.": { fr: "Suit le style global, sauf si vous choisissez vos propres couleurs.", it: "Segue lo stile globale, a meno che non scegliate i vostri colori." },
+  "Footer": { fr: "Pied de page", it: "Piè di pagina" },
+  "Header": { fr: "En-tête", it: "Intestazione" },
+  "Height": { fr: "Hauteur", it: "Altezza" },
+  "Hide a general overlay on the open slide only.": { fr: "Masquez un overlay général uniquement sur la slide ouverte.", it: "Nascondete un overlay generale solo sulla slide aperta." },
+  "Logo side": { fr: "Côté du logo", it: "Lato del logo" },
+  "Logo": { fr: "Logo", it: "Logo" },
+  "No logo": { fr: "Aucun logo", it: "Nessun logo" },
+  "On this slide": { fr: "Sur cette slide", it: "Su questa slide" },
+  "PNG, JPG, SVG or WebP image": { fr: "Image PNG, JPG, SVG ou WebP", it: "Immagine PNG, JPG, SVG o WebP" },
+  "Remove": { fr: "Retirer", it: "Rimuovi" },
+  "Reserved space": { fr: "Espace réservé", it: "Spazio riservato" },
+  "Separator line": { fr: "Ligne de séparation", it: "Linea di separazione" },
+  "Show footer": { fr: "Afficher le pied de page", it: "Mostra il piè di pagina" },
+  "Show header": { fr: "Afficher l'en-tête", it: "Mostra l'intestazione" },
+  "Text size": { fr: "Taille du texte", it: "Dimensione del testo" },
+  "Texts": { fr: "Textes", it: "Testi" },
+  "Use {title}, {chapter}, {slide}, {total} or {date}.": { fr: "Utilisez {title}, {chapter}, {slide}, {total} ou {date}.", it: "Usate {title}, {chapter}, {slide}, {total} o {date}." },
+  "Claude updated “{title}”, but some text overlaps a header, footer or counter zone. Ask Claude to move it, or hide that overlay on this slide.": { fr: "Claude a modifié « {title} », mais du texte touche la zone d'un en-tête, d'un pied de page ou du numéro. Demandez à Claude de le déplacer, ou masquez cet overlay sur cette slide.", it: "Claude ha modificato «{title}», ma del testo tocca la zona di un'intestazione, di un piè di pagina o del numero. Chiedete a Claude di spostarlo, oppure nascondete questo overlay su questa slide." }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

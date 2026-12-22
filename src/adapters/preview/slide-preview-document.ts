@@ -540,3 +540,9 @@ function toDataUrl(bytes: Uint8Array, path: string): string {
 
   return `data:${mimeType};base64,${btoa(binary)}`;
 }
+
+/** Data URL of an archive file, or undefined when the file is missing. */
+export function fileDataUrl(document: PmakerDocument, path: string): string | undefined {
+  const file = document.files.find((candidate) => candidate.path === path);
+  return file ? toDataUrl(file.data, path) : undefined;
+}

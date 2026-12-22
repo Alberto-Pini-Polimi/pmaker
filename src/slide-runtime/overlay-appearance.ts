@@ -1,11 +1,11 @@
-import type { PresentationOverlay } from "../core/model/deck-manifest";
+import type { SlideCounterOverlay } from "../core/model/deck-manifest";
 
 /**
  * CSS declarations that draw a native overlay at its saved position, relative
  * to a layer the size of the slide. Shared by the editor preview and the
  * exported HTML player, so both look the same.
  */
-export function getOverlayCssDeclarations(overlay: PresentationOverlay): Record<string, string> {
+export function getOverlayCssDeclarations(overlay: SlideCounterOverlay): Record<string, string> {
   const { bounds, style } = overlay;
   return {
     left: `${bounds.x * 100}%`,
@@ -44,7 +44,7 @@ export function hexToRgba(hex: string, opacity: number): string {
 
 /** Formats the counter text exactly like the editor preview. */
 export function formatSlideCounter(
-  format: PresentationOverlay["format"],
+  format: SlideCounterOverlay["format"],
   current: number,
   total: number
 ): { current: string; total?: string } {

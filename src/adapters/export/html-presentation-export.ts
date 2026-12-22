@@ -4,6 +4,10 @@ import { getPresentationLayoutConstraints } from "../../core/use-cases/presentat
 import { selectSlidesForExport, type ExportScope } from "../../core/use-cases/export-selection";
 import { createStandaloneSlideDocument } from "../preview/slide-preview-document";
 import { getOverlayCssDeclarations } from "../../slide-runtime/overlay-appearance";
+import { getBandCssDeclarations, getBandHtml } from "../../slide-runtime/band-overlay";
+import { hasDeckTheme, readDeckTheme } from "../../core/model/deck-theme";
+import { themeBodyFont } from "../../features/deck-style/theme-css";
+import { fileDataUrl } from "../preview/slide-preview-document";
 import playerScript from "../../slide-runtime/player.js?raw";
 import { playerStyles } from "../../slide-runtime/player-styles";
 import slideBridgeScript from "../../slide-runtime/slide-bridge.js?raw";
@@ -48,7 +52,7 @@ export function exportPresentationHtml(
   const selected = selectSlidesForExport(manifest, options.scope);
   const externalHosts = new Set<string>();
   const missingSlides: string[] = [];
-  const slides: Array<{ id: string; title: string; html: string }> = [];
+  const slides: Array<{ id: string; title: string; chapter: string; html: string }> = [];
 
   for (const entry of selected) {
     const file = document.files.find((candidate) => candidate.path === entry.slide.file);
@@ -72,21 +76,35 @@ export function exportPresentationHtml(
     slides.push({
       id: entry.slide.id,
       title: entry.slide.title ?? "",
+      chapter: entry.chapterTitle,
       html: "<!doctype html>\n" + parsed.documentElement.outerHTML
     });
   }
 
+  const theme = readDeckTheme(document);
+  const palette = theme.palette;
+  const bandFont = hasDeckTheme(document) ? themeBodyFont(theme) : undefined;
   const overlays = getPresentationSettings(manifest).overlays
     .filter((overlay) => overlay.enabled)
-    .map((overlay) => ({
-      id: overlay.id,
-      type: overlay.type,
-      format: overlay.format,
-      css: getOverlayCssDeclarations(overlay)
-    }));
+    .map((overlay) => overlay.type === "slide-counter"
+      ? {
+          id: overlay.id,
+          type: overlay.type,
+          format: overlay.format,
+          css: getOverlayCssDeclarations(overlay),
+          hiddenOn: overlay.hiddenOn ?? []
+        }
+      : {
+          id: overlay.id,
+          type: overlay.type,
+          css: getBandCssDeclarations(overlay, manifest.slideSize.height, palette, bandFont),
+          html: getBandHtml(overlay, overlay.logo ? fileDataUrl(document, overlay.logo) : undefined),
+          hiddenOn: overlay.hiddenOn ?? []
+        });
 
   const deckData = {
     title: manifest.title,
+    language: options.language ?? manifest.language ?? "en",
     embedded: options.embedded === true,
     slideSize: manifest.slideSize,
     slides,

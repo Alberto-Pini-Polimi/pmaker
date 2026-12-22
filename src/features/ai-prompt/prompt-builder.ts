@@ -180,7 +180,7 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "",
     ...(context.styleSystem ? ["DECK STYLE SYSTEM — MANDATORY", context.styleSystem, ""] : []),
     "DOCUMENT-LEVEL OVERLAYS — RESERVED AREAS",
-    "The counter and any future document-level overlays are rendered above the slide. Treat every safeArea below as reserved: keep all important text, charts, controls and essential visual details outside it. Do not recreate, hide or imitate the native counter inside the slide.",
+    "PMaker draws general overlays (slide counter, header band, footer band) above the slide. Treat every safeArea below as reserved: keep all text, charts and essential visual details outside it (backgrounds may run underneath). Do not recreate, hide or imitate the counter, header or footer inside the slide.",
     JSON.stringify(context.layoutConstraints, null, 2),
     "",
     "USER REQUEST",

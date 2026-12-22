@@ -4038,3 +4038,35 @@ html[data-pmaker-theme="dark"] body {
 .style-preview-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; container-type: inline-size; }
 .style-preview-frame iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0; transform-origin: top left; transform: scale(calc(100cqw / 1280px)); pointer-events: none; }
 @media (max-width: 1100px) { .style-layout { grid-template-columns: 1fr; overflow: auto; } }
+
+/* Header / footer overlays (phase 5) */
+.band-overlay-sections { display: grid; gap: 10px; margin-top: 10px; }
+.band-options { display: grid; gap: 4px; margin-top: 10px; }
+.band-options[hidden], .band-colors[hidden], .overlay-visibility[hidden] { display: none; }
+.band-text-grid { display: grid; gap: 8px; }
+.band-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.band-text-grid input,
+.band-field-grid input[type="color"] {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  box-sizing: border-box;
+}
+.band-field-grid input[type="color"] { padding: 3px; cursor: pointer; }
+.band-text-grid input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
+.band-logo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.band-logo-row .button { min-height: 30px; padding: 0 10px; font-size: 11px; }
+.band-logo-preview { flex: 1 1 100%; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.band-logo-side .settings-format-option { width: auto; flex: 1; height: 32px; }
+.band-logo-side .settings-format-option { font-size: 11px; font-weight: 650; }
+.overlay-visibility { display: grid; gap: 8px; padding: 12px 2px 4px; border-top: 1px solid var(--line); }
+.overlay-visibility-heading { display: grid; gap: 3px; }
+.overlay-visibility-heading strong { color: var(--ink); font-size: 12px; }
+.overlay-visibility-heading small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.overlay-visibility-list { display: grid; gap: 6px; }
