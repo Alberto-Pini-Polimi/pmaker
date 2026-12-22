@@ -340,5 +340,12 @@ document is asked once.
   `[data-step] { position… }` in `:where()`, because it cancelled the absolute
   position of whole scenes and threw cards out of the slide. The slide check
   measures the slide with its theme and its animations stopped.
+- **Full canvas** (`deck-style/full-canvas.ts`): a slide written from scratch by
+  the AI gets `data-pm-canvas="full"` on its root, which removes the theme's
+  inner margin. Older slides keep it. Only enabled overlays reserve space.
+- **Thinking in copied prompts** (`ai-prompt/art-direction.ts`): `withArtDirection`
+  asks for a written idea before the code of a new slide; `buildImprovementPrompt`
+  is a second message for the same chat. No layout rules there: they made the
+  slides poorer.
 - **Create in 3 steps** has an options bar: graphic style and palette
   (`style-picker.ts`, applied at once) and animation, unfolded over the content.

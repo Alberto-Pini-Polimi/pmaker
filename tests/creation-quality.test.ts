@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { applyBlockArrangement } from "../src/features/slide-blocks/block-edit";
+import { buildImprovementPrompt } from "../src/features/ai-prompt/art-direction";
 import { resolveSlideAnswer } from "../src/features/ai-prompt/edit-blocks";
 import { parseContentAnswer } from "../src/features/three-step/creation-prompts";
 
@@ -32,5 +33,24 @@ describe("blanket position rules", () => {
     const css = ".scene { position: absolute; }\n/* steps */\n[data-step] { position: relative; z-index: 4; }\n[data-step].a { position: relative; }\n[data-step] { color: red; }";
     const out = resolveSlideAnswer("```html\n" + page(css) + "\n```", "");
     expect(out).toBe(page(css.replace("[data-step] { position", ":where([data-step]) { position")));
+  });
+});
+
+describe("full canvas", () => {
+  const root = (attributes: string): string => `<!doctype html><html><head></head><body><main class="pm-slide"${attributes}><p>x</p></main></body></html>`;
+  const answer = "```html\n" + root("") + "\n```";
+  it("is given to redesigned slides, and older slides keep their margin when modified", () => {
+    expect(resolveSlideAnswer(answer, root(""), true)).toBe(root(' data-pm-canvas="full"'));
+    expect(resolveSlideAnswer(answer, root(""))).toBe(root(""));
+    expect(resolveSlideAnswer(answer, root(' data-pm-canvas="full"'))).toBe(root(' data-pm-canvas="full"'));
+  });
+});
+
+describe("second message", () => {
+  it("carries the slide as it is and the measured problems", () => {
+    const prompt = buildImprovementPrompt({ title: "T", html: slide, problems: ["Text X leaves the slide."] });
+    expect(prompt).toContain(slide);
+    expect(prompt).toContain("- Text X leaves the slide.");
+    expect(buildImprovementPrompt({ title: "T", html: slide, problems: [] })).not.toContain("measured");
   });
 });

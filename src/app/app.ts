@@ -662,11 +662,11 @@ export function mountApp(root: HTMLElement): void {
     const answer = await context.ask(request.system, request.prompt);
     const current = readSlideHtml(session!.document, slideId) ?? "";
     try {
-      return resolveSlideAnswer(answer, current);
+      return resolveSlideAnswer(answer, current, request.operation === "replace");
     } catch (error) {
       if (!(error instanceof EditBlockError) || !request.fallback) throw error;
       const full = await context.ask(request.fallback.system, request.fallback.prompt);
-      return resolveSlideAnswer(full, current);
+      return resolveSlideAnswer(full, current, request.operation === "replace");
     }
   }
 

@@ -7,7 +7,7 @@ import type { DeckPalette, DeckTheme, GraphicStyleId } from "../../core/model/de
  * html/body, so slides written without the catalog are not affected.
  */
 export const COMPONENT_CATALOG = [
-  { name: "pm-slide", use: "root of the slide: the whole canvas, background and inner margins" },
+  { name: "pm-slide", use: "root of the slide: the whole canvas and its background" },
   { name: "pm-eyebrow", use: "small label above a title (chapter, section)" },
   { name: "pm-title", use: "main title (h1/h2); add pm-title-xl for a cover" },
   { name: "pm-subtitle", use: "subtitle or lead paragraph" },
@@ -130,6 +130,7 @@ export function buildThemeCss(theme: DeckTheme): string {
 }
 .pm-slide { position: relative; box-sizing: border-box; width: 100%; height: 100%; min-height: 100vh; padding: 72px 96px;
   background: var(--pm-bg); color: var(--pm-text); font-family: var(--pm-font-body); font-size: 24px; line-height: 1.45; overflow: hidden; }
+.pm-slide:where([data-pm-canvas="full"]) { padding: 0; }
 .pm-slide *, .pm-slide *::before, .pm-slide *::after { box-sizing: border-box; }
 .pm-eyebrow { margin: 0 0 14px; color: var(--pm-muted); font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .pm-title { margin: 0 0 20px; font-family: var(--pm-font-heading); font-size: 54px; font-weight: ${s.headingWeight}; line-height: 1.06; letter-spacing: ${s.headingTracking}; color: var(--pm-text); }

@@ -1,6 +1,7 @@
 import { readDeckContent, writeDeckContent, type SlideContentFields } from "../../core/model/deck-content";
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 import { createStandaloneSlideDocument } from "../../adapters/preview/slide-preview-document";
+import { buildImprovementPrompt, withArtDirection } from "../ai-prompt/art-direction";
 import { resolveSlideAnswer, EditBlockError } from "../ai-prompt/edit-blocks";
 import {
   buildAiPrompt,
@@ -150,6 +151,8 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
   let slideCount = 0;
   let animation: AnimationChoice = loadAnimationChoice();
   const checks = new Map<string, SlideIssue[]>();
+  /** Slides whose last copied prompt asks to improve them, not to redo them. */
+  const improving = new Set<string>();
   const openPaste = new Set<string>();
 
   dialog.querySelector(".dialog-close")!.addEventListener("click", () => dialog.close());
@@ -383,7 +386,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     body.innerHTML = `
       <details class="creation-help"><summary>${esc(t("How it works"))}</summary><p>${esc(t("Claude turns each slide's content into a finished slide in the deck style, away from the overlay areas. Each slide is checked (text out of the slide, cut off or over an overlay) and repaired once. Once designed, the HTML is the reference: later content changes are applied as targeted edits."))}</p></details>
       <div class="creation-row">
-        <span class="creation-hint">${esc(t("For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here."))}</span>
+        <span class="creation-hint">${esc(t("For each slide: “Copy its prompt”, paste it in your AI, then “Paste the result” to apply its answer here. To go further, “Copy the improvement prompt” and send it in the same chat."))}</span>
         <span class="creation-spacer"></span>
         ${connected ? `<button type="button" class="button button-primary creation-design-all" ${busy || pending.length === 0 ? "disabled" : ""}>${esc(t("Design the {count} remaining slides", { count: pending.length }))}</button>` : ""}
       </div>
@@ -404,6 +407,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
                 ${designed ? `<button type="button" class="button button-secondary creation-design" data-mode="rebuild" ${busy ? "disabled" : ""}>${esc(t("Redo from scratch"))}</button>` : ""}
               ` : ""}
               <button type="button" class="button button-secondary creation-copy-design" title="${esc(t("Copy the prompt to paste in any AI (ChatGPT, Claude.ai…)"))}">${esc(item.outdated ? t("Copy the update prompt") : designed ? t("Copy the rebuild prompt") : t("Copy its prompt"))}</button>
+              ${designed && !item.outdated ? `<button type="button" class="button button-secondary creation-copy-improve" title="${esc(t("Second message: the AI looks at its slide again and makes it better"))}">${esc(t("Copy the improvement prompt"))}</button>` : ""}
               <button type="button" class="button button-secondary creation-toggle-design-paste">${esc(t("Paste the result"))}</button>
             </div>
             ${issues?.length ? `<ul class="creation-issues">${issues.map((issue) => `<li>${esc(issueText(issue))}</li>`).join("")}</ul>` : ""}
@@ -428,7 +432,19 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
         button.addEventListener("click", () => void runDesign([{ slideId, mode: button.dataset.mode as DesignMode }]));
       });
       row.querySelector(".creation-copy-design")?.addEventListener("click", () => {
-        void copyPrompt(() => designRequest(slideId, mode).prompt, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
+        improving.delete(slideId);
+        void copyPrompt(() => {
+          const { prompt } = designRequest(slideId, mode);
+          return mode === "update" ? prompt : withArtDirection(prompt);
+        }, t("Prompt copied. Paste the AI's answer with “Paste the result”."));
+      });
+      row.querySelector(".creation-copy-improve")?.addEventListener("click", () => {
+        improving.add(slideId);
+        void copyPrompt(() => buildImprovementPrompt({
+          title: item.slide.title ?? item.content.title,
+          html: readSlideHtml(host.document()!, slideId) ?? "",
+          problems: (checks.get(slideId) ?? []).map((issue) => issue.message)
+        }), t("Improvement prompt copied. Paste it in the same AI chat, then paste its answer here."));
       });
       row.querySelector(".creation-copy-repair")?.addEventListener("click", () => {
         void copyPrompt(() => repairRequest(slideId, readSlideHtml(host.document()!, slideId) ?? "", checks.get(slideId) ?? []).prompt,
@@ -577,12 +593,13 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
     const document = host.document()!;
     try {
       const current = readSlideHtml(document, slideId) ?? "";
-      const html = resolveSlideAnswer(answer, current);
+      const html = resolveSlideAnswer(answer, current, !improving.has(slideId));
       applySlideDesign(document, slideId, html);
       host.changed({ structure: true, slideIds: [slideId] });
       const issues = await checkSlide(slideId, html);
       checks.set(slideId, issues);
       openPaste.delete(slideId);
+      improving.delete(slideId);
       setStatus(issues.length ? t("Slide applied, with {count} problems to correct.", { count: issues.length }) : t("Slide applied and checked: no problem found."), issues.length ? "error" : "success");
       render();
     } catch (error) {
@@ -668,7 +685,7 @@ export function mountCreationDialog(appHost: HTMLElement, host: CreationHost): C
       let html: string;
       const answer = await context.ask(request.system, request.prompt);
       try {
-        html = resolveSlideAnswer(answer, current);
+        html = resolveSlideAnswer(answer, current, job.mode !== "update");
       } catch (error) {
         if (!(error instanceof EditBlockError) || !request.fallback) throw error;
         html = resolveSlideAnswer(await context.ask(request.fallback.system, request.fallback.prompt), current);

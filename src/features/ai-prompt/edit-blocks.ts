@@ -1,4 +1,5 @@
 import { t } from "../../i18n/i18n";
+import { setFullCanvas, usesFullCanvas } from "../deck-style/full-canvas";
 import { softenBlanketPositionRules } from "../three-step/layout-check";
 import { AgentResponseError, extractSingleHtmlDocument } from "./agent-response";
 
@@ -70,12 +71,12 @@ export function applyEditBlocks(html: string, blocks: EditBlock[]): string {
  * Turns an AI answer into the new slide HTML: FIND/REPLACE blocks are applied
  * to the current slide, otherwise the answer must be one complete document.
  */
-export function resolveSlideAnswer(answer: string, currentHtml: string): string {
+export function resolveSlideAnswer(answer: string, currentHtml: string, redesigned = false): string {
   if (hasEditBlocks(answer)) {
     const html = applyEditBlocks(currentHtml, parseEditBlocks(answer));
     return softenBlanketPositionRules(extractSingleHtmlDocument(html));
   }
-  return softenBlanketPositionRules(extractSingleHtmlDocument(answer));
+  return setFullCanvas(softenBlanketPositionRules(extractSingleHtmlDocument(answer)), redesigned || usesFullCanvas(currentHtml));
 }
 
 function countOccurrences(text: string, part: string): number {

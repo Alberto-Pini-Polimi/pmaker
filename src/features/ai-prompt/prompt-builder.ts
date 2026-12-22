@@ -1,3 +1,4 @@
+import { usesFullCanvas } from "../deck-style/full-canvas";
 import type { AnimationChoice, AnimationLevel } from "./animation-control";
 import type { PresentationLayoutConstraints } from "../../core/use-cases/presentation-overlays";
 
@@ -185,6 +186,9 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     "PMaker IMPLEMENTATION CONTRACT",
     "- Return one complete, valid HTML document, not a fragment. Include a doctype, html, head, body and a concise title.",
     "- Use the exact canvas dimensions above. Remove the browser's default body margin and keep the composition inside the canvas.",
+    ...(options.operation === "replace" || usesFullCanvas(context.currentSlideHtml) ? [
+      "- The whole canvas is available, up to its four edges: there is no frame and no imposed margin around the slide" + (context.styleSystem ? " (.pm-slide has no padding)" : "") + ". Backgrounds, colour areas, pictures and illustrations may run to the edges; give the texts their own spacing so that none touches an edge. Only the reserved areas listed below, if any, must be kept free."
+    ] : []),
     "- Use native HTML, CSS and JavaScript. Inline CSS and JavaScript so the slide is self-contained.",
     "- Do not load CDNs, remote fonts, external scripts, remote images or network resources. Do not access the parent window, editor DOM or browser storage.",
     "- Navigation belongs to PMaker. Never add next / previous / replay buttons, step dots, slide-wide click or keyboard handlers, or JavaScript timers / autoplay sequences that move through the content. Continuous CSS animations (ambient loops, drawing lines, flows) are fine: they are decoration, not navigation.",

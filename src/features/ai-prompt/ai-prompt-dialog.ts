@@ -1,3 +1,4 @@
+import { withArtDirection } from "./art-direction";
 import {
   buildAiPrompt,
   systemPromptFor,
@@ -388,6 +389,7 @@ export function mountAiPromptDialog(
 
     try {
       generatedPrompt = buildAiPrompt(options, activeContext);
+      if (operation === "replace") generatedPrompt = withArtDirection(generatedPrompt);
     } catch (error) {
       setStatus(configStatus, error instanceof Error ? error.message : String(error), "error");
       return;
@@ -459,7 +461,7 @@ export function mountAiPromptDialog(
 
     let html: string;
     try {
-      html = resolveSlideAnswer(responseInput.value, activeContext.currentSlideHtml);
+      html = resolveSlideAnswer(responseInput.value, activeContext.currentSlideHtml, operation === "replace");
     } catch (error) {
       setStatus(responseStatus, error instanceof Error ? error.message : String(error), "error");
       responseInput.focus();

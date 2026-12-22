@@ -30,7 +30,7 @@ export function renderDraftSlideHtml(content: SlideContent, language: string | u
   </style>
 </head>
 <body>
-  <main class="pm-slide">
+  <main class="pm-slide" data-pm-canvas="full">
     <div class="draft-frame" data-pm-block="draft">
       <h1 class="pm-title">${escapeHtml(content.title)}</h1>
       <ul class="pm-list">
