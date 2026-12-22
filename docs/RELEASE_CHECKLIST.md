@@ -64,8 +64,8 @@ verified.
 
 The maintainer reports that the functional verification has been completed.
 
-- [ ] From a clean checkout, run npm ci and npm run build on the final
-  release-preparation commit; confirm the corresponding GitHub Actions run.
+- [x] From a clean checkout, run npm ci and npm run build on the release-
+  preparation commit; the corresponding GitHub Actions run passed.
 - [x] Start the app and check the browser console for runtime errors and
   unexpected warnings.
 - [x] Open the guided tour and visit its tutorial slides.
@@ -107,7 +107,7 @@ The maintainer reports that the functional verification has been completed.
 - [x] Confirm the v1.0.0 source scope: the 101-commit rebuild is included;
   the following 39 commits on nathan/phase-8 are excluded.
 - [x] Prepare package.json, package-lock.json, and release notes for v1.0.0.
-- [ ] Confirm the CI run for the final release-preparation commit succeeds.
+- [x] Confirm the CI run for the release-preparation commit succeeds.
 - [ ] Create an annotated v1.0.0 tag on the exact final main commit.
 - [ ] Publish the GitHub Release from v1.0.0.
 - [x] Keep repository visibility unchanged for this release; private conversion
@@ -140,8 +140,11 @@ The maintainer reports that the functional verification has been completed.
   main baseline and is intentionally excluded from this release.
 - Repository visibility: public; private conversion deferred.
 - Root project licence: none; no open-source reuse licence is granted.
-- GitHub Actions build for the promoted application baseline: passed.
+- GitHub Actions build on release-preparation commit
+  c762ae36aa46d978dc0cdaf6172650df1d59d7c1: passed (npm ci + npm run build).
 - Manual functional verification: reported complete by the maintainer.
+- The release-preparation commit includes package version 1.0.0, lockfile version
+  1.0.0, release notes, and corrections to the development guide.
 - Final release-preparation CI, annotated tag, and v1.0.0 publication: pending.
 
 A checked functional item records the maintainer's confirmation. It is not a
