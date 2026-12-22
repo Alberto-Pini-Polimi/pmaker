@@ -306,6 +306,10 @@ export function mountApp(root: HTMLElement): void {
                   <span id="preview-slide-position" class="preview-toolbar-slide"></span>
                   <span class="preview-toolbar-divider"></span>
                   <span id="preview-step-position"></span>
+                  <button id="preview-show-all" class="preview-show-all" type="button" aria-pressed="false" ${i18nAttr("title", "Show the slide at its last step, to edit all of it")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    <span ${i18nText("Show all")}></span>
+                  </button>
                 </div>
                 <span class="preview-toolbar-shortcuts" aria-hidden="true">← →</span>
               </div>
@@ -407,6 +411,20 @@ export function mountApp(root: HTMLElement): void {
   const styleButton = requireElement<HTMLButtonElement>(root, "#deck-style");
   const previewSlidePosition = requireElement<HTMLElement>(root, "#preview-slide-position");
   const previewStepPosition = requireElement<HTMLElement>(root, "#preview-step-position");
+  const previewShowAllButton = requireElement<HTMLButtonElement>(root, "#preview-show-all");
+  /** Editor option: show every slide at its last step, so all of it can be edited. */
+  let showAllSteps = localStorage.getItem("pmaker-show-all-steps") === "1";
+  previewShowAllButton.setAttribute("aria-pressed", String(showAllSteps));
+  previewShowAllButton.addEventListener("click", () => {
+    showAllSteps = !showAllSteps;
+    try { localStorage.setItem("pmaker-show-all-steps", showAllSteps ? "1" : "0"); } catch { /* not remembered */ }
+    previewShowAllButton.setAttribute("aria-pressed", String(showAllSteps));
+    if (previewStateReady) {
+      previewBuild = showAllSteps ? previewTotalBuilds : 1;
+      sendPreviewBuild(previewBuild);
+      updatePreviewNavigation();
+    }
+  });
   const editorVerticalScrollbar = new PillScrollbar(editor, editorWrap, { axis: "vertical" });
   const editorHorizontalScrollbar = new PillScrollbar(editor, editorWrap, {
     axis: "horizontal",
@@ -1397,7 +1415,11 @@ export function mountApp(root: HTMLElement): void {
     // With the presenter view open, leaving full screen keeps the presentation (Esc closes it).
     let presenterOpen = false;
     const onFullscreenChange = (): void => {
-      if (!document.fullscreenElement && !presenterOpen) close();
+      if (document.fullscreenElement) return;
+      // The player's "presenter view opened" message can arrive just after the browser leaves full screen.
+      window.setTimeout(() => {
+        if (!document.fullscreenElement && !presenterOpen) close();
+      }, 400);
     };
     window.addEventListener("message", onMessage);
     window.addEventListener("keydown", onKey, true);
@@ -2343,6 +2365,7 @@ export function mountApp(root: HTMLElement): void {
     if (!slide) return;
 
     previewRevision += 1;
+    if (showAllSteps) pendingPreviewBuild = "end";
     previewFrame.srcdoc = createSlidePreviewSrcDoc(
       session.document,
       slide.file,

@@ -568,7 +568,9 @@ export const messages = {
   "Step": { fr: "Étape", it: "Passo" },
   "The presenter view was blocked: allow pop-ups for this page.": { fr: "La vue relateur a été bloquée : autorisez les fenêtres pop-up pour cette page.", it: "La vista relatore è stata bloccata: consentite i pop-up per questa pagina." },
   "Timer": { fr: "Minuteur", it: "Timer" },
-  "What you will say on this slide. Shown in the presenter view, never on the slide.": { fr: "Ce que vous direz sur cette slide. Affiché dans la vue relateur, jamais sur la slide.", it: "Ciò che direte su questa slide. Mostrato nella vista relatore, mai sulla slide." }
+  "What you will say on this slide. Shown in the presenter view, never on the slide.": { fr: "Ce que vous direz sur cette slide. Affiché dans la vue relateur, jamais sur la slide.", it: "Ciò che direte su questa slide. Mostrato nella vista relatore, mai sulla slide." },
+  "Show the slide at its last step, to edit all of it": { fr: "Afficher la slide à sa dernière étape, pour pouvoir tout modifier", it: "Mostrare la slide al suo ultimo passo, per poterla modificare tutta" },
+  "Show all": { fr: "Tout afficher", it: "Mostra tutto" }
 } as const satisfies Record<string, { fr: string; it: string }>;
 
 export type MessageKey = keyof typeof messages;

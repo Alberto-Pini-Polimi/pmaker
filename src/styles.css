@@ -4129,3 +4129,10 @@ html[data-pmaker-theme="dark"] body {
 .slide-notes textarea { display: block; width: calc(100% - 28px); box-sizing: border-box; margin: 0 14px 12px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
 .slide-notes textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
 .preview-panel:fullscreen .slide-notes, .app-shell.presentation-mode-fallback .slide-notes { display: none; }
+
+/* "Show all" steps toggle in the preview toolbar */
+.preview-show-all { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-left: 8px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; }
+.preview-show-all svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.preview-show-all:hover { color: var(--ink); border-color: var(--accent); }
+.preview-show-all[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent)); color: var(--accent-strong, var(--accent)); }
+@container preview-pane (max-width: 620px) { .preview-show-all span { display: none; } }

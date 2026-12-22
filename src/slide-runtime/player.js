@@ -256,6 +256,8 @@
       '<script>' + deck.presenterSource + '</' + 'script></body></html>';
     var features = 'popup,width=1280,height=800';
     var opened = null;
+    // Opening a window makes the browser leave full screen: tell PMaker first so it keeps the presentation open.
+    if (deck.embedded && window.parent !== window) window.parent.postMessage({ pmakerPlayer: 'presenter-open' }, '*');
     try {
       opened = window.open('', 'pmaker-presenter', features);
       if (opened) {
@@ -273,8 +275,6 @@
       return;
     }
     presenterWindow = opened;
-    // Opening a window makes the browser leave full screen: PMaker must keep the presentation open.
-    if (deck.embedded && window.parent !== window) window.parent.postMessage({ pmakerPlayer: 'presenter-open' }, '*');
   }
 
   function typeMessage(text) {
