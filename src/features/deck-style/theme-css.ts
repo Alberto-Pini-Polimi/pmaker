@@ -176,36 +176,46 @@ ${MOTION_KIT_CSS}`;
  * Everything stops for people who ask their system to reduce motion.
  */
 export const MOTION_KIT: ReadonlyArray<{ name: string; use: string }> = [
-  { name: "pm-anim-rise", use: "entrance: rises and fades in" },
+  { name: "pm-anim-rise", use: "entrance: rises, sharpens (blur → clear) and fades in" },
   { name: "pm-anim-fade", use: "entrance: fades in" },
-  { name: "pm-anim-zoom", use: "entrance: grows from 92 % and fades in" },
+  { name: "pm-anim-zoom", use: "entrance: grows from 94 % and fades in" },
   { name: "pm-anim-slide", use: "entrance: slides in from the left" },
   { name: "pm-anim-grow-x", use: "entrance: grows from the left edge (bars, progress, timelines)" },
   { name: "pm-anim-grow-y", use: "entrance: grows from the bottom edge (columns of a chart)" },
   { name: "pm-anim-draw", use: "entrance on an <svg>: its path/line/polyline/circle/rect strokes draw themselves — give each shape pathLength=\"1\"" },
-  { name: "pm-anim-float", use: "ambient loop: floats gently up and down" },
-  { name: "pm-anim-pulse", use: "ambient loop: soft pulse (highlight a key point)" },
-  { name: "pm-anim-orbit", use: "ambient loop: slow full rotation (rings, orbits, cycles)" },
-  { name: "pm-anim-wave", use: "ambient loop on a container: its children bars rise and fall in a wave" },
-  { name: "pm-anim-flow", use: "ambient loop on an <svg>: dashed strokes flow along their path (data or process flows)" },
+  { name: "pm-anim-float", use: "ambient loop: floats slowly up and down (6 s, 13 px)" },
+  { name: "pm-anim-drift", use: "ambient loop: drifts diagonally (5 s) — pair it with pm-anim-float on neighbours so they move out of phase" },
+  { name: "pm-anim-hover", use: "ambient loop: a card hovering, with a slight tilt (cards, phones, tickets)" },
+  { name: "pm-anim-breathe", use: "ambient loop: very slow vertical drift for a faint background motif (8 s)" },
+  { name: "pm-anim-pulse", use: "ambient loop: soft pulse in opacity and size (dots, markers, a key point)" },
+  { name: "pm-anim-orbit", use: "ambient loop: slow full rotation, 28 s (rings, dotted orbits, cycles); pm-anim-orbit-slow = 42 s" },
+  { name: "pm-anim-wave", use: "ambient loop on a container: its children bars rise and fall in a wave (audio, activity)" },
+  { name: "pm-anim-flow", use: "ambient loop on an <svg> or a shape: dashed strokes flow along their path (connections, data flows)" },
+  { name: "pm-anim-travel", use: "ambient loop: the element (a small dot) travels along a path — set style=\"offset-path: path('M… C…')\" with the same d as the visible line it follows" },
   { name: "pm-anim-glow", use: "ambient loop: accent glow breathing" },
-  { name: "pm-delay-1 … pm-delay-6", use: "stagger: delays the animation by 1 to 6 × 120 ms" }
+  { name: "pm-delay-1 … pm-delay-6", use: "stagger: delays the animation by 1 to 6 × 120 ms (on loops, it shifts the phase)" },
+  { name: "pm-tilt", use: "static depth: a mock-up window or dashboard seen in slight 3D perspective" },
+  { name: "pm-soft-shadow", use: "static depth: a large, soft, low-contrast shadow for floating cards" }
 ];
 
 const MOTION_KIT_CSS = `
-:root { --pm-ease: cubic-bezier(.2, .7, .2, 1); --pm-enter: 700ms; }
-@keyframes pm-k-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+:root { --pm-ease: cubic-bezier(.2, .8, .2, 1); --pm-enter: 720ms; }
+@keyframes pm-k-rise { from { opacity: 0; transform: translateY(22px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes pm-k-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pm-k-zoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
-@keyframes pm-k-slide { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes pm-k-zoom { from { opacity: 0; transform: scale(.94); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pm-k-slide { from { opacity: 0; transform: translateX(-40px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes pm-k-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes pm-k-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes pm-k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes pm-k-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes pm-k-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes pm-k-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-13px); } }
+@keyframes pm-k-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(8px, -9px); } }
+@keyframes pm-k-hover { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(1deg); } }
+@keyframes pm-k-breathe { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+@keyframes pm-k-pulse { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
 @keyframes pm-k-orbit { to { transform: rotate(360deg); } }
-@keyframes pm-k-wave { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
-@keyframes pm-k-flow { to { stroke-dashoffset: -24; } }
+@keyframes pm-k-wave { 0%, 100% { transform: scaleY(.5); } 50% { transform: scaleY(1.15); } }
+@keyframes pm-k-flow { to { stroke-dashoffset: -42; } }
+@keyframes pm-k-travel { 0% { offset-distance: 0%; opacity: 0; } 10%, 90% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 @keyframes pm-k-glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--pm-accent) 22%, transparent); } }
 .pm-anim-rise { animation: pm-k-rise var(--pm-enter) var(--pm-ease) both; }
 .pm-anim-fade { animation: pm-k-fade var(--pm-enter) ease both; }
@@ -214,18 +224,25 @@ const MOTION_KIT_CSS = `
 .pm-anim-grow-x { transform-origin: left center; animation: pm-k-grow-x 900ms var(--pm-ease) both; }
 .pm-anim-grow-y { transform-origin: center bottom; animation: pm-k-grow-y 900ms var(--pm-ease) both; }
 .pm-anim-draw :is(path, line, polyline, polygon, circle, ellipse, rect) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pm-k-draw 1400ms var(--pm-ease) forwards; animation-delay: inherit; }
-.pm-anim-float { animation: pm-k-float 5s ease-in-out infinite; }
-.pm-anim-pulse { animation: pm-k-pulse 2.6s ease-in-out infinite; }
-.pm-anim-orbit { animation: pm-k-orbit 24s linear infinite; }
-.pm-anim-wave > * { transform-origin: center bottom; animation: pm-k-wave 1.8s ease-in-out infinite; }
-.pm-anim-wave > :nth-child(2n) { animation-delay: -.45s; } .pm-anim-wave > :nth-child(3n) { animation-delay: -.9s; } .pm-anim-wave > :nth-child(5n) { animation-delay: -1.3s; }
-.pm-anim-flow :is(path, line, polyline) { stroke-dasharray: 8 16; animation: pm-k-flow 1.2s linear infinite; }
+.pm-anim-float { animation: pm-k-float 6s ease-in-out infinite; }
+.pm-anim-drift { animation: pm-k-drift 5s ease-in-out infinite; }
+.pm-anim-hover { animation: pm-k-hover 5s ease-in-out infinite; }
+.pm-anim-breathe { animation: pm-k-breathe 8s ease-in-out infinite alternate; }
+.pm-anim-pulse { transform-box: fill-box; transform-origin: center; animation: pm-k-pulse 3.8s ease-in-out infinite; }
+.pm-anim-orbit, .pm-anim-orbit-slow { transform-box: fill-box; transform-origin: center; animation: pm-k-orbit 28s linear infinite; }
+.pm-anim-orbit-slow { animation-duration: 42s; }
+.pm-anim-wave > * { transform-box: fill-box; transform-origin: center; animation: pm-k-wave 1.15s ease-in-out infinite; }
+.pm-anim-wave > :nth-child(2n) { animation-delay: .15s; } .pm-anim-wave > :nth-child(3n) { animation-delay: .3s; }
+.pm-anim-flow:is(path, line, polyline), .pm-anim-flow :is(path, line, polyline) { stroke-dasharray: 12 12; animation: pm-k-flow 3.4s linear infinite; }
+.pm-anim-travel { offset-rotate: 0deg; animation: pm-k-travel 6s ease-in-out infinite; }
 .pm-anim-glow { animation: pm-k-glow 3s ease-in-out infinite; }
 .pm-delay-1 { animation-delay: 120ms; } .pm-delay-2 { animation-delay: 240ms; } .pm-delay-3 { animation-delay: 360ms; }
 .pm-delay-4 { animation-delay: 480ms; } .pm-delay-5 { animation-delay: 600ms; } .pm-delay-6 { animation-delay: 720ms; }
+.pm-tilt { transform: perspective(900px) rotateY(-6deg) rotateX(2deg); }
+.pm-soft-shadow { box-shadow: 0 18px 40px color-mix(in srgb, var(--pm-text) 13%, transparent); }
 /* An entrance inside a hidden step waits for its step: it plays when the step is revealed. */
 .pm-step-hidden:is([class*="pm-anim-"]), .pm-step-hidden [class*="pm-anim-"], .pm-step-hidden [class*="pm-anim-"] * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { [class*="pm-anim-"], [class*="pm-anim-"] * { animation: none !important; stroke-dashoffset: 0 !important; } }
+@media (prefers-reduced-motion: reduce) { [class*="pm-anim-"], [class*="pm-anim-"] * { animation: none !important; stroke-dashoffset: 0 !important; } .pm-anim-travel { display: none; } }
 `;
 
 /** Description of the style system for the AI prompts. */
@@ -239,7 +256,8 @@ export function describeStyleSystem(theme: DeckTheme): string {
     "Give every top-level block of the slide (title group, each card, list, figure, chart…) a unique data-pm-block=\"short-id\" attribute: PMaker uses it to let people edit one block at a time.",
     "ANIMATION KIT (pure CSS, already in the theme; combine classes freely):",
     ...MOTION_KIT.map((entry) => `- .${entry.name}: ${entry.use}`),
-    "Each animated illustration or animated group is its own block, with an id starting with anim- (data-pm-block=\"anim-orbit\", \"anim-flow\"…) so it can be changed on its own. If you write your own @keyframes, name them after the block (e.g. @keyframes anim-orbit-spin) and animate only transform, opacity or stroke properties."
+    "Each animated illustration or animated group is its own block, with an id starting with anim- (data-pm-block=\"anim-orbit\", \"anim-flow\"…) so it can be changed on its own. If you write your own @keyframes, name them after the block (e.g. @keyframes anim-orbit-spin) and animate only transform, opacity, filter, offset-distance or stroke properties.",
+    "Step reveals (data-step) already animate with a soft rise and blur: never put pm-anim-* classes on the data-step element itself, put them on its children."
   ].join("\n");
 }
 

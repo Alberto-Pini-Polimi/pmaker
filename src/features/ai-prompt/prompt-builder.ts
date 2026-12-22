@@ -114,7 +114,14 @@ export function buildAiPrompt(options: AiPromptOptions, context: AiPromptContext
     2: "Balanced: a living slide. Staggered entrances for the main elements, plus one or two animated illustrations that carry the message (a diagram whose lines draw themselves, bars or KPIs that grow, a flow that moves, a gently floating or orbiting visual).",
     3: "Rich: a strongly animated slide, like a motion-design frame. Staggered entrances, several animated illustrations (drawn SVG diagrams, flowing connections, orbits, waves, pulses), all purposeful and readable."
   };
-  const motionInstruction = animationInstructions[options.animation.level] + " " + (options.animation.steps
+  // What makes motion look crafted rather than generic (learnt from hand-made decks).
+  const sceneCraft = "MOTION CRAFT: build the animated illustration as a layered scene with depth, not one moving icon. " +
+    "Back layer: a faint motif (≤ 8 % opacity: large glyphs, a dotted ring, a soft colour disc) that breathes or orbits very slowly. " +
+    "Middle layer: connections — dashed lines that flow (pm-anim-flow), dotted orbit rings, and a small dot travelling along a line (pm-anim-travel with the same path). " +
+    "Front layer: 2 to 4 floating cards with soft shadows (pm-soft-shadow, or an SVG feGaussianBlur shadow) showing realistic miniature content from the topic (a real word, a number, a tiny chart, a mini UI with a title bar) instead of abstract shapes. " +
+    "Give neighbours different motions and rhythms (pm-anim-float, pm-anim-drift, pm-anim-hover, pm-delay-*) so nothing moves in sync; keep motion slow (5–40 s loops) and small (≤ 13 px, ≤ 2°). " +
+    "Mock-ups of apps or dashboards look best with a title bar, real-looking data and a slight perspective (pm-tilt). Text stays perfectly still and readable.";
+  const motionInstruction = animationInstructions[options.animation.level] + (options.animation.level >= 2 ? " " + sceneCraft : "") + " " + (options.animation.steps
     ? "Reveal the content progressively with PMaker steps (see STEPS below): put data-step=\"1\", data-step=\"2\"… on the elements that appear one after another. Each step should add one meaningful piece of information; entrance animations on a step element play when it is revealed."
     : "Do not use data-step: everything is visible when the slide opens.") +
     (options.operation === "modify" ? " This is a modification: keep the slide's existing animations and data-step reveals unless the request asks to change them; apply the level above only to what you add or change." : "") +

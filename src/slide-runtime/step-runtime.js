@@ -38,8 +38,10 @@
       var style = document.createElement('style');
       style.setAttribute('data-pmaker-steps', '');
       style.textContent =
-        '[data-step]{transition:opacity .45s ease,transform .45s ease}' +
-        '[data-step].pm-step-hidden{opacity:0!important;transform:translateY(14px);pointer-events:none}';
+        '@keyframes pm-k-step-reveal{from{opacity:0;transform:translateY(22px) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}' +
+        '[data-step].pm-step-hidden{opacity:0!important;visibility:hidden;pointer-events:none}' +
+        '[data-step].pm-step-visible{animation:pm-k-step-reveal .72s cubic-bezier(.2,.8,.2,1) both}' +
+        '@media (prefers-reduced-motion:reduce){[data-step].pm-step-visible{animation:none}}';
       document.head.appendChild(style);
     }
     apply();
