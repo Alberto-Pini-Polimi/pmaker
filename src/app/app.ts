@@ -340,6 +340,7 @@ export function mountApp(root: HTMLElement): void {
                 <span id="harmonise-count" role="status" aria-live="polite"></span>
                 <button type="button" class="harmonise-ignore" id="harmonise-ignore" ${i18nAttr("title", "Keep the slide as it is")} ${i18nAttr("aria-label", "Keep the slide as it is")}>×</button>
               </div>
+              <div class="preview-work">
               <div class="preview-content">
                 <div class="preview-stage" id="preview-stage">
                   <iframe
@@ -353,7 +354,8 @@ export function mountApp(root: HTMLElement): void {
                   <div id="annotate-layer" class="annotate-layer" hidden></div>
                 </div>
               </div>
-              <div id="annotate-panel-host"></div>
+              <div id="annotate-panel-host" class="annotate-panel-host"></div>
+              </div>
               <input id="image-replace-input" type="file" accept="image/*" hidden>
               <input id="video-input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" hidden>
               <details class="slide-notes" id="slide-notes">

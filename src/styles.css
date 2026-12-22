@@ -4204,7 +4204,12 @@ html[data-pmaker-theme="dark"] body {
 .annotate-mark path { fill: none; stroke: #F43F5E; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .annotate-badge { fill: #F43F5E; stroke: #fff; stroke-width: 3; }
 .annotate-mark text { fill: #fff; font: 700 17px/1 Inter, "Segoe UI", system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
-.annotate-panel { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+/* The annotation panel stands at the right of the slide, which keeps its height. */
+.preview-work { display: flex; min-width: 0; min-height: 0; flex: 1; }
+.preview-work > .preview-content { min-width: 0; flex: 1; }
+.annotate-panel-host { display: flex; min-height: 0; flex: 0 0 auto; }
+.annotate-panel-host:has(> .annotate-panel[hidden]) { display: none; }
+.annotate-panel { display: flex; flex-direction: column; gap: 10px; width: 268px; box-sizing: border-box; margin: 10px 10px 10px 0; padding: 12px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
 .annotate-panel[hidden] { display: none; }
 .annotate-panel-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .annotate-panel-header strong { font-size: 13px; }
@@ -4215,7 +4220,7 @@ html[data-pmaker-theme="dark"] body {
 .annotate-clear:hover { color: var(--ink); }
 .annotate-close { position: static; }
 .annotate-empty { margin: 0; color: var(--muted); font-size: 12px; }
-.annotate-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; }
+.annotate-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .annotate-list li { display: grid; grid-template-columns: 26px 1fr 24px; gap: 8px; align-items: start; }
 .annotate-number { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 4px; border-radius: 50%; background: #F43F5E; color: #fff; font-size: 12px; font-weight: 700; }
 .annotate-list textarea, .annotate-general, .annotate-paste textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; resize: vertical; }
@@ -4223,4 +4228,14 @@ html[data-pmaker-theme="dark"] body {
 .annotate-remove:hover { background: rgba(244, 63, 94, .12); color: #F43F5E; }
 .annotate-paste { display: grid; gap: 6px; }
 .annotate-paste[hidden] { display: none; }
-.annotate-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.annotate-panel > * { flex: 0 0 auto; }
+.annotate-panel-header strong { flex: 1; order: -2; }
+.annotate-panel-header .annotate-close { order: -1; }
+.annotate-panel-header { gap: 8px 4px; }
+.annotate-actions { display: grid; gap: 8px; }
+.annotate-actions .button:not([hidden]) { width: 100%; }
+.preview-panel:fullscreen .annotate-panel-host, .app-shell.presentation-mode-fallback .annotate-panel-host { display: none; }
+@container preview-pane (max-width: 700px) {
+  .preview-work { flex-direction: column; }
+  .annotate-panel { width: auto; max-height: 240px; flex: 1; margin: 0 10px 10px; }
+}
