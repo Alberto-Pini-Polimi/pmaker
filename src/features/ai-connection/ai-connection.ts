@@ -6,6 +6,9 @@ import {
 import { ClaudeCodeLocalGenerator } from "../../adapters/ai/claude-code-local-generator";
 import type { AiGenerator } from "../../core/ports/ai-generator";
 
+/** The Claude subscription goes through a bridge that only `npm run dev` starts: a published PMaker does not offer it. */
+export const SUBSCRIPTION_AVAILABLE: boolean = import.meta.env.DEV;
+
 export type AiConnectionMode = "off" | "subscription" | "api-key";
 export type AiConnectionState = "off" | "checking" | "connected" | "error";
 
@@ -151,7 +154,7 @@ function readSettings(): AiConnectionSettings {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as Partial<AiConnectionSettings> | null;
     if (!raw || typeof raw !== "object") return { ...DEFAULT_SETTINGS };
     return {
-      mode: raw.mode === "subscription" || raw.mode === "api-key" ? raw.mode : "off",
+      mode: (raw.mode === "subscription" && SUBSCRIPTION_AVAILABLE) || raw.mode === "api-key" ? raw.mode : "off",
       model: CLAUDE_MODELS.some((model) => model.id === raw.model) ? raw.model! : DEFAULT_CLAUDE_MODEL,
       effort: ["low", "medium", "high", "xhigh", "max"].includes(raw.effort ?? "") ? raw.effort! : "medium",
       claudePath: typeof raw.claudePath === "string" ? raw.claudePath : "",

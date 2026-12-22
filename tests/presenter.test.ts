@@ -39,7 +39,7 @@ describe("speaker notes and presenter view", () => {
     const document = loadLuca();
     const slide = document.manifest.chapters[0].slides[0];
     writeSlideNotes(document, slide.id, "Say hi </script>");
-    const result = exportPresentationHtml(document, { scope: { kind: "all" }, labels: { previous: "P", next: "N", fullscreen: "F", controls: "C" } });
+    const result = exportPresentationHtml(document, { withNotes: true, scope: { kind: "all" }, labels: { previous: "P", next: "N", fullscreen: "F", controls: "C" } });
     const start = result.html.indexOf('id="pm-deck">') + 'id="pm-deck">'.length;
     const block = result.html.slice(start, result.html.indexOf("</script>", start));
     const deck = JSON.parse(block);

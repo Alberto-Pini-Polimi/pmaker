@@ -45,6 +45,7 @@ import { renderDeckExplorer } from "../features/deck-explorer/deck-explorer";
 import { openPresenterManager } from "../features/presenters/presenter-dialog";
 import { PillScrollbar } from "../ui/pill-scrollbar";
 import { createTutorialDocument } from "../tutorial/tutorial-document";
+import { TUTORIAL_TEXT } from "../tutorial/tutorial-text";
 import { mountAiPromptDialog } from "../features/ai-prompt/ai-prompt-dialog";
 import { buildAiPrompt, systemPromptFor, type AiPromptContext, type AiPromptOptions, type AiStyleReference } from "../features/ai-prompt/prompt-builder";
 import { createEmptyPmakerDocument } from "../core/use-cases/create-empty-pmaker-document";
@@ -890,7 +891,7 @@ export function mountApp(root: HTMLElement): void {
     if (!writeSlideFile(slideId, html)) throw new Error(t("The selected slide no longer exists."));
     markDirty();
     if (missing.length) showMessage(t("Applied, except “{block}”, missing from the answer: it stays in “Harmonise the changes”.", { block: missing.join(", ") }), "error");
-    else if (/<script\b/i.test(answer)) showMessage(t("Applied, but the answer animated the block with JavaScript, which slides do not run. If it does not move, ask the AI for a CSS animation."), "error");
+    else if (/<script\b/i.test(answer)) showMessage(t("Applied, but the answer animated the block with JavaScript, which PMaker removes from a block. If it does not move, ask the AI for a CSS animation."), "error");
     else void warnAboutOverlayZones(slideId, html, blockIds.join(", "));
   }
 
@@ -1719,7 +1720,8 @@ export function mountApp(root: HTMLElement): void {
         scope: { kind: "all" },
         language: session.document.manifest.language ?? getLanguage(),
         labels: playerLabels(),
-        embedded: true
+        embedded: true,
+        withNotes: true
       }).html;
     } catch (error) {
       showError(error);
@@ -2026,7 +2028,7 @@ export function mountApp(root: HTMLElement): void {
 
     session = {
       document: createTutorialDocument(),
-      fileName: "PMaker guided tour.pmaker",
+      fileName: `${TUTORIAL_TEXT[getLanguage()].deck}.pmaker`,
       dirty: true
     };
     displayDocument();
@@ -2149,19 +2151,20 @@ export function mountApp(root: HTMLElement): void {
       appShell,
       session.document.manifest,
       currentIndex + 1,
-      (action, scope) => void runHtmlExport(action, scope),
+      (action, scope, withNotes) => void runHtmlExport(action, scope, withNotes),
       exportHtmlButton
     );
   }
 
-  async function runHtmlExport(action: HtmlExportAction, scope: ExportScope): Promise<void> {
+  async function runHtmlExport(action: HtmlExportAction, scope: ExportScope, withNotes: boolean): Promise<void> {
     if (!session) return;
     clearMessage();
     try {
       const result = exportPresentationHtml(session.document, {
         scope,
         language: session.document.manifest.language ?? getLanguage(),
-        labels: playerLabels()
+        labels: playerLabels(),
+        withNotes
       });
       const blob = new Blob([result.html], { type: "text/html" });
       const notes: string[] = [];

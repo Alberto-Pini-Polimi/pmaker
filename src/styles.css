@@ -4246,3 +4246,6 @@ html[data-pmaker-theme="dark"] body {
   .preview-work { flex-direction: column; }
   .annotate-panel { width: auto; max-height: 240px; flex: 1; margin: 0 10px 10px; }
 }
+
+.html-export-notes { margin-top: 12px; align-items: flex-start; }
+.html-export-notes small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }

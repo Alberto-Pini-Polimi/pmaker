@@ -65,6 +65,8 @@ const DEFAULT_PRESENTER_LABELS: PresenterLabels = {
 export interface HtmlExportOptions {
   scope: ExportScope;
   labels: HtmlExportLabels;
+  /** Speaker notes are private: they are written in the file only when asked. */
+  withNotes?: boolean;
   /** BCP 47 language of the presentation, written on <html lang>. */
   language?: string;
   /**
@@ -96,7 +98,7 @@ export function exportPresentationHtml(
   const externalHosts = new Set<string>();
   const missingSlides: string[] = [];
   const slides: Array<{ id: string; title: string; chapter: string; html: string; notes: string; presenter?: { name: string; color: string } }> = [];
-  const notes = readAllSlideNotes(document);
+  const notes = options.withNotes ? readAllSlideNotes(document) : {};
   const presenters = new Map((manifest.presenters ?? []).map((presenter) => [presenter.id, presenter]));
 
   function presenterFor(chapterId: string, slideId: string): { name: string; color: string } | undefined {

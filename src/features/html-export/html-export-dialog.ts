@@ -13,7 +13,7 @@ export function openHtmlExportDialog(
   host: HTMLElement,
   manifest: DeckManifest,
   currentSlideNumber: number,
-  onAction: (action: HtmlExportAction, scope: ExportScope) => void,
+  onAction: (action: HtmlExportAction, scope: ExportScope, withNotes: boolean) => void,
   returnFocus?: HTMLElement
 ): void {
   host.querySelector("dialog.html-export-dialog")?.remove();
@@ -56,6 +56,11 @@ export function openHtmlExportDialog(
           <input class="html-export-number" type="number" name="html-export-to" min="1" max="${total}" value="${total}" ${i18nAttr("aria-label", "Last slide")}>
         </label>
       </fieldset>
+      <label class="html-export-choice html-export-notes">
+        <input type="checkbox" name="html-export-notes">
+        <span><strong ${i18nText("Include my speaker notes")}></strong>
+        <small ${i18nText("Anyone who has the file can then read them, with the P key.")}></small></span>
+      </label>
       <p class="html-export-summary" aria-live="polite"></p>
       <footer class="dialog-actions">
         <button type="button" class="button button-secondary html-export-preview" ${i18nAttr("title", "Open the exported file in a new tab, without saving it")} ${i18nText("Preview")}></button>
@@ -71,6 +76,7 @@ export function openHtmlExportDialog(
   const summary = dialog.querySelector<HTMLElement>(".html-export-summary")!;
   const submitButton = dialog.querySelector<HTMLButtonElement>(".html-export-submit")!;
   const previewButton = dialog.querySelector<HTMLButtonElement>(".html-export-preview")!;
+  const notesInput = dialog.querySelector<HTMLInputElement>('input[name="html-export-notes"]')!;
   let exportRequested = false;
 
   const chapters = manifest.chapters.filter((chapter) => chapter.slides.length > 0);
@@ -112,7 +118,7 @@ export function openHtmlExportDialog(
     input.addEventListener("focus", () => selectScope("range"));
   }
 
-  previewButton.addEventListener("click", () => onAction("preview", readScope()));
+  previewButton.addEventListener("click", () => onAction("preview", readScope(), notesInput.checked));
   form.addEventListener("submit", () => {
     exportRequested = true;
   });
@@ -121,7 +127,7 @@ export function openHtmlExportDialog(
   dialog.addEventListener("close", () => {
     const scope = readScope();
     dialog.remove();
-    if (exportRequested) onAction("export", scope);
+    if (exportRequested) onAction("export", scope, notesInput.checked);
     else returnFocus?.focus({ preventScroll: true });
   });
 

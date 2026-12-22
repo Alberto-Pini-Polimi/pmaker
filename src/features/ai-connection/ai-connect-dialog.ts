@@ -1,6 +1,7 @@
 import { applyTranslations, i18nAttr, i18nText, t } from "../../i18n/i18n";
 import {
   CLAUDE_MODELS,
+  SUBSCRIPTION_AVAILABLE,
   type AiConnection,
   type AiConnectionMode,
   type AiConnectionSettings
@@ -49,11 +50,11 @@ export function openAiConnectDialog(host: HTMLElement, connection: AiConnection,
       </header>
       <p class="dialog-description" ${i18nText("Generate and modify slides in one click, without copying and pasting. Copy and paste stays available.")}></p>
       <div class="ai-connect-modes" role="radiogroup">
-        <label class="html-export-choice ai-connect-choice">
+        ${SUBSCRIPTION_AVAILABLE ? `<label class="html-export-choice ai-connect-choice">
           <input type="radio" name="ai-connect-mode" value="subscription">
           <span><strong ${i18nText("My Claude subscription")}></strong>
           <small ${i18nText("Through Claude Code on this computer. No API key, uses your plan's limits.")}></small></span>
-        </label>
+        </label>` : ""}
         <label class="html-export-choice ai-connect-choice">
           <input type="radio" name="ai-connect-mode" value="api-key">
           <span><strong ${i18nText("API key")}></strong>
